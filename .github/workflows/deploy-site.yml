@@ -51,7 +51,14 @@ jobs:
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy)
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_ACTOR" "$GHCR_TOKEN" \
-            | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "root@$VPS_HOST"
+          # A conexão do GitHub até a VPS às vezes expira: só nesse caso (código 255) tenta de novo.
+          for t in 1 2 3 4; do
+            RC=0
+            printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_ACTOR" "$GHCR_TOKEN" \
+              | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 "root@$VPS_HOST" || RC=$?
+            [ "$RC" = 255 ] || exit "$RC"
+            echo "Sem conexão com a VPS (tentativa $t de 4)"; sleep 15
+          done
+          exit 255
       - name: Confere pela internet
         run: curl -fsS --retry 5 --retry-all-errors --retry-delay 5 https://funcode.com.br/saude

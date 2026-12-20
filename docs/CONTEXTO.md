@@ -1,0 +1,151 @@
+# Fun Code: contexto e levantamento
+
+Registro vivo do que foi pedido, descoberto e decidido. Ler antes de continuar o projeto em outra conversa.
+Última atualização: 20/12/2026.
+
+## 1. O que o dono pediu
+
+- **Fun Code** (funcode.com.br): curso para **maiores de 18 anos**, em geral recém-saídos do terceirão, criarem **aplicativos e jogos com IA**. Visual jovem, mas não é curso infantil.
+- **Duas modalidades:** presencial com apoio online (Palmital, em parceria com uma faculdade, e cidades da região) ou **só online**, com vídeos gravados, para o Brasil inteiro. Sem lives.
+- **Codey:** app de Windows, cópia do **Fuseco** dentro do repositório `funcode`. Fuseco e Codey seguem como **dois produtos separados**. Na fala do dono, "codebase" quer dizer Codey.
+- **Manter a esfera**, que também ensina. Passos guiados, exercícios, painel para facilitar a programação e uso livre, sem ajuda.
+- **Nada do projeto do aluno na nuvem:** fica no PC e no GitHub dele. A nuvem mostra o Codey de longe, como o Remote Control do Claude, e guarda só dados como nome do projeto.
+- **Página da família e amigos** fica, para o aluno compartilhar o que faz (não é controle dos pais).
+- **Aprender IA é o esqueleto, não uma cópia:** adaptar visual, textos, rotinas e ensino. Manter a aula no telão com o celular acompanhando.
+- **Publicar:** botão para front-end no começo, Supabase para back-end e VPS com GitHub Actions no avançado.
+- **Módulos extras pagos à parte:** aplicativo nativo e IA dentro do aplicativo.
+- **Vídeos:** roteiro para o dono gravar e aulas em motion, no método do Fuse Aprova, para gravar menos.
+- A trajetória do dono alimenta o curso (exemplos, ordem, erros). **O foco do curso não muda por causa dela.**
+- O artefato visual virou plano em 20/12/2026: landing no ar e implementação descrita em `docs/PLANO.md` e `docs/AGENTES.md`.
+- Registrar o aprendizado em MD.
+
+## 2. Identidade visual
+
+Arquivos em `identidade-visual/` (94 arquivos, 135 MB, vindos do Drive do dono).
+
+| Cor | Hex | Papel |
+|---|---|---|
+| Roxo | `#6339F5` | Primária |
+| Lima | `#C9FA45` | Destaques e botões |
+| Quase preto | `#161329` | Contraste |
+| Lavanda | `#F5F3FC` | Base |
+
+- Títulos em **Sora**, textos em **Inter**. O Fuseco já usa as duas fontes.
+- Logo com no mínimo 120 px; respiro igual à altura do triângulo; sem distorcer, recolorir ou aplicar efeitos.
+- Lima não serve para texto em fundo claro (contraste de cerca de 1,2:1).
+- Pendências: logo em SVG; roxo e lima dos PNGs diferem do manual; falta o logo para fundo roxo; PNGs pesados para web; depoimentos da landing de referência parecem fictícios.
+
+## 3. Repositórios que servem de base
+
+### Fuseco = `C:\FuseDev\codefuse` (GitHub `codefuse`), versão 1.7.0
+- Electron + Node/TypeScript + Express + `ws`; tela em React 18 + Vite + Tailwind 4. Servidor local em `127.0.0.1:4777`.
+- IAs: Claude (Agent SDK), Codex (`codex app-server`) e Antigravity (`agy`).
+- Já tem: contas separadas por pasta, equipe de IAs por projeto, coordenador com plano que espera o ok, cartões Permitir/Negar, portão (lint, tipos, testes e build), cópias isoladas (`git worktree`), voz, memória de projeto, controle de gasto e geração de mídia.
+- **Controle remoto já existe**: `src/ponte.ts` abre um túnel de saída até o Fuse Control (`wss://.../api/ponte`), sem abrir porta no PC. Hoje serve a **um** dono; para alunos precisa ser multiusuário.
+- Regras herdadas: nunca trocar de conta sozinho; nunca ler credenciais; servidor só em `127.0.0.1`; chaves no cofre do Windows.
+- Instalador sem assinatura digital: o SmartScreen avisa. Resolver antes de vender.
+
+### Fusemotion = `C:\FuseDev\fuse-motion`
+- Prova de que o Fuseco vira outro produto. Reaproveita só os motores do Claude e do Codex.
+- Traz pronto: assistente em passos (estilo, marca, roteiro, estúdio), prévia ao vivo, cursores dos agentes, login da IA dentro do app, Node embutido, **licença assinada** (vale 14 dias offline), compra por **Pix (Asaas)** e instalador gerado pelo GitHub Actions.
+- O princípio "o dono não vê código" vira, no Codey, "vê quando estiver pronto para entender".
+
+### Aprender IA = GitHub `aprender-ia` (aprenderia.site)
+- Portal de cursos **pronto e no ar**, base natural do EAD. Turborepo + pnpm, Next.js 15, Prisma, PostgreSQL 16, Auth.js, Tailwind + shadcn/ui e PWA.
+- Aluno: trilha, aula, lição, missões, conquistas, diário, projeto final, certificados e planos.
+- Admin: cursos, aulas, alunos, turmas, planos, assinaturas, cobranças, financeiro, gamificação, landing, notificações, e-mail, relatórios e auditoria.
+- Banco já tem curso, módulo, lição, exercício, progresso, sequência, conquista, missão, turma, encontro, presença, plano, assinatura, pagamento e push.
+
+### Outros
+- `cursos`: método da Regra dos 7 minutos, duelos de prompt, caça ao erro e gerador de apostilas.
+- `fuse-acesso`: passe assinado (Ed25519) para apps de desktop, com limite de aparelhos.
+- `fuse-control`: catálogo, saúde das VPS e conector `Fuse Admin v1`.
+- `velomail`: e-mails transacionais.
+
+## 4. Stack e deploy habituais
+
+- TypeScript, React, Next.js ou Vite, Tailwind + shadcn/ui, Prisma e PostgreSQL 16 em Docker.
+- Push na `main` > GitHub Actions testa > monta a imagem > GHCR > a VPS só baixa, migra e sobe, com volta automática se falhar.
+- nginx do host > porta local > contêineres com limite de CPU, memória e log.
+
+## 5. Infraestrutura
+
+Detalhes, IPs e portas em `docs/INFRA.md`.
+Resumo: portal e ponte na VPS B (portas 3160 e 3161); VPS C não é necessária no início; VPS A fora, por falta de disco. A landing está no ar em https://funcode.com.br (porta 3162, ver `docs/LANDING.md`).
+
+## 6. Regras de IA
+
+- Alunos são maiores de 18 (decisão do dono em 20/12/2026), então as regras para menores saíram do plano. A compra pede a confirmação da idade.
+- **Login do Claude em produto de terceiros:** a Anthropic pede aprovação prévia. Não depende da idade; ver antes de vender com Claude. https://code.claude.com/docs/en/agent-sdk/overview
+
+## 7. Proposta atual (versão de 20/12/2026, aguardando o dono)
+
+Página em `docs/proposta/index.html`. Roteiros em `docs/ROTEIROS.md`. Negócio em `docs/NEGOCIO.md`.
+
+- **Codey, três telas:** Início (esfera, projetos em volta, próximo passo), Oficina (guia, jogo ou app, Painel, Código, Histórico e conversa) e Exercícios.
+- **Esfera:** cada arco do anel é um passo. Cores: lavanda espera, vermelho ouve, roxo pensa, lima fala. Também mostra o ciclo Pedir, Planejar, Criar, Testar e Salvar.
+- **Painel ligado ao código:** o controle marca a linha que mudou, e mudar a linha move o controle.
+- **Com guia ou sem guia:** a mesma tela. O passo só fecha quando o aluno faz.
+- **IA pelo CLI**, com a conta do próprio aluno. Sem API.
+- **Repositório:** `apps/codey`, `apps/portal`, `apps/ponte`. O Codey troca nome, identificador, pasta de dados, nomes no cofre, porta (4780) e endereço da ponte.
+- **Aula ao vivo:** base em `LessonScript`, `ScriptStep`, `LiveSession` e `StepProgress` do Aprender IA. Novo: abrir missão no Codey da turma, votação, código no slide, quem travou e em qual passo.
+- **Currículo:** 12 semanas. Começar (1 a 3), Aplicativos (4 a 6), Jogos (7 a 9), Mundo real (10 a 12).
+- **Vídeos:** 72, sendo 12 aberturas com o dono, 36 motions e 24 gravações de tela.
+- **Publicar:** Cloudflare Pages recomendado; Netlify de reserva. O botão usa a API; o MCP serve para a IA explicar falhas.
+- **Hospedagem:** portal e ponte na VPS B. A VPS C não é necessária para começar.
+
+## 8. Decisões pendentes (recomendação primeiro)
+
+1. Novo Codey: seguir nesta direção.
+2. Computador: notebook do aluno, e não o laboratório da faculdade.
+3. IA das aulas: a que o aluno já tiver.
+4. Botão Publicar: Cloudflare Pages.
+5. Divisão com a faculdade: percentual a informar.
+6. Módulos extras: entram ou não na divisão.
+7. Narração dos motions: voz do dono, clonada com autorização dele.
+8. Preço do curso só online.
+9. Depois de um ano: renovar só a plataforma.
+Decidido em 20/12/2026: `codefuse`, `funcode` e `fuse-motion` **continuam públicos por enquanto**. O dono estourou o limite do GitHub Actions e, com repositório privado, ficaria sem deploy e automações. Não sugerir de novo; ele avisa se mudar.
+
+## 9. Cuidados aprendidos
+
+- **Rodar uma cópia do Fuseco liga o túnel real.** Mesmo com `PAINEL_DADOS` separado, ele usa as chaves do cofre do Windows: conecta ao Fuse Control e pode gastar crédito do DeepSeek. Antes de abrir uma cópia, criar a configuração da ponte com `ligado: false` e bloquear as chaves. O Codey precisa de nomes próprios no cofre.
+- O `node_modules` de `C:\FuseDev\codefuse` está incompleto (faltam `tsx` e `express`). Os prints vieram do app empacotado em `release/win-unpacked`.
+- **Tudo fica no Git**, inclusive marca, proposta, negócio e infraestrutura (pedido do dono em 20/12/2026): as pastas locais podem ser apagadas. O repositório é público por enquanto e o dono vai torná-lo privado ao terminar a implementação. Só senhas e chaves ficam fora.
+
+## 10. O que a trajetória do dono mostra
+
+Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, sem cópias de projetos abertos) e 922 pedidos salvos do Claude Code desde outubro. O histórico do Codex e o das outras ferramentas não foram lidos. Os números dizem se a prática existe no repositório, não a qualidade.
+
+| Projetos criados em | Quantos | Testes | Deploy automático | Imagem no GHCR | Volta de versão | Correções nos commits |
+|---|---:|---:|---:|---:|---:|---:|
+| abr a jun/2025 | 42 | 5% | 17% | 5% | 7% | 32% |
+| jul a ago/2025 | 27 | 30% | 67% | 11% | 33% | 51% |
+| set a dez/2025 | 50 | 14% | 22% | 8% | 12% | 57% |
+| jan a jul/2026 | 22 | 55% | 73% | 27% | 23% | 37% |
+| ago a dez/2026 | 30 | 70% | 90% | 60% | 43% | 20% |
+
+- Ferramentas, segundo o dono: Hostinger, Lovable, Cursor e, hoje, VS Code com Claude e Codex. Os commits mostram também Replit em junho de 2025.
+- 85 dos 171 projetos não mudaram depois dos primeiros 15 dias. Vira a lição "termine um antes de abrir outro".
+- Ferramentas mais comuns: React (152), TypeScript (150), Zod (141), Tailwind (139), Vite (129), Express (79), Prisma (70). Supabase aparece em 9.
+- Os padrões atuais estão em `fuse-engineering-standard`. Usar como régua e como base das regras do Codey.
+
+## 11. Publicação e back-end (conferido em 20/12/2026)
+
+- **Cloudflare Pages grátis:** 500 publicações por mês. Falta confirmar o uso comercial. https://developers.cloudflare.com/pages/platform/limits/
+- **Netlify grátis:** 300 créditos por mês e 15 por publicação, ou seja, 20 publicações; depois pausa. https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/
+- **Vercel Hobby:** só uso pessoal, sem fins comerciais. https://vercel.com/docs/limits/fair-use-guidelines
+- **Supabase grátis:** 2 projetos ativos, 500 MB de banco, pausa após cerca de uma semana parado. https://supabase.com/pricing
+
+## 12. Aulas em motion, método do Fuse Aprova
+
+- Plano em `C:\FuseDev\fuseaprova\docs\videoaulas\PLANO.md`; código em `marketing\stories-palmital` (Remotion 4.0.539, `src/videoaula`, `scripts/roteiro-md.py`, `narracao.py`, `lote.py`).
+- Roteiro em MD vira JSON; cada cena usa um tipo pronto (texto, cartões, comparação, conta, barra, resumo). Faltam cenas de código, terminal e caminho dos dados.
+- Render no PC, nunca na VPS. 720 px, 24 quadros, CRF 30 e fundo parado: 0,7 a 0,9 MB por aula de cerca de 1 minuto. Entrega pelo nginx com X-Accel-Redirect.
+- Acertar a pronúncia do nome antes de produzir em lote: o Fuse Aprova refez vídeos por isso.
+
+## 13. Imagens
+
+- Usar primeiro o kit em `identidade-visual/`. O que faltar é gerado pelo **Codex**, em alta definição, fiel às referências e em PNG sem fundo. **Nunca desenhar ilustração em SVG.**
+- Comando que funcionou: `codex exec --skip-git-repo-check -s workspace-write -i <referência> - < pedido.txt`, com `$imagegen` no início do pedido. O executável vem na extensão do VS Code (`openai.chatgpt-*/bin/windows-x86_64/codex.exe`).
+- Originais gerados: `identidade-visual/fun-code/geradas-codex/`. No site entram só versões WebP ou AVIF leves, servidas pela própria VPS.
