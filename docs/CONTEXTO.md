@@ -149,3 +149,10 @@ Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, se
 - Usar primeiro o kit em `identidade-visual/`. O que faltar é gerado pelo **Codex**, em alta definição, fiel às referências e em PNG sem fundo. **Nunca desenhar ilustração em SVG.**
 - Comando que funcionou: `codex exec --skip-git-repo-check -s workspace-write -i <referência> - < pedido.txt`, com `$imagegen` no início do pedido. O executável vem na extensão do VS Code (`openai.chatgpt-*/bin/windows-x86_64/codex.exe`).
 - Originais gerados: `identidade-visual/fun-code/geradas-codex/`. No site entram só versões WebP ou AVIF leves, servidas pela própria VPS.
+
+## 14. Achados para a implementação (20/12/2026)
+
+- **A esfera do Fuseco conversa pela API paga do DeepSeek** (`src/jarvis/cerebro.ts`), não pelo CLI. No Codey ela usa a IA do aluno.
+- **O túnel do Fuseco repassa qualquer pedido ao PC.** Serve para um dono só. No Codey, a ponte aceita apenas uma lista fechada de mensagens.
+- O Aprender IA não tem cobrança automática; o Pix pelo Asaas está em `fuse-motion/licencas/compra.mjs`.
+- A aula ao vivo do Aprender IA consulta o passo do professor a cada 8 s, sem WebSocket.

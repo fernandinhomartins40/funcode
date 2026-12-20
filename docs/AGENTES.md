@@ -1,0 +1,304 @@
+# Agentes e tarefas
+
+Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
+
+**Próxima tarefa: B1.**
+
+## 1. Como lançar sem estourar o limite
+
+1. **Um agente por vez.** Nunca dois em paralelo, nem subagentes dentro da tarefa.
+2. **Olhar o uso antes** (`/usage`), na janela de 5 horas e na semana:
+
+| Tamanho | Só começar com uso da janela abaixo de | Uso da semana abaixo de |
+|---|---:|---:|
+| P (pequena) | 75% | 90% |
+| M (média) | 55% | 80% |
+| G (grande) | 30% | 70% |
+
+   São margens de partida. Depois de três tarefas, ajustar pelo gasto real anotado na seção 5.
+3. **Sessão nova a cada tarefa.** O agente lê só a própria tarefa e os arquivos listados nela, não o projeto inteiro.
+4. **Commit em cada parte pronta.** Se o limite acabar, o trabalho está salvo e a próxima sessão continua pela seção 5.
+5. **Parar com 85% da janela usada:** fazer commit, anotar onde parou e encerrar.
+6. **Duas tentativas por problema.** Se o mesmo erro continuar, parar e relatar.
+7. **Testar no PC antes do push**, e um push por tarefa. Instalador só por tag.
+8. **Modelo certo:** Sonnet para adaptar e montar telas; Opus para segurança, contratos e revisão. Imagens, sempre pelo Codex. Tarefas com "Codex pode" podem ir para a conta do Codex e poupar o limite do Claude.
+
+## 2. Os agentes
+
+| Agente | Cuida de | Pode mexer em |
+|---|---|---|
+| **Base** | Repositório, contratos, CI e VPS | Raiz, `packages/contratos`, `infra`, `.github` |
+| **Codey** | App de Windows | `apps/codey` |
+| **Portal** | Site do aluno, professor e admin | `apps/portal`, `packages/db`, `packages/auth` |
+| **Ponte** | Ligação segura entre PC e nuvem | `apps/ponte`, `apps/codey/src/ponte*`, telas de acompanhar |
+| **Ensino** | Missões, exercícios e aula ao vivo | `conteudo`, telas de ensino do Codey e do portal |
+| **Vídeo** | Roteiros e motions | `conteudo/videos`, `docs/ROTEIROS.md` |
+| **Revisor** | Confere cada fase, sem criar função nova | Lê tudo; corrige só o que achar de errado |
+
+Limites de todos: não editar `C:\FuseDev\codefuse`, `fuse-motion`, `fuseaprova` nem o `aprender-ia`; só ler. Na VPS, mexer apenas em `/opt/funcode`, `/usr/local/bin/funcode-*` e no nginx do Fun Code. Não mudar preço, acordo, DNS ou segredo sem a tarefa pedir.
+
+## 3. Mensagem para lançar
+
+Trocar o código da tarefa e colar em uma sessão nova, aberta em `C:\FuseDev\funcode`:
+
+```
+Faça a tarefa B1 de docs/AGENTES.md.
+Leia as seções 1, 2 e 5 desse arquivo, a tarefa B1 e só os arquivos que ela lista.
+Siga as regras da seção 2 e o "Pronto de verdade" (seção 13) de docs/PLANO.md.
+Não use subagentes. Faça commit em cada parte pronta e um push no fim.
+Ao terminar ou parar, atualize a seção 5 e me diga o que foi testado e o que faltou.
+```
+
+## 4. Tarefas
+
+### Fase 0: Base
+
+**B1. Organizar o repositório** · Base · P · Sonnet · Codex pode
+- Ler: PLANO seções 3 e 9; `aprender-ia/package.json` e `turbo.json`.
+- Fazer: workspace pnpm com `apps/portal`, `apps/ponte` e `packages/*` (o `codey` fica fora); `CLAUDE.md` curto com as regras da seção 2 do PLANO; workflow de checagem que só roda na pasta alterada.
+- Pronto quando: `pnpm install` e `pnpm check` passam, e mexer em `docs/` não dispara nenhum workflow.
+
+**B2. Contratos** · Base · M · Opus · depende de B1
+- Ler: PLANO seções 5, 6 e 7.
+- Fazer: em `packages/contratos`, esquemas Zod da missão, do exercício, do painel e das mensagens da ponte (lista fechada, com versão e tamanho máximo). Sem dependência além do Zod, para o Codey poder usar uma cópia compilada.
+- Pronto quando: testes aceitam os exemplos válidos e recusam mensagem desconhecida, campo extra e texto grande demais.
+
+**B3. Revisão da base** · Revisor · P · Opus · depende de B2
+- Pronto quando: contratos cobrem todos os campos das seções 5 a 7, e nada de conteúdo do aluno passa do combinado.
+
+### Fase 1: Codey próprio
+
+**C1. Copiar o Fuseco** · Codey · M · Sonnet · depende de B1
+- Ler: PLANO 4.1; `codefuse/CLAUDE.md`, `electron-builder.yml`, `electron/main.ts`, `src/chaves.ts`, `src/config.ts`, `src/ponte.ts`.
+- Fazer: copiar com `git archive 3d06a21`; criar `ORIGEM.md`; aplicar a tabela de identidade; ponte **desligada por padrão** e sem endereço do Fuse Control.
+- Cuidado: não abrir o app antes de trocar o nome no cofre e desligar a ponte. Uma cópia antiga já se conectou ao painel real.
+- Pronto quando: `npm ci`, `check` e `test` passam; Codey e Fuseco abrem juntos; um não enxerga contas, projetos nem chaves do outro.
+
+**C2. Tirar o que não é do curso** · Codey · M · Sonnet · depende de C1
+- Fazer: remover os itens "Tirar" da seção 4.1, com rotas, telas e testes deles.
+- Pronto quando: testes passam e a busca por `deepseek|fusai|groq|nvidia|openrouter|fuseagencia` não acha nada no código.
+
+**C3. Esfera com a IA do aluno** · Codey · G · Opus · depende de C2
+- Ler: `src/jarvis/cerebro.ts`, `contratos.ts`, `conversa.ts`, `fluxos.ts`, `montagem.ts`; `src/motores/contrato.ts`, `src/sessoes.ts`.
+- Fazer: novo cérebro com o mesmo contrato `Cerebro`, usando o motor e a conta escolhidos pelo aluno. Comandos simples (abrir, parar, próximo passo) resolvidos no PC, sem gastar IA.
+- Pronto quando: conversa, plano e permissão funcionam com Claude e com Codex, sem nenhuma chave; sem login, a esfera explica como entrar.
+
+**C4. Primeira abertura** · Codey · M · Sonnet · depende de C3
+- Ler: `fuse-motion/src/contas.ts` e a tela de contas dele; `src/gestao-login.ts`.
+- Fazer: boas-vindas, login da IA dentro do app, checagem do Git, pasta dos projetos. Cada falta vem com a solução.
+- Pronto quando: em um usuário novo do Windows, dá para chegar ao primeiro pedido sem terminal.
+
+**C5. As três telas** · Codey · G · Sonnet · depende de C4
+- Ler: `docs/proposta/index.html` (seção `#codey`); `Central.tsx`, `nucleo.ts`, `ProjetoAberto.tsx`, `Conversa.tsx`, `PedidoPermissao.tsx`.
+- Fazer: Início, Oficina e Exercícios com a marca Fun Code; anel da esfera em passos; com guia e sem guia; "Me explica" no pedido. Usar missão de exemplo.
+- Pronto quando: aprovado pelo dono em prints de 1280 e 1920 px; o teclado alcança tudo.
+
+**C6. Instalador e revisão da fase** · Revisor · M · Opus · depende de C5
+- Ler: `fuse-motion/.github/workflows/instalador.yml` e `scripts/testar-empacotado.mjs`.
+- Fazer: workflow por tag `codey-v*`; abrir o app empacotado no teste; conferir as regras 2 a 6 do PLANO.
+- Pronto quando: o instalador gerado no GitHub abre em um Windows limpo.
+
+### Fase 2: Portal
+
+**P1. Copiar o esqueleto** · Portal · G · Sonnet · depende de B2
+- Ler: PLANO 4.2 e 5; `schema.prisma`, `packages/auth`, `docs/PADRAO-VPS-MULTI-APPS.md` do Aprender IA.
+- Fazer: copiar do commit `35a8354` só o que a tabela manda; renomear pacotes para `@funcode/*`; retirar os descartados; esquema novo com **uma** migração inicial.
+- Pronto quando: sobe com banco vazio, login funciona e a busca por `aprender|professor da rede|bncc|ptcf` não acha nada visível.
+
+**P2. Visual Fun Code** · Portal · M · Sonnet · depende de P1
+- Ler: `apps/site/publico/estilo.css`; `docs/proposta/index.html` (seções `#portal`, `#celular`, `#admin`).
+- Fazer: cores, fontes, menu e componentes do portal; início do aluno, trilha, lição e perfil.
+- Pronto quando: aprovado pelo dono em prints de 1280 e 390 px; contraste conferido.
+
+**P3. Conteúdo a partir dos arquivos** · Ensino · M · Sonnet · depende de P2 e B2
+- Fazer: seed que lê `conteudo/semanas`, valida e grava sem duplicar; as 12 semanas com título, objetivo e projeto; semana 1 completa.
+- Pronto quando: rodar o seed duas vezes não muda nada e o progresso do aluno é mantido.
+
+**P4. Turmas e admin** · Portal · M · Sonnet · depende de P2
+- Fazer: turmas por cidade, vagas, encontros, presença, lista de espera, alunos; menu do admin reduzido.
+- Pronto quando: duas pessoas disputando a última vaga resultam em uma só matrícula, com teste.
+
+**P5. Portal no ar** · Base · M · Opus · depende de P1
+- Ler: `infra/vps/*`, `docs/LANDING.md`, `docs/INFRA.md`.
+- Fazer: medir a memória da VPS B; `app.funcode.com.br` no DNS e HTTPS; compose com banco; deploy com migração e volta automática; backup diário com cópia fora da VPS.
+- Pronto quando: o site responde, um deploy quebrado de propósito volta sozinho e um backup foi restaurado em banco separado.
+
+**P6. Matrícula e pagamento** · Portal · G · Opus · depende de P4 e P5
+- Ler: `fuse-motion/licencas/compra.mjs` e testes; `assinaturas.ts`, `motor-acesso.ts` do Aprender IA.
+- Fazer: inscrição com modalidade, cidade, 18 anos e aceite; Pix no portal e cartão na página do Asaas; confirmação consultando o Asaas; acesso de 1 ano; lista de espera para cidade sem turma.
+- Cuidado: usar o ambiente de testes do Asaas. CPF e chave nunca no log nem no banco.
+- Pronto quando: pagar, expirar, pagar duas vezes e fechar a página foram testados, e só pagamento confirmado libera o acesso.
+
+**P7. Revisão do portal** · Revisor · M · Opus · depende de P3 e P6
+- Pronto quando: aluno A não abre nada do aluno B, rotas de admin recusam aluno e os erros achados têm teste.
+
+### Fase 3: Ligação
+
+**L1. Servidor da ponte** · Ponte · M · Opus · depende de B2 e P5
+- Ler: PLANO 6; `fuse-control/src/routes/projetos.js`.
+- Fazer: `apps/ponte` com vários aparelhos, chave por aparelho, limites e auditoria; deploy em `ponte.funcode.com.br`.
+- Pronto quando: testes provam isolamento entre alunos, recusa de mensagem fora da lista, revogação na hora e reconexão.
+
+**L2. Parear e conectar o Codey** · Ponte · M · Opus · depende de L1 e C3
+- Ler: `apps/codey/src/ponte.ts`, `fuse-motion/src/licenca.ts`.
+- Fazer: código de 8 letras, chave no cofre, mensagens da lista e passe assinado de 14 dias. Apagar o repasse livre (`atenderPedido`).
+- Pronto quando: o Codey funciona sem internet, e nenhum teste consegue ler arquivo ou rodar comando pela ponte.
+
+**L3. Acompanhar pelo celular** · Ponte · M · Sonnet · depende de L2
+- Fazer: tela com situação, conversa curta, responder pedido, mandar mensagem e parar; aviso no celular quando há pedido esperando.
+- Pronto quando: pedido respondido pelo celular anda no PC, e PC desligado aparece como desligado.
+
+**L4. Revisão de segurança** · Revisor · M · Opus · depende de L3
+- Pronto quando: um teste com portal mal-intencionado não passa da lista fechada.
+
+### Fase 4: Ensino no Codey
+
+**E1. Motor de missões** · Ensino · G · Opus · depende de C5 e B2
+- Ler: PLANO 7; `src/sessoes.ts`, `src/passos.ts`.
+- Fazer: carregar a missão, criar o projeto pelo modelo, conferir as provas, guardar o progresso no PC e enviar quando houver internet.
+- Pronto quando: cada tipo de prova tem teste, e fechar o app no meio não perde o passo.
+
+**E2. Modelos e painel** · Ensino · G · Sonnet · depende de E1 · Codex pode
+- Fazer: modelos `pagina`, `quiz` e `jogo-nave`, com `ajustes.js` e `painel.json`; ligação nos dois sentidos. O jogo usa as figuras da landing.
+- Pronto quando: mudar o controle muda a linha e mudar a linha muda o controle, mesmo depois de a IA editar o projeto.
+
+**E3. Exercícios** · Ensino · M · Sonnet · depende de E1 · Codex pode
+- Fazer: os quatro tipos no Codey e no portal, com o mesmo arquivo; erro explica e deixa tentar de novo.
+- Pronto quando: responder em um aparece no outro.
+
+**E4. Salvar no GitHub** · Ensino · M · Opus · depende de E1
+- Ler: PLANO 8; `src/orquestra/portao.ts`.
+- Fazer: login por dispositivo, criar repositório, resumo do que mudou, salvar, histórico e voltar para uma versão.
+- Pronto quando: chave ou senha no projeto barra o envio, e voltar versão não apaga trabalho não salvo.
+
+**E5. Botão Publicar** · Ensino · M · Opus · depende de E4 e D4
+- Fazer: conferir limites e termos atuais do Cloudflare Pages; login na conta do aluno; publicar, mostrar o link e explicar falhas.
+- Pronto quando: `pagina` e `jogo-nave` abrem no celular pelo link publicado.
+
+**E6. Revisão do ensino** · Revisor · M · Opus · depende de E2, E3 e E5
+- Pronto quando: uma missão inteira foi feita de verdade, com guia e sem guia, com Claude e com Codex.
+
+### Fase 5: Aula no telão
+
+**A1. Telão e celular** · Ensino · G · Sonnet · depende de P3 e P4
+- Ler: `apresentar.ts`, `acompanhar.ts`, `modo-apresentacao.tsx`, `palco-slide.tsx`, `segue-o-professor.tsx` do Aprender IA; `docs/proposta/index.html` (seção `#aula`).
+- Fazer: slides gerados de `conteudo/semanas`, consulta a cada 3 s, código legível no telão, votação, resumo do aluno.
+- Pronto quando: 30 celulares simulados acompanham sem erro e o professor retoma depois de fechar o navegador.
+
+**A2. Missão da aula no Codey** · Ponte · M · Opus · depende de A1, L3 e E1
+- Fazer: professor abre a missão para a turma; painel mostra quem abriu, terminou e travou; botão de ajuda.
+- Pronto quando: só quem está na turma e no encontro recebe, e o aluno pode recusar.
+
+**A3. Ensaio geral** · Revisor · M · Opus · depende de A2
+- Pronto quando: a aula 1 foi ensaiada com telão, dois celulares e dois Codeys, inclusive com a internet caindo.
+
+### Fase 6: Conteúdo
+
+**V1. Estúdio dos motions** · Vídeo · M · Sonnet · depende de B1
+- Ler: CONTEXTO seção 12; `stories-palmital/src/videoaula/modelo.tsx`, `scripts/roteiro-md.py`, `narracao.py`.
+- Fazer: `conteudo/videos` com marca Fun Code e cenas novas de código, terminal e caminho dos dados.
+- Pronto quando: o motion S01-M1 sai com menos de 3 MB e letra legível no celular.
+
+**V2. Voz e pronúncia** · Vídeo · P · Sonnet · depende de V1 e D7
+- Fazer: acertar Fun Code, Codey, GitHub, Supabase, deploy e Docker em frases curtas.
+- Pronto quando: o dono aprovou uma amostra. Só depois produzir em lote.
+
+**V3. Semanas 1 a 3** · Vídeo · G · Sonnet · depende de V2 e E2
+- Fazer: uma semana por sessão: roteiros, 9 motions, missões, exercícios e slides.
+- Pronto quando: cada semana foi feita do começo ao fim em um Codey limpo.
+
+**V4. Vídeos no portal** · Portal · M · Sonnet · depende de P5 e V1
+- Fazer: envio, player com legenda e retomada, entrega protegida pelo nginx.
+- Pronto quando: link copiado não abre para quem não tem acesso.
+
+**V5. Semanas 4 a 12** · Vídeo · G por semana · Sonnet · depende de V3
+- Fazer: nove sessões, uma por semana do curso, na ordem. Criar os modelos que faltarem.
+- Pronto quando: duas semanas à frente da turma.
+
+### Fase 7: Lançamento
+
+**Z1. Auditoria final** · Revisor · G · Opus · depende das fases 1 a 5, V3 e V4
+- Ler: checklist do `fuse-engineering-standard`.
+- Pronto quando: sem falha grave aberta em acesso, pagamento, ponte e dados pessoais.
+
+**Z2. Página da família e certificado** · Portal · M · Sonnet · depende de E5
+- Fazer: aluno escolhe o que mostrar; endereço secreto que ele pode trocar; certificado com código de conferência.
+- Pronto quando: nada aparece sem o aluno escolher, e desligar tira do ar na hora.
+
+**Z3. Assinar e distribuir o Codey** · Codey · M · Opus · depende de C6, L2 e D10
+- Pronto quando: instala e atualiza em dois PCs limpos sem alerta de app desconhecido.
+
+**Z4. Landing de verdade** · Portal · P · Sonnet · depende de P6
+- Ler: `docs/LANDING.md`.
+- Fazer: turmas e vagas vindas do portal, inscrição ligada, depoimentos de exemplo retirados, contato, privacidade e termos.
+- Pronto quando: a lista "Antes de divulgar" está toda marcada.
+
+**Z5. Piloto** · Revisor · M · Opus · depende de Z1 a Z4
+- Fazer: 3 a 5 pessoas fazem a semana 1; anotar onde travam; corrigir os cinco problemas mais comuns.
+- Pronto quando: todas publicaram o primeiro projeto.
+
+### Fase 8: Depois do lançamento
+
+| Tarefa | Agente | Tamanho | Resultado |
+|---|---|---|---|
+| X1. Módulo extra: aplicativo nativo | Ensino | G | Curso pago à parte, do app às lojas |
+| X2. Módulo extra: IA dentro do app | Ensino | G | Curso pago à parte, com limite de gasto e chave protegida |
+| X3. Voz no Codey | Codey | M | Falar com a esfera, com download opcional |
+
+## 5. Situação
+
+Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova telas.
+
+| Ordem | Tarefa | Estado | Commit | Uso da janela, antes e depois | Onde parou ou o que faltou |
+|---:|---|---|---|---|---|
+| 0 | Landing | pronta | `3636266` | | Aguarda o olhar do dono |
+| 1 | B1 | a fazer | | | |
+| 2 | B2 | a fazer | | | |
+| 3 | B3 | a fazer | | | |
+| 4 | C1 | a fazer | | | |
+| 5 | C2 | a fazer | | | |
+| 6 | C3 | a fazer | | | |
+| 7 | C4 | a fazer | | | |
+| 8 | C5 | a fazer | | | |
+| 9 | C6 | a fazer | | | |
+| 10 | P1 | a fazer | | | |
+| 11 | P2 | a fazer | | | |
+| 12 | P3 | a fazer | | | |
+| 13 | P4 | a fazer | | | |
+| 14 | P5 | a fazer | | | |
+| 15 | P6 | a fazer | | | |
+| 16 | P7 | a fazer | | | |
+| 17 | L1 | a fazer | | | |
+| 18 | L2 | a fazer | | | |
+| 19 | L3 | a fazer | | | |
+| 20 | L4 | a fazer | | | |
+| 21 | E1 | a fazer | | | |
+| 22 | E2 | a fazer | | | |
+| 23 | E3 | a fazer | | | |
+| 24 | E4 | a fazer | | | |
+| 25 | E5 | a fazer | | | Precisa de D4 |
+| 26 | E6 | a fazer | | | |
+| 27 | A1 | a fazer | | | |
+| 28 | A2 | a fazer | | | |
+| 29 | A3 | a fazer | | | |
+| 30 | V1 | a fazer | | | |
+| 31 | V2 | a fazer | | | Precisa de D7 |
+| 32 | V3 (3 sessões) | a fazer | | | |
+| 33 | V4 | a fazer | | | |
+| 34 | Z2 | a fazer | | | |
+| 35 | Z3 | a fazer | | | Precisa de D10 |
+| 36 | Z1 | a fazer | | | |
+| 37 | Z4 | a fazer | | | |
+| 38 | Z5 | a fazer | | | |
+| 39 | V5 (9 sessões) | a fazer | | | |
+| 40 | X1 a X3 | a fazer | | | |
+
+## 6. Só o dono pode fazer
+
+- [ ] **D3:** pedir a autorização da Anthropic e conferir os termos da OpenAI e do Google. Pode demorar, então é o primeiro da lista.
+- [ ] Criar a conta Asaas do Fun Code e a chave de testes (antes de P6).
+- [ ] Comprar a assinatura digital do instalador (antes de Z3).
+- [ ] Fechar o percentual com a faculdade e o preço do só online.
+- [ ] Definir a voz dos motions (antes de V2).
+- [ ] Gravar as 12 aberturas e as 24 telas, seguindo [ROTEIROS.md](ROTEIROS.md).
+- [ ] Revisar contrato, privacidade e termos com um advogado (antes de Z4).
