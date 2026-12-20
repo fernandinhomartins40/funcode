@@ -204,7 +204,7 @@ Ao terminar ou parar, atualize a seção 5 e me diga o que foi testado e o que f
 - Pronto quando: o dono aprovou uma amostra. Só depois produzir em lote.
 
 **V3. Semanas 1 a 3** · Vídeo · G · Sonnet · depende de V2 e E2
-- Fazer: uma semana por sessão: roteiros, 9 motions, missões, exercícios e slides.
+- Fazer: uma semana por sessão, a partir de `conteudo/semanas/NN.md` (roteiros, teoria, exercícios e prática já escritos): 3 motions por semana, missões no Codey e slides.
 - Pronto quando: cada semana foi feita do começo ao fim em um Codey limpo.
 
 **V4. Vídeos no portal** · Portal · M · Sonnet · depende de P5 e V1
@@ -212,7 +212,7 @@ Ao terminar ou parar, atualize a seção 5 e me diga o que foi testado e o que f
 - Pronto quando: link copiado não abre para quem não tem acesso.
 
 **V5. Semanas 4 a 12** · Vídeo · G por semana · Sonnet · depende de V3
-- Fazer: nove sessões, uma por semana do curso, na ordem. Criar os modelos que faltarem.
+- Fazer: nove sessões, uma por semana do curso, na ordem, a partir de `conteudo/semanas/NN.md`. Criar os modelos de cena que faltarem (código, terminal, caminho dos dados).
 - Pronto quando: duas semanas à frente da turma.
 
 ### Fase 7: Lançamento

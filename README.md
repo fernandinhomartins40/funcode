@@ -6,7 +6,8 @@ Curso para maiores de 18 anos criarem aplicativos e jogos com IA. https://funcod
 |---|---|
 | `apps/site` | Landing, no ar |
 | `infra/vps` | Arquivos instalados na VPS |
-| `docs` | Contexto, plano, roteiros, negócio, infraestrutura e proposta visual |
+| `docs` | Contexto, plano, plano de aula, roteiros, negócio, infraestrutura e proposta visual |
+| `conteudo/semanas` | As 12 semanas do curso: teoria, aula presencial, roteiros dos vídeos e prática |
 | `identidade-visual` | Originais da marca e imagens geradas |
 
 Testar a landing: `node --test apps/site/testes/site.test.mjs`

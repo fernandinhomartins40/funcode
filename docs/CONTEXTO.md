@@ -80,7 +80,7 @@ Resumo: portal e ponte na VPS B (portas 3160 e 3161); VPS C não é necessária 
 
 ## 7. Proposta atual (versão de 20/12/2026, aguardando o dono)
 
-Página em `docs/proposta/index.html`. Roteiros em `docs/ROTEIROS.md`. Negócio em `docs/NEGOCIO.md`.
+Página em `docs/proposta/index.html`. Roteiros em `docs/ROTEIROS.md` e `conteudo/semanas/`. Ementa em `docs/PLANO-DE-AULA.md`. Negócio em `docs/NEGOCIO.md`.
 
 - **Codey, três telas:** Início (esfera, projetos em volta, próximo passo), Oficina (guia, jogo ou app, Painel, Código, Histórico e conversa) e Exercícios.
 - **Esfera:** cada arco do anel é um passo. Cores: lavanda espera, vermelho ouve, roxo pensa, lima fala. Também mostra o ciclo Pedir, Planejar, Criar, Testar e Salvar.
@@ -156,3 +156,12 @@ Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, se
 - **O túnel do Fuseco repassa qualquer pedido ao PC.** Serve para um dono só. No Codey, a ponte aceita apenas uma lista fechada de mensagens.
 - O Aprender IA não tem cobrança automática; o Pix pelo Asaas está em `fuse-motion/licencas/compra.mjs`.
 - A aula ao vivo do Aprender IA consulta o passo do professor a cada 8 s, sem WebSocket.
+
+## 15. Plano de aula (20/12/2026)
+
+- O dono pediu o plano das aulas presenciais (que ele dá) e online (que ele grava): roteiro e conteúdo direto ao ponto, teoria e prática em toda aula, ementa completa. "Não quero só vender o curso, quero que as pessoas saiam fazendo."
+- **Fonte única:** `conteudo/semanas/01.md` a `12.md`. Cada semana tem: o que o aluno sai fazendo, teoria com código, aula presencial de 3 h com tabela de tempos (Leve pronto, Se a turma travar, Só avance quando), os 6 vídeos (abertura, 3 motions em cenas com Fala e Na tela, 2 telas com Mostre e Diga, Faça agora em todos), prática, desafio, exercícios com resposta e "pronto quando".
+- **Ementa:** `docs/PLANO-DE-AULA.md`, gerada a partir das semanas (objetivos, carga horária, avaliação 60% entregas e 40% projeto final, certificado, custos do aluno, preparação do instrutor, quadro dos 72 vídeos). Ao mudar uma semana, atualizar o resumo de lá.
+- **Conferido rodando:** testes da API da semana 10 (passam e falham quando a validação quebra); SQL do placar da semana 9 num PostgreSQL de verdade (a regra de leitura precisava deixar cada um ver as próprias partidas, senão o `insert ... returning` falha); validação da versão no `publicar.sh` da semana 12 (recusa comando enfiado pela chave do robô).
+- Custos que o aluno pode ter: domínio (cerca de R$ 40 por ano) e VPS (cerca de R$ 30 a R$ 60 por mês) a partir da semana 11. No presencial, VPS de laboratório por dupla e subdomínio da turma cobrem a aula. Avisar na matrícula.
+- Artefato "Plano de aula Fun Code" criado a partir destes arquivos. O servidor de artefatos não torna nada público: o dono ativa o link público no claude.ai.

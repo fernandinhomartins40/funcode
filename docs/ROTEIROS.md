@@ -1,7 +1,7 @@
 # Roteiros das aulas em vídeo
 
 Guia de gravação do Fun Code. Serve para o curso só online e para o aluno presencial rever a aula.
-Primeira versão: 20/12/2026. A semana 1 está escrita por inteiro; as outras têm o mapa.
+Primeira versão: 20/12/2026. Os roteiros das 12 semanas estão em `conteudo/semanas/` (seção 4).
 
 ## 1. Três tipos de vídeo
 
@@ -153,121 +153,16 @@ Código: `S` semana, `A` abertura com você, `M` motion, `T` gravação de tela.
 - **S12-T1** Montar o GitHub Actions e fazer um deploy
 - **S12-T2** Quebrar de propósito, voltar e preparar a apresentação
 
-## 4. Semana 1, pronta para gravar
+## 4. Roteiros completos
 
-### S01-A · O que você vai construir em 12 semanas
+Os roteiros das 12 semanas estão escritos, um arquivo por semana, em [`conteudo/semanas/`](../conteudo/semanas/) (`01.md` a `12.md`). Cada um traz a abertura, os três motions (cena, fala e o que aparece na tela) e as duas gravações de tela (passo, o que mostrar e o que dizer), sempre com o "Faça agora" no fim.
 
-**Você na câmera, cerca de 1min30**
-
-> Eu gastei mais de sessenta mil reais em créditos de IA até aprender a criar sistemas do jeito certo.
->
-> No começo, eu abria um projeto atrás do outro. Pedia tudo de uma vez, dava erro, pedia de novo, e o crédito ia embora. Muitos desses projetos eu abandonei em poucos dias.
->
-> Hoje eu planejo, testo e só depois coloco no ar. É isso que você vai aprender aqui, sem pagar o preço que eu paguei.
->
-> Em doze semanas, você vai sair de uma página simples para aplicativos, jogos e um sistema rodando no seu próprio servidor. Toda semana termina com algo que você pode mostrar para alguém.
->
-> Você não precisa saber programar. Precisa ter curiosidade e terminar o que começou.
->
-> Então vamos ao primeiro passo: criar um lugar seguro para guardar tudo o que você fizer.
-
-**Mostrar durante a fala:** três projetos seus, 3 segundos cada, sem dados de clientes.
-
-### S01-M1 · O que a IA faz e o que ela não faz
-
-**Motion, cerca de 60 s**
-
-1. **pedido**
-   - "Quando você pede algo para a IA, ela não lê a sua mente. Ela lê o que você escreveu."
-   - _tela:_ balão "faz um site legal" entra na esfera do Codey. Saem três sites diferentes.
-2. **bom-nisso**
-   - "Ela é ótima para escrever código, explicar e testar ideias rápido."
-   - _tela:_ três cartões: escrever, explicar, testar.
-3. **nao-faz**
-   - "Mas ela pode errar com toda a confiança. E não sabe o que é importante para você."
-   - _tela:_ cartão "Pronto!" com um botão que não funciona.
-4. **seu-papel**
-   - "Por isso, o seu trabalho é decidir, conferir e corrigir."
-   - _tela:_ três verbos acendem um de cada vez: decidir, conferir, corrigir.
-
-**Resumo na tela:** "A IA escreve" · "Você decide" · "Você confere"
-
-### S01-M2 · Repositório: o ponto de salvamento
-
-**Motion, cerca de 60 s. É o exemplo que toca no artefato.**
-
-1. **salvar**
-   - "Cada vez que você salva no GitHub, cria um ponto de volta."
-   - _tela:_ linha com três pontos: página, nave, pontos.
-2. **quebrou**
-   - "Aí você muda uma coisa, e o jogo quebra. Acontece com todo mundo."
-   - _tela:_ quarto ponto entra em laranja e treme.
-3. **voltar**
-   - "Sem ponto de volta, você refaz tudo. Com ele, volta um passo."
-   - _tela:_ seta do quarto ponto para o terceiro. O quarto some.
-4. **nome**
-   - "Repositório é isso: o ponto de salvamento do seu projeto."
-   - _tela:_ uma caixa envolve os pontos, com a palavra "Repositório".
-
-**Resumo na tela:** "Funcionou? Salva" · "Quebrou? Volta"
-
-### S01-M3 · Um pedido claro tem três partes
-
-**Motion, cerca de 75 s**
-
-1. **vago**
-   - "“Faz uma página pra mim.” Dá para entender, mas sobra muita coisa para a IA adivinhar."
-   - _tela:_ o pedido com três lacunas piscando.
-2. **o-que**
-   - "Primeira parte: o que você quer. Uma página sobre o meu time de vôlei."
-   - _tela:_ encaixa a peça "o quê".
-3. **para-quem**
-   - "Segunda: para quem. Para quem quer entrar no time."
-   - _tela:_ encaixa a peça "para quem".
-4. **pronto-quando**
-   - "Terceira: como saber que ficou pronto. Tem que ter horário, lugar e um botão de contato."
-   - _tela:_ encaixa a peça "pronto quando", e a página aparece montada.
-
-**Resumo na tela:** "O quê" · "Para quem" · "Pronto quando"
-
-### S01-T1 · Criar a conta no GitHub e conectar a IA no Codey
-
-**Tela, até 6 min**
-
-| Passo | O que mostrar | O que dizer |
-|---|---|---|
-| 1 | Site do GitHub, criar conta | "Esta conta vai com você para a vida toda. Escolha um nome que você mostraria em uma entrevista." |
-| 2 | Verificação em duas etapas | "Aqui vai ficar o seu trabalho. Vale os dois minutos a mais." |
-| 3 | Abrir o Codey e entrar | "Esta esfera é o Codey. Quando ela muda de cor, está ouvindo, pensando ou falando." |
-| 4 | Conectar o GitHub | "Você autoriza uma vez. O projeto fica na sua conta, não na minha." |
-| 5 | Conectar a IA | "Use a conta que você já tem. O Codey não vê a sua senha: o login abre no navegador." |
-| 6 | Início com tudo conectado | "Se algum item ficou vermelho, toque nele. O Codey explica o que falta." |
-
-**Antes de gravar:** usar uma conta criada só para as aulas. Parar a gravação ao digitar senha ou código.
-**Final:** "Conectou? Então já dá para criar."
-
-### S01-T2 · Pedir a primeira página e salvar
-
-**Tela, até 7 min**
-
-| Passo | O que mostrar | O que dizer |
-|---|---|---|
-| 1 | Novo projeto, com guia | "Vou deixar o guia ligado. Você também, pelo menos nas primeiras semanas." |
-| 2 | Escrever um pedido vago | "Primeiro vou fazer errado, de propósito: “faz uma página pra mim”." |
-| 3 | Ler o plano e negar | "Olha o plano: ele inventou tudo. Eu não autorizo." |
-| 4 | Pedido com as três partes | "O quê, para quem e pronto quando." |
-| 5 | Ler o novo plano e permitir | "Agora sim. Eu sei o que vai mudar antes de mudar." |
-| 6 | Página pronta | "Antes de comemorar, confere: horário, lugar, botão. Clica no botão." |
-| 7 | Trocar um texto pelo Painel e ver a linha no Código | "Você acabou de mudar o código. Esta é a linha." |
-| 8 | Salvar no GitHub | "Funcionou? Salva. Este é o seu primeiro ponto de volta." |
-
-**Tarefa do aluno:** fazer uma página sobre algo de que gosta, com as três partes no pedido.
-**Final:** "Na próxima semana, essa página vai para a internet."
+A ementa, a carga horária, a avaliação e o quadro dos 72 vídeos ficam em [PLANO-DE-AULA.md](PLANO-DE-AULA.md).
 
 ## 5. Ordem de gravação
 
 1. Produzir S01-M2 como piloto e acertar visual, voz e pronúncia.
 2. Gravar S01-T2 quando o Codey tiver a primeira missão. Antes disso, a tela ainda vai mudar.
 3. Mostrar a semana 1 a cinco pessoas e anotar onde travaram.
-4. Só então escrever e gravar as semanas 2 a 12.
+4. Ajustar o roteiro da semana 1 com o que viu e só então gravar as semanas 2 a 12.
 5. Deixar as aberturas com você para um ou dois dias seguidos, com a mesma luz e roupa.
