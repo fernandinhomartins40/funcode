@@ -1,0 +1,57 @@
+# Landing (funcode.com.br): a imagem é montada aqui e a VPS só baixa.
+# A chave SSH só consegue rodar /usr/local/bin/funcode-site-deploy (infra/vps). Segredos: VPS_HOST, VPS_SSH_KEY, VPS_KNOWN_HOSTS.
+name: Deploy da landing
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/site/**", ".github/workflows/deploy-site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test apps/site/testes/site.test.mjs
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/site
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/funcode-site:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          provenance: false
+          sbom: false
+      - name: Deploy na VPS (só baixa a imagem)
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy)
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_ACTOR" "$GHCR_TOKEN" \
+            | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "root@$VPS_HOST"
+      - name: Confere pela internet
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 5 https://funcode.com.br/saude

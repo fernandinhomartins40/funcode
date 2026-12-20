@@ -1,0 +1,16 @@
+# Landing do Fun Code (funcode.com.br). Instalado em /opt/funcode/site/compose.yaml
+name: funcode-site
+services:
+  site:
+    image: ghcr.io/fernandinhomartins40/funcode-site:${RELEASE:?informe RELEASE}
+    restart: unless-stopped
+    ports: ["127.0.0.1:3162:80"]
+    read_only: true
+    tmpfs: ["/var/cache/nginx", "/run"]
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }

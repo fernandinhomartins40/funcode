@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fun Code: crie aplicativos e jogos com IA</title>
+<meta name="description" content="Curso de 12 semanas para maiores de 18 anos criarem aplicativos e jogos com IA. Presencial em Palmital ou online para o Brasil inteiro.">
+<!-- Fora do Google enquanto houver dados de exemplo. Ver docs/LANDING.md antes de divulgar. -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#161329">
+<link rel="icon" href="img/icone.png">
+<link rel="preload" href="img/fundo.webp" as="image">
+<link rel="preload" href="fontes/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <div class="larg">
+    <a class="marca" href="#inicio"><img src="img/logo.webp" alt="Fun Code, página inicial" width="420" height="176"></a>
+    <nav id="menu" aria-label="Principal">
+      <a href="#demo">Experimente</a>
+      <a href="#curso">O curso</a>
+      <a href="#codey">Codey</a>
+      <a href="#turmas">Turmas e valores</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <a class="bt pq" href="#turmas">Escolher turma</a>
+    <button class="abre" id="abre" aria-expanded="false" aria-controls="menu">Menu</button>
+  </div>
+</header>
+
+<main id="conteudo">
+<section class="hero" id="inicio">
+  <div class="larg">
+    <div class="txt">
+      <h1>Crie seu primeiro app e seu primeiro jogo com IA</h1>
+      <p>Em 12 semanas você sai do zero e coloca projetos seus no ar, para qualquer pessoa abrir. Presencial em Palmital ou online, de qualquer lugar do Brasil.</p>
+      <div class="linha">
+        <a class="bt" href="#turmas">Escolher minha turma</a>
+        <a class="bt vazado" href="#demo">Jogar agora</a>
+      </div>
+      <p class="fino">Para maiores de 18 anos. Não precisa saber programar.</p>
+    </div>
+    <picture>
+      <source type="image/avif" srcset="img/dupla-m.avif 620w, img/dupla.avif 1100w" sizes="(max-width:860px) 92vw, 52vw">
+      <img class="dupla" src="img/dupla.webp" srcset="img/dupla-m.webp 620w, img/dupla.webp 1100w" sizes="(max-width:860px) 92vw, 52vw" alt="Dois jovens criadores da Fun Code, de braços cruzados" width="1100" height="888" fetchpriority="high">
+    </picture>
+  </div>
+</section>
+
+<section class="demo" id="demo">
+  <div class="larg">
+    <div class="cab">
+      <h2>Peça uma mudança e jogue o resultado</h2>
+      <p>É assim que você vai trabalhar no curso: dizer o que quer, ver o que a IA mudou e entender por quê. Comece por este jogo.</p>
+    </div>
+    <div class="oficina">
+      <div class="palco">
+        <canvas id="jogo" width="720" height="450" role="img" aria-label="Jogo de nave desviando de asteroides"></canvas>
+        <button class="bt" id="jogar">Jogar</button>
+        <div class="placar"><span id="pontos" role="status">Use as setas, o mouse ou o dedo</span><span id="recorde"></span></div>
+      </div>
+      <div class="pedidos">
+        <div class="quem"><img src="img/rosto.webp" alt="" width="160" height="106"><p id="fala" aria-live="polite">O que você quer mudar no jogo?</p></div>
+        <div class="ops" id="ops"></div>
+        <pre id="cod" tabindex="0" aria-label="Código do jogo"></pre>
+      </div>
+    </div>
+    <p class="fino">Nesta página os pedidos já vêm prontos. No curso você escreve os seus, com a IA de verdade.</p>
+  </div>
+</section>
+
+<section class="curso" id="curso">
+  <div class="larg">
+    <div class="cab">
+      <h2>Quatro etapas, três meses, um projeto seu no final</h2>
+      <p>Cada semana termina com algo que dá para abrir no celular e mostrar para alguém.</p>
+    </div>
+    <ol class="etapas" id="etapas"></ol>
+    <div class="extras">
+      <h3>Quer ir além?</h3>
+      <p>Depois do curso, dois módulos opcionais, pagos à parte: <strong>aplicativo na loja do celular</strong> e <strong>IA dentro do seu aplicativo</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="codey" id="codey">
+  <div class="larg">
+    <div class="esf">
+      <canvas id="esfera" role="img" aria-label="Esfera do Codey, com um anel que acende a cada passo"></canvas>
+      <img src="img/codey-apontando.webp" alt="Codey, o robô da Fun Code, apontando para a esfera" width="480" height="600" loading="lazy">
+    </div>
+    <div class="txt">
+      <h2>O Codey fica no seu computador e trabalha com você</h2>
+      <p>É o programa do curso, feito para Windows. Você escreve ou fala, ele mostra o plano e só mexe no projeto depois do seu ok.</p>
+      <div class="passos" id="passos" role="group" aria-label="Os cinco passos do Codey"></div>
+      <p class="passo-txt" id="passo-txt" aria-live="polite"></p>
+      <ul class="fatos">
+        <li><strong>Com guia ou sem guia.</strong> Siga os passos da missão ou crie por conta própria, na mesma tela.</li>
+        <li><strong>O projeto é seu.</strong> Os arquivos ficam no seu computador e no seu GitHub.</li>
+        <li><strong>Acompanhe pelo celular.</strong> Veja de longe o que o Codey está fazendo e responda aos pedidos.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="turmas" id="turmas">
+  <div class="larg">
+    <div class="cab">
+      <h2>Escolha como você quer estudar</h2>
+      <p>O conteúdo e os projetos são os mesmos. Muda o jeito de ter aula.</p>
+    </div>
+    <div class="modos">
+      <article class="modo pres">
+        <h3>Presencial e online</h3>
+        <p class="preco">R$ 1.750 <small>pelo curso inteiro</small></p>
+        <ul>
+          <li>12 encontros no espaço da faculdade parceira</li>
+          <li>Aula no telão, com seu celular e seu Codey acompanhando</li>
+          <li>Vídeos para rever durante um ano</li>
+          <li>Apresentação do projeto final para família e amigos</li>
+        </ul>
+        <fieldset id="cidades"><legend>Onde você quer estudar?</legend></fieldset>
+        <button class="bt" id="vaga">Garantir vaga</button>
+      </article>
+      <article class="modo">
+        <h3>Só online</h3>
+        <p class="preco">R$ 1.190 <small>pelo curso inteiro</small></p>
+        <ul>
+          <li>Comece quando quiser, de qualquer lugar do Brasil</li>
+          <li>72 vídeos curtos, no seu ritmo</li>
+          <li>As mesmas missões e exercícios no Codey</li>
+          <li>Dúvidas respondidas por escrito</li>
+          <li>Um ano de plataforma</li>
+        </ul>
+        <button class="bt escuro" id="online">Começar online</button>
+      </article>
+    </div>
+    <p class="saiba"><strong>Antes de se inscrever:</strong> você precisa de um computador com Windows e de uma assinatura de IA, paga à parte. O plano gratuito do GitHub basta.</p>
+  </div>
+</section>
+
+<section class="feito">
+  <div class="larg">
+    <h2>O que eles colocaram no ar</h2>
+    <div class="projetos">
+      <figure class="grande">
+        <div class="porta"><img src="img/ilha.webp" alt="Ilha em 3D com um portal roxo" width="640" height="650" loading="lazy"></div>
+        <blockquote>“Na semana 8 eu andei por um mundo que eu mesma fiz. Mandei o link no grupo da família e meu tio ainda está tentando achar o portal.”</blockquote>
+        <figcaption><img src="img/ela.webp" alt="" width="220" height="200" loading="lazy"><span><strong>Bia Moraes, 19 anos</strong>Ilha dos Portais, jogo em 3D</span></figcaption>
+      </figure>
+      <figure>
+        <blockquote>“Fiz a agenda da barbearia do meu pai. Na primeira semana caiu duas vezes. Aprendi a voltar a versão e hoje ele usa todo dia.”</blockquote>
+        <figcaption><img src="img/ele.webp" alt="" width="220" height="200" loading="lazy"><span><strong>Caio Teixeira, 18 anos</strong>Corte Marcado, aplicativo de agenda</span></figcaption>
+      </figure>
+      <figure>
+        <blockquote>“Eu achava que programar era decorar comando. É mais sobre explicar direito o que você quer e saber conferir.”</blockquote>
+        <figcaption><img src="img/julia.webp" alt="" width="220" height="200" loading="lazy"><span><strong>Júlia Prado, 22 anos</strong>Troca-troca, site para trocar livros</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="duvidas" id="duvidas">
+  <div class="larg">
+    <h2>Dúvidas de quem está começando</h2>
+    <div class="lista">
+      <details open><summary>Nunca programei. Vou conseguir acompanhar?</summary><p>Sim. A primeira semana começa por criar uma conta e salvar um projeto. Os termos técnicos aparecem quando você já viu para que servem.</p></details>
+      <details><summary>Se a IA escreve o código, o que eu aprendo?</summary><p>A pedir com clareza, ler o que mudou, achar erros, proteger dados e colocar no ar. Quem só copia trava no primeiro erro. O curso treina justamente essa parte.</p></details>
+      <details><summary>Qual computador eu preciso?</summary><p>Um computador com Windows 10 ou 11 e internet. Recomendamos 8 GB de memória ou mais. Para os jogos em 3D, não precisa de placa de vídeo dedicada.</p></details>
+      <details><summary>Quanto custa a assinatura de IA?</summary><p>Ela é contratada por você, direto com a empresa da IA, e o valor depende do plano. Na primeira semana mostramos as opções antes de você assinar qualquer coisa.</p></details>
+      <details><summary>E se eu perder uma aula presencial?</summary><p>O conteúdo da semana fica gravado na plataforma, e a missão continua aberta no seu Codey.</p></details>
+      <details><summary>Meus projetos continuam comigo depois do curso?</summary><p>Sim. Eles estão no seu computador e no seu GitHub desde o primeiro dia.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="larg">
+    <img src="img/cta.webp" alt="Notebook com o símbolo da Fun Code e um controle de videogame" width="760" height="530" loading="lazy">
+    <div><h2>O que você quer criar primeiro?</h2><p>A próxima turma presencial começa em março, em Palmital.</p></div>
+    <a class="bt escuro" href="#turmas">Escolher minha turma</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="larg">
+    <img src="img/logo.webp" alt="Fun Code" width="420" height="176" loading="lazy">
+    <p>Curso de criação de aplicativos e jogos com IA.<br>Palmital, São Paulo.</p>
+    <p class="fino">Site em preparação: turmas, datas, preço do online e depoimentos são exemplos.</p>
+  </div>
+</footer>
+
+<dialog id="aviso" aria-labelledby="aviso-t">
+  <img src="img/codey-holograma.webp" alt="" width="480" height="720" loading="lazy">
+  <div>
+    <h2 id="aviso-t">As matrículas ainda não abriram</h2>
+    <p id="aviso-p"></p>
+    <form method="dialog"><button class="bt escuro">Entendi</button></form>
+  </div>
+</dialog>
+<script src="app.js" defer></script>
+</body>
+</html>

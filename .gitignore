@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local.md
+# Tem valores do negócio: o repositório é público
+docs/proposta/
+# 135 MB de originais da marca: ficam no Drive; o site usa versões leves
+identidade-visual/
+# Contexto interno e conteúdo pago do curso: só neste computador enquanto o repositório for público
+docs/CONTEXTO.md
+docs/ROTEIROS.md

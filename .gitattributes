@@ -1,0 +1,6 @@
+# Scripts que rodam no Linux precisam de LF
+* text=auto
+infra/vps/** text eol=lf
+*.webp binary
+*.woff2 binary
+*.png binary

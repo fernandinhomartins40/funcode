@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Deploy da landing na VPS. Instalado em /usr/local/bin/funcode-site-deploy e amarrado à chave SSH
+# "github-actions funcode" como comando forçado: essa chave só consegue rodar isto.
+# Entrada (stdin, 3 linhas): SHA do commit, usuário do GHCR, token do GHCR. A VPS não compila: só baixa a imagem.
+# Ao mudar este arquivo ou o compose.site.yaml, reinstale na VPS (docs/LANDING.md).
+set -euo pipefail
+cd /opt/funcode/site
+IMAGEM=ghcr.io/fernandinhomartins40/funcode-site
+read -r RELEASE; read -r GHCR_USER; read -r GHCR_TOKEN
+[[ $RELEASE =~ ^[0-9a-f]{40}$ ]] || { echo "ERRO: RELEASE inválida"; exit 1; }
+[[ $GHCR_USER =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "ERRO: usuário inválido"; exit 1; }
+exec 9>/var/lock/funcode-site-deploy.lock
+flock -n 9 || { echo "ERRO: já existe um deploy em andamento"; exit 1; }
+export RELEASE
+ANTERIOR=$(cat .release 2>/dev/null || true)
+# Login isolado: não mexe no ~/.docker/config.json que os outros projetos da VPS usam.
+LOGIN=$(mktemp -d)
+trap 'rm -rf "$LOGIN"' EXIT
+echo "$GHCR_TOKEN" | docker --config "$LOGIN" login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+for t in 1 2 3; do
+  docker --config "$LOGIN" pull -q "$IMAGEM:$RELEASE" && break
+  [ "$t" = 3 ] && { echo "ERRO: não foi possível baixar a imagem"; exit 1; }
+  sleep 10
+done
+saudavel() {
+  for _ in $(seq 1 15); do
+    curl -fsS --max-time 4 http://127.0.0.1:3162/saude >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+if ! docker compose up -d || ! saudavel; then
+  echo "ERRO: a nova versão não respondeu"
+  docker compose logs --tail=40 || true
+  if [ -n "$ANTERIOR" ]; then echo "Voltando para $ANTERIOR"; RELEASE=$ANTERIOR docker compose up -d; fi
+  exit 1
+fi
+echo "$RELEASE" > .release
+# Mantém a release atual e a anterior; só imagens da landing.
+docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$IMAGEM:" | grep -v -e ":$RELEASE$" ${ANTERIOR:+-e ":$ANTERIOR$"} | xargs -r docker rmi >/dev/null 2>&1 || true
+echo "Deploy concluído ($RELEASE)"
