@@ -16,6 +16,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ComandoPortao, EtapaPortao, ModoPortao, Portao, ResultadoPortao } from "./contratos.js";
+import { matarArvore } from "../processos.js";
 
 export const LIMITE_PADRAO_MS = 15 * 60_000;
 const ORDEM = ["lint", "tipos", "testes", "build"] as const;
@@ -151,17 +152,7 @@ export function primeiroErro(saida: string): string | undefined {
   return i >= 0 ? linhas[i].trim() : undefined;
 }
 
-/** Mata o processo e todos os filhos. Windows: taskkill /T /F na árvore; outros: o grupo inteiro (spawn detached). */
-function matarArvore(pid: number) {
-  if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => {});
-  else {
-    try {
-      process.kill(-pid, "SIGKILL");
-    } catch {}
-  }
-}
-
-function rodarEtapa(pasta: string, c: ComandoPortao, limiteMs: number): Promise<EtapaPortao> {
+function rodarEtapa(pasta: string, c: ComandoPortao, limiteMs: number, matar: typeof matarArvore): Promise<EtapaPortao> {
   const inicio = Date.now();
   return new Promise((resolve) => {
     let comeco = "";
@@ -169,6 +160,8 @@ function rodarEtapa(pasta: string, c: ComandoPortao, limiteMs: number): Promise<
     let estourou = false;
     let pronto = false;
     let folga: NodeJS.Timeout | undefined;
+    let morte: Promise<string | undefined> | undefined; // o encerramento por limite: o resultado só sai depois dele
+    let sobrou: string | undefined;
     const guardar = (b: Buffer) => {
       const s = b.toString("utf8");
       if (comeco.length < MAX_GUARDADO) comeco += s.slice(0, MAX_GUARDADO - comeco.length);
@@ -189,19 +182,27 @@ function rodarEtapa(pasta: string, c: ComandoPortao, limiteMs: number): Promise<
       const erro = ok
         ? undefined
         : estourou
-          ? `${c.nome}: passou do limite de ${Math.round(limiteMs / 1000)} s e foi encerrado (o comando e os filhos)`
+          ? `${c.nome}: passou do limite de ${Math.round(limiteMs / 1000)} s ${sobrou ? `e pode continuar rodando. ${sobrou}` : "e foi encerrado (o comando e os filhos)"}`
           : (falhaSpawn ?? primeiroErro(texto) ?? `${c.nome}: saiu com código ${codigo}`);
       resolve({ nome: c.nome, ok, ms: Date.now() - inicio, ...(erro ? { erro } : {}), ...(saida ? { saida } : {}) });
     };
     const relogio = setTimeout(() => {
       estourou = true;
-      if (proc.pid) matarArvore(proc.pid);
-      folga = setTimeout(() => terminar(null), 10_000); // se algum neto segurar a saída aberta, não espera para sempre
+      morte = proc.pid ? matar(proc.pid) : Promise.resolve(undefined);
+      void morte.then((falha) => {
+        sobrou = falha;
+        if (pronto) return;
+        // Se algum neto ainda segurar a saída aberta, não espera para sempre: e diz que ele ficou.
+        folga = setTimeout(() => {
+          sobrou ??= "Algum programa do comando segue aberto. Confira no Gerenciador de Tarefas.";
+          terminar(null);
+        }, 10_000);
+      });
     }, limiteMs);
     proc.stdout.on("data", guardar);
     proc.stderr.on("data", guardar);
     proc.on("error", (e) => terminar(null, `${c.nome}: não deu para rodar "${c.comando}": ${e.message}`));
-    proc.on("close", (codigo) => terminar(codigo));
+    proc.on("close", (codigo) => void (morte ? morte.then(() => terminar(codigo)) : terminar(codigo)));
   });
 }
 
@@ -228,22 +229,24 @@ function instalarNaCopia(pasta: string): ComandoPortao | undefined {
   return undefined;
 }
 
-async function rodar(pasta: string, modo: ModoPortao, limiteMs: number = LIMITE_PADRAO_MS, pastaDoMapa?: string): Promise<ResultadoPortao> {
+async function rodar(matar: typeof matarArvore, pasta: string, modo: ModoPortao, limiteMs: number = LIMITE_PADRAO_MS, pastaDoMapa?: string): Promise<ResultadoPortao> {
   const lista = (await comandos(pasta, pastaDoMapa)).filter((c) => modo === "completo" || c.modo === "rapido");
   const etapas: EtapaPortao[] = [];
   const limite = limiteMs > 0 ? limiteMs : LIMITE_PADRAO_MS;
   if (lista.length && faltaInstalar(pasta)) {
     const instalar = instalarNaCopia(pasta);
-    const e = instalar && (await rodarEtapa(pasta, instalar, limite));
+    const e = instalar && (await rodarEtapa(pasta, instalar, limite, matar));
     etapas.push(e || { nome: lista[0].nome, ok: false, ms: 0, erro: "Falta node_modules: rode a instalação das dependências do projeto antes do portão" });
     if (!e || !e.ok) return { etapas, quando: Date.now() };
   }
   for (const c of lista) {
-    const e = await rodarEtapa(pasta, c, limite);
+    const e = await rodarEtapa(pasta, c, limite, matar);
     etapas.push(e);
     if (!e.ok) break;
   }
   return { etapas, quando: Date.now() };
 }
 
-export const portao: Portao = { comandos, rodar };
+/** matar: injeção para testes (a falha do encerramento precisa chegar a quem chamou). */
+export const criarPortao = (matar: typeof matarArvore = matarArvore): Portao => ({ comandos, rodar: (...a) => rodar(matar, ...a) });
+export const portao: Portao = criarPortao();

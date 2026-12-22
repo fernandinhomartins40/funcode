@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { comandosDoMapa, portao, primeiroErro } from "./portao.js";
+import { matarArvore } from "../processos.js";
+import { comandosDoMapa, criarPortao, portao, primeiroErro } from "./portao.js";
 
 function projeto(arquivos: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "portao-"));
@@ -123,6 +124,16 @@ test("comando travado é morto no limite junto com os filhos", async () => {
   const pids = readFileSync(join(dir, "pids"), "utf8").split(" ").map(Number);
   for (let i = 0; i < 20 && pids.some(vivo); i++) await new Promise((ok) => setTimeout(ok, 250));
   assert.deepEqual(pids.filter(vivo), [], "processo ou filho ainda vivo");
+});
+
+test("encerramento que falha é contado a quem chamou, na etapa", async () => {
+  const dir = projeto({ ".codey/mapa.md": "## Comandos\n- testes: `node -e \"setInterval(()=>{},1000)\"`\n" });
+  let raiz = 0;
+  // Encerra de verdade (para o teste não deixar nada aberto) e responde como o taskkill que não conseguiu.
+  const falhou = criarPortao(async (pid) => ((raiz = pid), await matarArvore(pid), "Não deu para encerrar o programa (PID 1)."));
+  const r = await falhou.rodar(dir, "rapido", 1000);
+  assert.ok(raiz > 0);
+  assert.match(r.etapas[0].erro ?? "", /limite de 1 s e pode continuar rodando\. Não deu para encerrar o programa \(PID 1\)/);
 });
 
 test("primeiroErro reconhece tsc, eslint, vitest, node:test e pytest", () => {
