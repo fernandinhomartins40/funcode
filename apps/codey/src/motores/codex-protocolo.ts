@@ -3,7 +3,7 @@
 
 export interface InitializeParams {
   clientInfo: { name: string; title: string | null; version: string };
-  capabilities: null;
+  capabilities: null | { experimentalApi: boolean; requestAttestation: boolean };
 }
 
 export type AskForApproval = "untrusted" | "on-request" | "never";
@@ -14,6 +14,16 @@ export interface ThreadStartParams {
   approvalPolicy?: AskForApproval | null;
   sandbox?: SandboxMode | null;
   model?: string | null;
+  /** Só na conversa sem ferramentas: não salva em disco, nenhum ambiente para comandos, instruções próprias. */
+  ephemeral?: boolean;
+  environments?: [];
+  baseInstructions?: string;
+  config?: { [chave: string]: unknown };
+}
+
+/** resposta de config/read: só os nomes dos MCPs que o aluno configurou */
+export interface ConfigReadResponse {
+  config: { mcp_servers?: Record<string, unknown> | null };
 }
 
 export interface ThreadResumeParams extends ThreadStartParams {

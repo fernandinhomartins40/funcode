@@ -97,3 +97,24 @@ test("uso do turno vem do result: entrada soma o cache, custo em dólar", async 
     })()) as never);
   assert.deepEqual((await m.executarTurno(turno)).uso, { tokensEntrada: 1000, tokensSaida: 40, tokensCache: 800, usd: 0.25 });
 });
+
+test("conversa: Claude sem ferramenta, MCP, ajuste do computador nem conversa salva; o texto vai como veio", async () => {
+  let pedido: any;
+  const partes: string[] = [];
+  const motor = criarMotorClaude(((p: unknown) => {
+    pedido = p;
+    return (async function* () {
+      yield { type: "stream_event", parent_tool_use_id: null, event: { type: "content_block_start" } };
+      for (const text of ["Oi. ", "Tudo certo."]) yield { type: "stream_event", parent_tool_use_id: null, event: { type: "content_block_delta", delta: { type: "text_delta", text } } };
+      yield { type: "result", subtype: "success", is_error: false, result: "Oi. Tudo certo.", session_id: "s" };
+    })();
+  }) as never);
+  const mcp = { url: "http://127.0.0.1:1", chave: "x" };
+  const r = await motor.executarTurno({ ...turno, sessaoId: "velha", semPedir: true, mcp, esforco: "low", conversa: { sistema: "Você é o Codey." }, eventos: { ...eventos, parcial: (t) => partes.push(t) } });
+  assert.deepEqual([r.ok, r.resumo, partes], [true, "Oi. Tudo certo.", ["Oi. ", "Oi. Tudo certo."]]);
+  const o = pedido.options;
+  assert.equal(pedido.prompt, "oi");
+  assert.deepEqual([o.tools, o.mcpServers, o.strictMcpConfig, o.settingSources, o.systemPrompt, o.persistSession, o.maxTurns, o.effort], [[], {}, true, [], "Você é o Codey.", false, 1, "low"]);
+  assert.deepEqual([o.resume, o.allowedTools, o.permissionMode], [undefined, undefined, undefined]);
+  assert.equal((await o.canUseTool("Bash", {}, {})).behavior, "deny");
+});

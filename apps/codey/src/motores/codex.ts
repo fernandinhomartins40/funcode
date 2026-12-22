@@ -46,6 +46,17 @@ const POLITICA = { approvalPolicy: "untrusted", sandbox: "workspace-write" } as 
 // O dono liberou tudo em Ajustes: sem pedidos e sem caixa de areia (no Windows sem ela configurada, o Codex só leria).
 const POLITICA_LIVRE = { approvalPolicy: "never", sandbox: "danger-full-access" } as const;
 
+// Conversa da esfera e do plano: o Codex sem comando, arquivo, internet, ajudante, skill nem AGENTS.md.
+// agents.enabled é o que tira os subagentes na 0.166.0 (features.multi_agent sozinho não tira); os MCPs do aluno saem
+// por nome no thread/start. O que ainda sobra dentro dele (apply_patch) não tem ambiente onde agir, e qualquer tentativa
+// encerra o turno (ITENS_DE_CONVERSA).
+const DESLIGADOS = ["shell_tool", "unified_exec", "apps", "plugins", "multi_agent", "view_image", "image_generation", "browser_use", "computer_use", "in_app_browser", "goals", "hooks", "sleep_tool", "tool_suggest", "skill_search", "workspace_dependencies", "code_mode_host", "shell_snapshot", "memories"];
+const ARGS_CONVERSA = [...DESLIGADOS.map((x) => `features.${x}=false`), "agents.enabled=false", "skills.include_instructions=false", 'web_search="disabled"', "project_doc_max_bytes=0"].flatMap((x) => ["-c", x]);
+const POLITICA_CONVERSA = { approvalPolicy: "untrusted", sandbox: "read-only" } as const;
+/** Itens que uma conversa sem ferramentas pode ter. Qualquer outro é uma ferramenta: o turno acaba ali. */
+const ITENS_DE_CONVERSA = ["userMessage", "agentMessage", "reasoning", "plan", "contextCompaction"];
+export const FERRAMENTA_NA_CONVERSA = "O Codex tentou usar uma ferramenta na conversa. Parei a resposta.";
+
 /** Caminho do codex.exe: CODEX_EXECUTAVEL, ou o binário do pacote @openai/codex-win32-x64 (fora do app.asar). */
 export function executavelCodex(): string {
   if (process.env.CODEX_EXECUTAVEL) return process.env.CODEX_EXECUTAVEL;
@@ -101,7 +112,7 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
   if (op.sinal.aborted) return { ok: false, erro: INTERROMPIDO };
   fs.mkdirSync(op.conta.pasta, { recursive: true });
   const exe = executavelCodex();
-  const args = ["app-server", ...ARGS_CONTA, ...(op.chaveApi ? ARGS_API : []), ...(op.mcp ? argsMcp(op.mcp) : [])];
+  const args = ["app-server", ...ARGS_CONTA, ...(op.chaveApi ? ARGS_API : []), ...(op.conversa ? ARGS_CONVERSA : op.mcp ? argsMcp(op.mcp) : [])];
   const env = ambienteCodex(op.conta, op.chaveApi);
   if (op.mcp) env[VAR_CHAVE_MCP] = op.mcp.chave;
   const opcoes = { cwd: op.pasta, env, windowsHide: true };
@@ -156,6 +167,11 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
   };
 
   async function aoPedido(method: string, params: any): Promise<unknown> {
+    if (op.conversa) {
+      fim({ ok: false, erro: FERRAMENTA_NA_CONVERSA });
+      if (/requestApproval$/.test(method)) return { decision: "cancel" };
+      throw new Error("a conversa não usa ferramentas");
+    }
     if (method === "item/commandExecution/requestApproval") {
       const q = params as P.CommandExecutionRequestApprovalParams;
       const resumo = q.command ?? comandos.get(q.itemId) ?? "comando";
@@ -192,6 +208,7 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
     if (params?.turnId) turnId ??= params.turnId;
     if (method === "item/started") {
       const it = (params as P.ItemNotification).item as any;
+      if (op.conversa && !ITENS_DE_CONVERSA.includes(it.type)) return fim({ ok: false, erro: FERRAMENTA_NA_CONVERSA });
       if (it.type === "commandExecution") {
         comandos.set(it.id, it.command);
         op.eventos.ferramenta("shell", { comando: it.command, pasta: it.cwd }, it.id);
@@ -256,15 +273,16 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
   });
 
   const parar = () => {
-    if (!threadId) return fim({ ok: false, erro: INTERROMPIDO });
+    if (!threadId || (op.conversa && !turnId)) return fim({ ok: false, erro: INTERROMPIDO });
     if (!turnId) return; // turn/start ainda não respondeu: para logo depois
     escrever({ id: ++seq, method: "turn/interrupt", params: { threadId, turnId } satisfies P.TurnInterruptParams });
+    if (op.conversa) return fim({ ok: false, erro: INTERROMPIDO }); // nada a salvar: não espera
     setTimeout(() => fim({ ok: false, erro: INTERROMPIDO }), 5000).unref();
   };
   op.sinal.addEventListener("abort", parar, { once: true });
 
   (async () => {
-    await pedir("initialize", { clientInfo: { name: "codey", title: "codey", version: "1.0.0" }, capabilities: null } satisfies P.InitializeParams, PRAZO.partidaMs);
+    await pedir("initialize", { clientInfo: { name: "codey", title: "codey", version: "1.0.0" }, capabilities: op.conversa ? { experimentalApi: true, requestAttestation: false } : null } satisfies P.InitializeParams, PRAZO.partidaMs);
     escrever({ method: "initialized" });
     if (!op.chaveApi) {
       const conta = await pedir<P.GetAccountResponse>("account/read", { refreshToken: false }, PRAZO.partidaMs);
@@ -274,14 +292,21 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
         () => {},
       );
     }
-    const base: P.ThreadStartParams = { cwd: op.pasta, ...(op.semPedir ? POLITICA_LIVRE : POLITICA), ...(op.modelo && { model: op.modelo }) };
+    const politica = op.conversa ? POLITICA_CONVERSA : op.semPedir ? POLITICA_LIVRE : POLITICA;
+    const base: P.ThreadStartParams = { cwd: op.pasta, ...politica, ...(op.modelo && { model: op.modelo }) };
+    if (op.conversa) {
+      // Sem saber quais MCPs desligar, não conversa: um deles poderia agir sem o cartão Permitir/Negar.
+      const { config } = await pedir<P.ConfigReadResponse>("config/read", { includeLayers: false, cwd: op.pasta }, PRAZO.partidaMs);
+      const desligar = Object.keys(config?.mcp_servers ?? {}).map((nome) => [nome, { enabled: false }]);
+      Object.assign(base, { ephemeral: true, environments: [], baseInstructions: op.conversa.sistema, config: { mcp_servers: Object.fromEntries(desligar) } } satisfies P.ThreadStartParams);
+    }
     let t: P.ThreadStartResponse | undefined;
     // conversa não achada nesta conta: começa outra (mesmo combinado de copiarConversa = false)
-    if (op.sessaoId) t = await pedir<P.ThreadStartResponse>("thread/resume", { threadId: op.sessaoId, ...base }, PRAZO.partidaMs).catch(() => undefined);
+    if (op.sessaoId && !op.conversa) t = await pedir<P.ThreadStartResponse>("thread/resume", { threadId: op.sessaoId, ...base }, PRAZO.partidaMs).catch(() => undefined);
     t ??= await pedir<P.ThreadStartResponse>("thread/start", base, PRAZO.partidaMs);
     threadId = t.thread.id;
     op.eventos.sessao(threadId);
-    const input: P.UserInputText[] = [{ type: "text", text: op.texto + IDIOMA, text_elements: [] }];
+    const input: P.UserInputText[] = [{ type: "text", text: op.conversa ? op.texto : op.texto + IDIOMA, text_elements: [] }];
     const r = await pedir<P.TurnStartResponse>("turn/start", { threadId, input, ...(op.modelo && { model: op.modelo }), ...(op.esforco && { effort: op.esforco }) } satisfies P.TurnStartParams, PRAZO.partidaMs);
     turnId = r.turn.id;
     if (op.sinal.aborted) parar();
@@ -298,7 +323,8 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
       spawn("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => proc.kill()); // assíncrono, como no acp.ts
     else proc.kill();
   };
-  if (vivo()) setTimeout(() => vivo() && matar(), 2000).unref();
+  if (op.conversa && !final.ok && vivo()) matar(); // cancelada ou parada: não deixa nada gerando na conta do aluno
+  else if (vivo()) setTimeout(() => vivo() && matar(), 2000).unref();
   return final;
 }
 
@@ -364,6 +390,7 @@ export const motorCodex: Motor = {
   identidade,
   modelos,
   provedor: "codex",
+  conversa: true,
   executarTurno: (op) => turno(op).catch((e) => ({ ok: false, erro: `Codex: ${curto(String(e?.message ?? e))}` })),
   arquivoLogin: (conta) => path.join(conta.pasta, "auth.json"),
   comandoLogin(conta) {

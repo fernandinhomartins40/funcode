@@ -59,22 +59,39 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
     let limiteAtingido = false;
     let escrevendo = "";
     try {
-      const conversa = consultar({
+      const comum = {
+        cwd: op.pasta,
+        env: ambienteDoPerfil(op.conta, op.chaveApi),
+        abortController: abort,
+        ...(op.modelo && op.modelo !== "default" && { model: op.modelo }),
+        ...(op.esforco && { effort: op.esforco as EffortLevel }),
+        includePartialMessages: true, // o texto aparece enquanto ele escreve
+        // Opcional: usar o Claude Code instalado na máquina em vez do binário do SDK.
+        pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTAVEL || undefined,
+      };
+      const conversa = consultar(op.conversa ? {
+        prompt: op.texto,
+        // Só conversa: sem ferramenta, MCP, skill, CLAUDE.md nem hook do computador, um pedido só ao modelo e nada salvo.
+        options: {
+          ...comum,
+          tools: [],
+          mcpServers: {},
+          strictMcpConfig: true,
+          settingSources: [],
+          systemPrompt: op.conversa.sistema,
+          persistSession: false,
+          maxTurns: 1,
+          canUseTool: async () => ({ behavior: "deny", message: "Esta conversa não usa ferramentas.", interrupt: true }),
+        },
+      } : {
         prompt: op.texto + IDIOMA,
         options: {
-          cwd: op.pasta,
+          ...comum,
           resume: op.sessaoId,
-          env: ambienteDoPerfil(op.conta, op.chaveApi),
-          abortController: abort,
-          ...(op.modelo && op.modelo !== "default" && { model: op.modelo }),
-          ...(op.esforco && { effort: op.esforco as EffortLevel }),
-          includePartialMessages: true, // o texto aparece enquanto ele escreve
           permissionMode: "acceptEdits", // sem isto o SDK usa 'auto' (RF-09)
           settingSources: ["user", "project", "local"],
           systemPrompt: { type: "preset", preset: "claude_code", append: IDIOMA }, // o dono só lê português
           settings: { language: "Português do Brasil" },
-          // Opcional: usar o Claude Code instalado na máquina em vez do binário do SDK.
-          pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTAVEL || undefined,
           // MCP do codey: as ferramentas dele rodam sem pedido no painel (o turno de mídia pede o que precisar).
           ...(op.mcp && {
             mcpServers: { [NOME_MCP]: { type: "http" as const, url: op.mcp.url, headers: { Authorization: `Bearer ${op.mcp.chave}` }, timeout: 1_800_000 } },
@@ -140,6 +157,7 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
 
   return {
     provedor: "claude",
+    conversa: true,
     executarTurno,
     arquivoLogin: (conta) => join(conta.pasta, ".credentials.json"),
     comandoLogin(conta) {

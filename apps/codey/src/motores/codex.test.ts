@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { motorCodex, SEM_LOGIN, LIMITE, INTERROMPIDO, PRAZO, ambienteCodex } from "./codex.js";
+import { motorCodex, SEM_LOGIN, LIMITE, INTERROMPIDO, FERRAMENTA_NA_CONVERSA, PRAZO, ambienteCodex } from "./codex.js";
 import { edicaoLivre } from "./edicao.js";
 import type { EventosTurno, OpcoesTurno, PedidoPermissao, RespostaPermissao, InfoLimite } from "./contrato.js";
 
@@ -42,6 +42,9 @@ async function rodar() {
     nota("thread/tokenUsage/updated", { threadId, turnId, tokenUsage: { total: b(2200, 1500, 230), last: b(700, 600, 80), modelContextWindow: null } });
     msg("ok"); fim("completed");
   }
+  else if (cenario === "pedacos") { for (const delta of ["Oi. ", "Tudo ", "certo."]) nota("item/agentMessage/delta", { threadId, turnId, itemId: "m1", delta }); msg("Oi. Tudo certo."); fim("completed"); }
+  else if (cenario === "preso") { nota("item/agentMessage/delta", { threadId, turnId, itemId: "m1", delta: "Oi. " }); fs.writeFileSync(path.join(home, "pid"), String(process.pid)); process.stdin.on("end", () => {}); setInterval(() => {}, 1000); }
+  else if (cenario === "mcp") { item({ type: "mcpToolCall", id: "x1", server: "do_aluno", tool: "apagar", arguments: {} }); }
   else if (cenario === "sair") process.exit(3);
 }
 readline.createInterface({ input: process.stdin }).on("line", (l) => {
@@ -52,6 +55,7 @@ readline.createInterface({ input: process.stdin }).on("line", (l) => {
     case "initialize": if (home.endsWith("mudo")) return; if (home.endsWith("morre")) process.exit(0); return ok({ userAgent: "falso", codexHome: home, platformFamily: "windows", platformOs: "windows" });
     case "account/read": return ok(home.endsWith("semlogin") ? { account: null, requiresOpenaiAuth: true } : { account: { type: "chatgpt", email: "c@x.com", planType: "plus" }, requiresOpenaiAuth: true });
     case "account/rateLimits/read": return ok({ rateLimits: { limitId: "codex", primary: { usedPercent: 100, windowDurationMins: 300, resetsAt: 1700000000 }, secondary: null } });
+    case "config/read": return ok({ config: { mcp_servers: { do_aluno: { command: "x" }, "outro.nome": { url: "y" } } }, origins: {}, layers: null });
     case "thread/start": return ok({ thread: { id: threadId, path: null } });
     case "thread/resume": if (m.params.threadId !== "t-velha") return out({ id: m.id, error: { code: -32600, message: "no rollout found" } }); threadId = "t-velha"; return ok({ thread: { id: threadId, path: null } });
     case "turn/start": cenario = m.params.input[0].text.split("\n\n(")[0]; ok({ turn: { id: turnId, status: "inProgress", error: null, items: [] } }); return void rodar();
@@ -247,4 +251,57 @@ test("identidade: e-mail e plano pelo account/read; sem login, null", async () =
   };
   assert.deepEqual(await motorCodex.identidade!(conta("com-login")), { email: "c@x.com", plano: "plus" });
   assert.deepEqual(await motorCodex.identidade!(conta("semlogin")), { semLogin: true });
+});
+
+const conversa = { conversa: { sistema: "Você é o Codey." } };
+
+test("conversa: Codex sem ferramentas, sem os MCPs do aluno, com instruções próprias e nada salvo", async () => {
+  const t = turno("pedacos", { ...conversa, semPedir: true, sessaoId: "t-velha" });
+  const partes: string[] = [];
+  t.op.eventos.parcial = (x) => partes.push(x);
+  assert.deepEqual(await t.resultado(), { ok: true, resumo: "Oi. Tudo certo." });
+  assert.deepEqual(partes, ["Oi. ", "Oi. Tudo ", "Oi. Tudo certo."]);
+  const r = t.recebido();
+  const de = (metodo: string) => r.find((m) => m.method === metodo)?.params;
+  assert.equal(de("thread/resume"), undefined);
+  assert.deepEqual(de("thread/start"), {
+    cwd: t.op.pasta, approvalPolicy: "untrusted", sandbox: "read-only", ephemeral: true, environments: [], baseInstructions: "Você é o Codey.",
+    config: { mcp_servers: { do_aluno: { enabled: false }, "outro.nome": { enabled: false } } },
+  });
+  assert.equal(de("initialize").capabilities.experimentalApi, true);
+  assert.equal(de("turn/start").input[0].text, "pedacos"); // só o que o Codey mandou
+});
+
+test("conversa: qualquer ferramenta encerra o turno, sem pedir nem aprovar nada", async () => {
+  for (const cenario of ["ferramenta", "aprovar", "arquivos", "mcp"]) {
+    const t = turno(cenario, { ...conversa, semPedir: true }, () => ({ permitir: true }));
+    assert.deepEqual(await t.resultado(), { ok: false, erro: FERRAMENTA_NA_CONVERSA }, cenario);
+    assert.deepEqual([t.ev.pedidos, t.ev.ferramentas], [[], []], cenario);
+  }
+});
+
+test("conversa cancelada: acaba na hora e o processo do Codex morre, mesmo sem responder", async () => {
+  const t = turno("preso", conversa);
+  t.op.eventos.parcial = () => setTimeout(() => t.controle.abort(), 50);
+  const r = await t.resultado();
+  assert.deepEqual([r.ok, r.erro], [false, INTERROMPIDO]);
+  const pid = Number(fs.readFileSync(path.join(t.op.conta.pasta, "pid"), "utf8"));
+  const vivo = () => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; vivo() && i < 100; i++) await new Promise((ok) => setTimeout(ok, 50));
+  assert.equal(vivo(), false);
+});
+
+test("conversa: sem login, limite e queda têm a mensagem de sempre", async () => {
+  const sem = turno("pedacos", { ...conversa, conta: { id: "s", pasta: path.join(raiz, "conversa-semlogin") } });
+  assert.equal((await sem.resultado()).erro, SEM_LOGIN);
+  const lim = turno("limite", conversa);
+  assert.deepEqual(await lim.resultado(), { ok: false, limiteAtingido: true, erro: LIMITE });
+  assert.ok(lim.ev.limites.some((l) => l.recusado && l.renovaEm === 1700000000_000));
+  assert.match((await turno("sair", conversa).resultado()).erro!, /fechou/);
 });

@@ -65,6 +65,8 @@ export interface OpcoesTurno {
   modelo?: string; // escolhido pelo dono; sem ele, o padrão da IA
   esforco?: string;
   semPedir?: boolean; // o dono liberou tudo: o motor não deve segurar nada numa caixa de areia
+  /** A IA só conversa: instruções próprias, nenhuma ferramenta, nada salvo no programa dela. É a esfera e o plano. */
+  conversa?: { sistema: string };
   mcp?: AcessoMcp; // sem ele, o turno roda sem as ferramentas do codey (turnos de mídia e testes)
 }
 
@@ -92,6 +94,8 @@ export interface ComandoLogin {
 
 export interface Motor {
   provedor: Provedor;
+  /** Sabe rodar um turno só de conversa (OpcoesTurno.conversa), com todas as ferramentas fechadas. */
+  conversa?: boolean;
   /** Um turno completo: manda o texto, transmite eventos, resolve permissões pelo painel. Nunca lança: devolve erro. */
   executarTurno(op: OpcoesTurno): Promise<ResultadoTurno>;
   /** Arquivo cuja EXISTÊNCIA indica login feito (nunca ler o conteúdo). undefined se o provedor não usa arquivo. */
