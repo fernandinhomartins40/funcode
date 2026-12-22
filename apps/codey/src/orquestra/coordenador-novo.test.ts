@@ -8,7 +8,7 @@ import type { Perfil, Projeto } from "../config.js";
 import type { EventoWs, ResultadoPortao, Tarefa } from "../tipos.js";
 import type { EventoSupervisor, ModoPortao } from "./contratos.js";
 
-process.env.PAINEL_DADOS = mkdtempSync(join(tmpdir(), "painel-coord-novo-"));
+process.env.CODEY_DADOS = mkdtempSync(join(tmpdir(), "painel-coord-novo-"));
 const { criarCoordenadorNovo, lerPlanoNovo, sequenciarAreas, areasCruzam, INSTRUCOES_PLANEJADOR, REGRAS_TAREFA, LINHA_GRAFO, ARQUIVADA, ESPERA_CONFLITO } = await import("./coordenador-novo.js");
 const { criarCoordenador } = await import("../coordenador.js");
 const { ProjetoSessoes } = await import("../sessoes.js");
@@ -129,7 +129,7 @@ function montar(o: Opcoes = {}) {
     juncao: o.real ? undefined : {
       juntar: async (_alvo, _plano, tarefa) => {
         r.juntados.push(tarefa.titulo);
-        return o.juntar ? o.juntar(tarefa) : { estado: "juntada", ramo: "fuseco/plano-x", commit: "c0ffee00" };
+        return o.juntar ? o.juntar(tarefa) : { estado: "juntada", ramo: "codey-plano/plano-x", commit: "c0ffee00" };
       },
       finalizar: async (_alvo, _plano, x) => {
         r.finalizados.push(x);
@@ -310,7 +310,7 @@ test("conflito na junção vira tarefa para a IA da segunda parte; resolvido, en
         assert.equal(a.motivo, ESPERA_CONFLITO);
         assert.equal(m.tarefas().find((t) => t.titulo === "b")!.estado, "falta");
       }
-      return n === 1 ? { estado: "conflito", ramo: "fuseco/plano-x", arquivos: ["src/a.ts"] } : { estado: "juntada", ramo: "fuseco/plano-x", commit: "c1" };
+      return n === 1 ? { estado: "conflito", ramo: "codey-plano/plano-x", arquivos: ["src/a.ts"] } : { estado: "juntada", ramo: "codey-plano/plano-x", commit: "c1" };
     },
   });
   await m.c.receber(m.id, "faz a e b");
@@ -319,7 +319,7 @@ test("conflito na junção vira tarefa para a IA da segunda parte; resolvido, en
   const resolver = ts.find((t) => t.titulo === "Resolver conflito em src/a.ts")!;
   assert.ok(resolver);
   assert.equal(resolver.provedor, "claude");
-  assert.match(resolver.objetivo!, /git merge fuseco\/plano-x/);
+  assert.match(resolver.objetivo!, /git merge codey-plano\/plano-x/);
   assert.ok(ts.find((t) => t.titulo === "b")!.depende!.includes(resolver.id)); // b espera a resolução
   assert.deepEqual(m.r.juntados, ["a", "Resolver conflito em src/a.ts", "b"]);
   assert.equal(m.r.finalizados.length, 1);
@@ -523,7 +523,7 @@ test("sobra de outra tarefa na cópia vai para o stash antes da próxima; a rete
   await m.c.receber(m.id, "faz a e b");
   await fechou(m);
   // A cópia nova (sem tarefa) também passa pela limpeza; depois, só ao passar de "a" para "b": a retentativa de "a" mantém o trabalho.
-  assert.deepEqual(m.r.sobras.map((x) => x.msg), ["fuseco: sobra de fora do plano", 'fuseco: sobra de "a"']);
+  assert.deepEqual(m.r.sobras.map((x) => x.msg), ["codey: sobra de fora do plano", 'codey: sobra de "a"']);
 });
 
 test("push recusado ou sem remoto: diz o motivo, nada fica como enviado e o trabalho segue no ramo", async () => {
@@ -533,7 +533,7 @@ test("push recusado ou sem remoto: diz o motivo, nada fica como enviado e o trab
     await fechou(m);
     assert.equal(m.tarefas()[0].juncao?.estado, "juntada");
     assert.equal(m.r.renovadas.length, 0);
-    assert.match(m.falas().at(-1)!, new RegExp(`Não subi: ${erro.slice(0, 12)}[\\s\\S]*ramo fuseco/plano-x`));
+    assert.match(m.falas().at(-1)!, new RegExp(`Não subi: ${erro.slice(0, 12)}[\\s\\S]*ramo codey-plano/plano-x`));
   }
 });
 
@@ -574,26 +574,26 @@ test("git real: main local à frente bloqueia; commit de ramo do dono no plano b
   g(r.pasta, "push", "-q", "origin", "main");
   assert.equal(await gitPadrao.mainAFrente(r.pasta), false);
   // Plano só com trabalho da IA: libera.
-  g(r.pasta, "switch", "-q", "-c", "fuseco/plano-x");
+  g(r.pasta, "switch", "-q", "-c", "codey-plano/plano-x");
   r.commit("da-ia");
   g(r.pasta, "switch", "-q", "main");
-  assert.equal(await gitPadrao.mainAFrente(r.pasta, "fuseco/plano-x"), false);
+  assert.equal(await gitPadrao.mainAFrente(r.pasta, "codey-plano/plano-x"), false);
   // Dono num ramo dele com commit não enviado; a cópia nasceu dali e o commit entrou no plano.
   g(r.pasta, "switch", "-q", "-c", "minha-feature");
   r.commit("do-dono");
-  g(r.pasta, "switch", "-q", "fuseco/plano-x");
+  g(r.pasta, "switch", "-q", "codey-plano/plano-x");
   g(r.pasta, "merge", "-q", "--no-edit", "minha-feature");
   g(r.pasta, "switch", "-q", "main");
-  assert.equal(await gitPadrao.mainAFrente(r.pasta, "fuseco/plano-x"), true);
+  assert.equal(await gitPadrao.mainAFrente(r.pasta, "codey-plano/plano-x"), true);
 });
 
 test("git real: guardarSobra põe no stash o que está solto (com arquivo novo) e não perde nada", async () => {
   const r = repo();
   writeFileSync(join(r.pasta, "a.txt"), "mudado\n");
   writeFileSync(join(r.pasta, "novo.txt"), "novo\n");
-  assert.equal(await gitPadrao.guardarSobra(r.pasta, "fuseco: sobra de \"x\""), true);
+  assert.equal(await gitPadrao.guardarSobra(r.pasta, "codey: sobra de \"x\""), true);
   assert.equal(g(r.pasta, "status", "--porcelain"), "");
-  assert.match(g(r.pasta, "stash", "list"), /fuseco: sobra de "x"/);
+  assert.match(g(r.pasta, "stash", "list"), /codey: sobra de "x"/);
   assert.equal(await gitPadrao.guardarSobra(r.pasta, "nada"), false); // limpa: não cria stash vazio
   g(r.pasta, "stash", "pop", "-q");
   assert.match(g(r.pasta, "status", "--porcelain"), /a\.txt[\s\S]*novo\.txt/);
@@ -662,7 +662,7 @@ test("P4: portão sem nenhum comando: a tarefa vale, mas nada sobe e o resumo di
   assert.equal(m.tarefas()[0].juncao?.estado, "juntada");
   const fim = m.falas().at(-1)!;
   assert.match(fim, /^Plano pronto: a tarefa foi feita, mas o projeto não tem testes: nada foi conferido\./);
-  assert.match(fim, /Não subi: o projeto não tem testes[\s\S]*ficou no ramo fuseco\/plano-x para você revisar/);
+  assert.match(fim, /Não subi: o projeto não tem testes[\s\S]*ficou no ramo codey-plano\/plano-x para você revisar/);
 });
 
 test("P5: o portão (rápido e completo) recebe a pasta principal do projeto para ler os Comandos do mapa", async () => {
@@ -687,7 +687,7 @@ function motorQueComita(m: ReturnType<typeof montar>, x: "claude" | "codex") {
   };
 }
 const naMain = (pasta: string) => g(pasta, "ls-tree", "--name-only", "origin/main").split("\n");
-const guardas = (pasta: string) => g(pasta, "branch", "--list", "fuseco/guarda-*").split("\n").map((x) => x.replace(/^[*+ ]+/, "").trim()).filter(Boolean);
+const guardas = (pasta: string) => g(pasta, "branch", "--list", "codey-plano/guarda-*").split("\n").map((x) => x.replace(/^[*+ ]+/, "").trim()).filter(Boolean);
 
 test("git real P2: commits da IA numa tarefa travada saem da cópia para um ramo de guarda e não sobem com a próxima", async () => {
   const r = repo();
@@ -710,7 +710,7 @@ test("git real P2: commits da IA numa tarefa travada saem da cópia para um ramo
   assert.equal(m.tarefas().find((t) => t.titulo === "quebra")!.estado, "bloqueado");
   const fim = m.falas().at(-1)!;
   assert.match(fim, /Subiu para a main/);
-  assert.match(fim, /Ficou fora do envio \(nada se perdeu\):\n- \d+ commits? de "quebra" na cópia do Claude ficaram no ramo fuseco\/guarda-/);
+  assert.match(fim, /Ficou fora do envio \(nada se perdeu\):\n- \d+ commits? de "quebra" na cópia do Claude ficaram no ramo codey-plano\/guarda-/);
 });
 
 test("git real P1: plano que não subiu não escapa no push do plano seguinte; o dono é avisado do ramo preso", async () => {
@@ -739,7 +739,7 @@ test("git real P1: plano que não subiu não escapa no push do plano seguinte; o
   const fim = m.falas().at(-1)!;
   assert.match(fim, /Subiu para a main/);
   assert.match(fim, new RegExp(`Ficou fora do envio[\\s\\S]*ramo ${ramo1}`));
-  assert.match(fim, /de "VINTE" na cópia do Claude ficaram no ramo fuseco\/guarda-/);
+  assert.match(fim, /de "VINTE" na cópia do Claude ficaram no ramo codey-plano\/guarda-/);
   assert.match(g(r.pasta, "show", `${ramo1}:VINTE.txt`), /VINTE/); // nada se perdeu
 });
 
@@ -749,27 +749,27 @@ test("git real: isolarCopia não mexe no que é da main, do plano atual ou de ra
   const r = repo();
   const projeto = { id: "iso", pasta: r.pasta };
   const copia = (await criarCopia(r.pasta, "iso", "claude"))!;
-  assert.equal(await isolarCopia(projeto, copia, undefined, "fuseco/guarda-x1"), 0); // cópia nova: nada
+  assert.equal(await isolarCopia(projeto, copia, undefined, "codey-plano/guarda-x1"), 0); // cópia nova: nada
   // commit no ramo do plano atual: fica
-  g(copia, "switch", "-q", "-c", "fuseco/plano-atual");
+  g(copia, "switch", "-q", "-c", "codey-plano/plano-atual");
   writeFileSync(join(copia, "p.txt"), "p");
   g(copia, "add", "-A");
   g(copia, "commit", "-q", "-m", "plano");
-  g(copia, "switch", "-q", "codefuse/iso-claude");
-  g(copia, "merge", "-q", "--no-edit", "fuseco/plano-atual");
-  assert.equal(await isolarCopia(projeto, copia, "fuseco/plano-atual", "fuseco/guarda-x2"), 0);
+  g(copia, "switch", "-q", "codey/iso-claude");
+  g(copia, "merge", "-q", "--no-edit", "codey-plano/plano-atual");
+  assert.equal(await isolarCopia(projeto, copia, "codey-plano/plano-atual", "codey-plano/guarda-x2"), 0);
   // commit de fora (tarefa travada): sai para a guarda; a cópia volta ao plano
   writeFileSync(join(copia, "t.txt"), "t");
   g(copia, "add", "-A");
   g(copia, "commit", "-q", "-m", "travada");
   const antes = g(copia, "rev-parse", "HEAD");
   writeFileSync(join(copia, "solto.txt"), "solto");
-  await assert.rejects(isolarCopia(projeto, copia, "fuseco/plano-atual", "fuseco/guarda-x3"), /mudanças soltas/);
+  await assert.rejects(isolarCopia(projeto, copia, "codey-plano/plano-atual", "codey-plano/guarda-x3"), /mudanças soltas/);
   assert.equal(g(copia, "rev-parse", "HEAD"), antes); // nada mudou
   g(copia, "stash", "push", "-q", "--include-untracked");
-  assert.equal(await isolarCopia(projeto, copia, "fuseco/plano-atual", "fuseco/guarda-x3"), 1);
-  assert.equal(g(copia, "rev-parse", "HEAD"), g(copia, "rev-parse", "fuseco/plano-atual"));
-  assert.equal(g(copia, "rev-parse", "fuseco/guarda-x3"), antes);
+  assert.equal(await isolarCopia(projeto, copia, "codey-plano/plano-atual", "codey-plano/guarda-x3"), 1);
+  assert.equal(g(copia, "rev-parse", "HEAD"), g(copia, "rev-parse", "codey-plano/plano-atual"));
+  assert.equal(g(copia, "rev-parse", "codey-plano/guarda-x3"), antes);
   assert.ok(!existsSync(join(copia, "t.txt")));
   assert.equal(readFileSync(join(copia, "p.txt"), "utf8"), "p");
 });

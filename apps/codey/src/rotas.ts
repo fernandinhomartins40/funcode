@@ -132,7 +132,7 @@ export function registrarRotas(app: express.Express, d: DepsRotas): void {
   app.patch("/api/projetos/:id/plano/:tarefa", noPlano((id, req) => editarTarefa(id, texto(req.params.tarefa), req.body ?? {})));
   app.delete("/api/projetos/:id/plano/:tarefa", noPlano((id, req) => apagarTarefa(id, texto(req.params.tarefa))));
 
-  // Mapa do projeto (.fuseco/mapa.md): só com o orquestrador novo ligado. POST gera ou atualiza só o que mudou.
+  // Mapa do projeto (.codey/mapa.md): só com o orquestrador novo ligado. POST gera ou atualiza só o que mudou.
   const mapa = d.mapa ?? criarMapa({ contaDe: (id) => d.sessoes.get(id)?.agente("claude")?.perfil });
   const projetoDoMapa = (req: express.Request, res: express.Response) => {
     const p = d.sessoes.get(texto(req.params.id));

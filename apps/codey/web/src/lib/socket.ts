@@ -6,7 +6,7 @@ type Voz = Extract<EventoWs, { tipo: "voz" }>;
 type Assistente = Extract<EventoWs, { tipo: "assistente" }>;
 type FimLogin = Extract<EventoWs, { tipo: "login" }>;
 
-/** Socket relativo à página: ws://127.0.0.1:4777/ws no app, wss://<painel>/projetos/ws no super painel. */
+/** Socket relativo à página: ws://127.0.0.1:4780/ws no app, wss://<painel>/projetos/ws no super painel. */
 export const enderecoWs = (caminho: string) => new URL(caminho, location.href).href.replace(/^http/, "ws");
 
 export function aplicarEvento(estado: EstadoCompleto | null, ev: EventoWs): EstadoCompleto | null {

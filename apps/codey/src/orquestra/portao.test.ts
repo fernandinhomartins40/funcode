@@ -51,7 +51,7 @@ test("monorepo pnpm sem script na raiz roda com -r; Python pelo pyproject", asyn
   assert.deepEqual(await portao.comandos(projeto({ "leia.txt": "" })), []);
 });
 
-test("mapa .fuseco/mapa.md manda nos comandos e aceita variações simples", async () => {
+test("mapa .codey/mapa.md manda nos comandos e aceita variações simples", async () => {
   const mapa = [
     "# Mapa",
     "## Comandos",
@@ -64,7 +64,7 @@ test("mapa .fuseco/mapa.md manda nos comandos e aceita variações simples", asy
     "## Pastas",
     "- testes: `outro`",
   ].join("\n");
-  const dir = projeto({ ".fuseco/mapa.md": mapa, "package.json": pkg({ test: "x" }) });
+  const dir = projeto({ ".codey/mapa.md": mapa, "package.json": pkg({ test: "x" }) });
   assert.deepEqual(await portao.comandos(dir), [
     { nome: "lint", comando: "pnpm lint", modo: "rapido" },
     { nome: "tipos", comando: "pnpm run typecheck", modo: "rapido" },
@@ -74,8 +74,8 @@ test("mapa .fuseco/mapa.md manda nos comandos e aceita variações simples", asy
   assert.deepEqual(comandosDoMapa("# Mapa\n## Pastas\n- src"), []);
 });
 
-test("P5: na cópia (sem .fuseco), os Comandos vêm do mapa da pasta principal do projeto", async () => {
-  const principal = projeto({ ".fuseco/mapa.md": "# Mapa\n## Comandos\n- testes: `node -e \"process.exit(0)\"`", "package.json": pkg({ test: "x" }) });
+test("P5: na cópia (sem .codey), os Comandos vêm do mapa da pasta principal do projeto", async () => {
+  const principal = projeto({ ".codey/mapa.md": "# Mapa\n## Comandos\n- testes: `node -e \"process.exit(0)\"`", "package.json": pkg({ test: "x" }) });
   const copia = projeto({ "package.json": pkg({ test: "x" }) });
   assert.deepEqual(await portao.comandos(copia), [{ nome: "testes", comando: "npm run test", modo: "rapido" }]); // sem a pasta do mapa: detecta
   assert.deepEqual(await portao.comandos(copia, principal), [{ nome: "testes", comando: 'node -e "process.exit(0)"', modo: "rapido" }]);
@@ -107,7 +107,7 @@ test("sem node_modules com dependências: falha pedindo a instalação, sem roda
 
 test("comando travado é morto no limite junto com os filhos", async () => {
   const dir = projeto({
-    ".fuseco/mapa.md": "## Comandos\n- testes: `node trava.js`\n", // cmd.exe -> node trava.js -> node filho
+    ".codey/mapa.md": "## Comandos\n- testes: `node trava.js`\n", // cmd.exe -> node trava.js -> node filho
     "trava.js": [
       "const { spawn } = require('child_process');",
       "const f = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });",

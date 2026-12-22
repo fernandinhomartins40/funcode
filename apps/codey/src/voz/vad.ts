@@ -22,7 +22,7 @@ const PORTA_REALCE = 0.004; // RMS do pedaço abaixo do qual o realce não roda 
 const TAXA = 16000;
 
 export interface OpcoesVad {
-  pastaModelos?: string; // padrão: PAINEL_MODELOS ou data/modelos
+  pastaModelos?: string; // padrão: CODEY_MODELOS ou data/modelos
   limiar?: number; // probabilidade de fala do Silero (0-1); padrão 0.5
   silencioFimMs?: number; // silêncio que encerra o trecho; padrão 700
   falaMinimaMs?: number; // fala contínua para disparar inicioFala; padrão 200

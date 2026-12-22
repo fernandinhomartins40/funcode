@@ -40,8 +40,8 @@ const LIMITE_MS = 10 * 60_000; // o pip da primeira vez levou 6 min com o comput
 const ESPERA_DEPOIS_DE_FALHA_MS = 10 * 60_000; // sem Python ou sem rede: não tenta a cada turno
 const MARCA_PRONTO = "pronto.txt"; // o ambiente só vale depois do pip terminar
 
-/** Pasta dos índices: nos dados do Fuseco (no app, %APPDATA%\codefuse\data\grafo). */
-export const pastaIndiceGrafo = () => process.env.PAINEL_GRAFO ?? join(DADOS, "data", "grafo");
+/** Pasta dos índices: nos dados do Fuseco (no app, %APPDATA%\codey\data\grafo). */
+export const pastaIndiceGrafo = () => process.env.CODEY_GRAFO ?? join(DADOS, "data", "grafo");
 
 /** A pasta principal do projeto: numa cópia isolada (git worktree), a do repositório de onde ela saiu. */
 export function pastaPrincipal(pasta: string): string {

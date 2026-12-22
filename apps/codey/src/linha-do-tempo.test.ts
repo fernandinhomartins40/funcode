@@ -9,7 +9,7 @@ import type { Motor, OpcoesTurno, Provedor, ResultadoTurno } from "./motores/con
 import type { Perfil, Projeto } from "./config.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-linha-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { ProjetoSessoes, MAX_LINHA, ocultarSegredos, arquivoDaFerramenta } = await import("./sessoes.js");
 const { lerLinhas, salvarLinhas, migrarEstado } = await import("./config.js");
 const { registrarRotas } = await import("./rotas.js");

@@ -1,7 +1,7 @@
 // Portão: lint, tipos, testes e build rodados pelo próprio Fuseco, fora da IA, com limite de tempo por etapa (contrato
 // em contratos.ts). Só roda o que veio do mapa do projeto ou dos scripts dele; nunca instala nada.
 //
-// Formato lido em .fuseco/mapa.md (o agente do mapa escreve assim):
+// Formato lido em .codey/mapa.md (o agente do mapa escreve assim):
 //
 //   ## Comandos
 //   - lint: `pnpm run lint`
@@ -115,9 +115,9 @@ function comandosPython(pasta: string): ComandoPortao[] {
   return saida;
 }
 
-/** pastaDoMapa: onde está o .fuseco/mapa.md (a pasta principal do projeto; a cópia da IA não tem o .fuseco). */
+/** pastaDoMapa: onde está o .codey/mapa.md (a pasta principal do projeto; a cópia da IA não tem o .codey). */
 async function comandos(pasta: string, pastaDoMapa: string = pasta): Promise<ComandoPortao[]> {
-  const doMapa = comandosDoMapa(lerTexto(join(pastaDoMapa, ".fuseco", "mapa.md")) ?? "");
+  const doMapa = comandosDoMapa(lerTexto(join(pastaDoMapa, ".codey", "mapa.md")) ?? "");
   if (doMapa.length) return doMapa;
   const node = comandosNode(pasta);
   const nomes = new Set(node.map((c) => c.nome));

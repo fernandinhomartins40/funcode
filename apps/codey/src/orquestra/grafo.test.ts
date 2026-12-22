@@ -33,7 +33,7 @@ test("cópia isolada (git worktree) usa a pasta principal; repositório normal f
   const raiz = temp();
   const principal = join(raiz, "loja");
   mkdirSync(join(principal, ".git", "worktrees", "loja-codex"), { recursive: true });
-  const copia = join(raiz, ".codefuse-worktrees", "loja-codex");
+  const copia = join(raiz, ".codey-worktrees", "loja-codex");
   mkdirSync(join(copia, "web"), { recursive: true });
   writeFileSync(join(copia, ".git"), `gitdir: ${join(principal, ".git", "worktrees", "loja-codex")}\n`);
   assert.equal(pastaPrincipal(principal), principal);

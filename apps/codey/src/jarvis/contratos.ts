@@ -31,7 +31,7 @@ export const VOZES: Voz[] = [...VOZES_SUPER, ...VOZES_CANORA, ...VOZES_KOKORO, .
 export const VOZ_PADRAO: Voz = "super-3";
 
 export interface OpcoesFala {
-  pastaModelos?: string; // padrão: PAINEL_MODELOS ou data/modelos
+  pastaModelos?: string; // padrão: CODEY_MODELOS ou data/modelos
   voz?: Voz; // padrão: VOZ_PADRAO
   chaveGoogle?: () => string | undefined; // vozes Gemini; lida a cada fala, nunca logada
   buscar?: typeof fetch; // testes

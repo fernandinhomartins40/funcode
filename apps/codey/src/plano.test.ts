@@ -8,7 +8,7 @@ import express from "express";
 import type { EventoWs, Tarefa } from "./tipos.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-plano-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const plano = await import("./plano.js");
 const { registrarRotas } = await import("./rotas.js");
 const ARQUIVO = join(DADOS, "data", "plano.json");
@@ -129,7 +129,7 @@ test("campos do orquestrador novo: aceitos com limite, lixo some, null tira e pl
     criterio: "c".repeat(2000),
     verificacao: "npm test",
     portao: { etapas: [{ nome: "tipos", ok: true, ms: 120 }, { nome: "testes", ok: false, ms: -5, erro: "falhou", saida: "s".repeat(5000) }, { nome: "sem ok" }], quando: 7 },
-    juncao: { estado: "juntada", commit: "abc123", ramo: "fuseco/plano-1" },
+    juncao: { estado: "juntada", commit: "abc123", ramo: "codey-plano/plano-1" },
     custo: { tokens: 1500, usd: "caro" },
     decisao: "Segui pelo caminho seguro.",
   });
@@ -140,7 +140,7 @@ test("campos do orquestrador novo: aceitos com limite, lixo some, null tira e pl
   assert.deepEqual(t.portao!.etapas.map((e) => [e.nome, e.ok, e.ms]), [["tipos", true, 120], ["testes", false, 0]]);
   assert.equal(t.portao!.etapas[1].saida!.length, 4000);
   assert.equal(t.portao!.quando, 7);
-  assert.deepEqual(t.juncao, { estado: "juntada", commit: "abc123", ramo: "fuseco/plano-1" });
+  assert.deepEqual(t.juncao, { estado: "juntada", commit: "abc123", ramo: "codey-plano/plano-1" });
   assert.deepEqual(t.custo, { tokens: 1500 });
 
   // O disco guarda o mesmo; null tira o campo; estado de junção desconhecido é recusado.

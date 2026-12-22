@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { cosseno, criarLocutor, decidirLocutor, impressao, LIMIAR_PADRAO, limiarDaVoz } from "./locutor.js";
 
-const pasta = mkdtempSync(join(tmpdir(), "codefuse-locutor-"));
+const pasta = mkdtempSync(join(tmpdir(), "codey-locutor-"));
 after(() => rmSync(pasta, { recursive: true, force: true }));
 
 test("decisão com vetores falsos: mesma direção aceita, outra rejeita, limiar ajusta", () => {

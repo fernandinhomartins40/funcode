@@ -10,7 +10,7 @@ import type { Perfil, Projeto } from "./config.js";
 import type { PerfilResumo, ProjetoResumo } from "./tipos.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-rotas-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { registrarRotas } = await import("./rotas.js");
 const { criarGestao } = await import("./gestao.js");
 const { ProjetoSessoes } = await import("./sessoes.js");

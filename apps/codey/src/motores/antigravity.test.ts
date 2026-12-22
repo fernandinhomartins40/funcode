@@ -193,5 +193,5 @@ test("comandoLogin e pastaPadrao", () => {
   assert.deepEqual(c.args.slice(1), ["acp", "--gemini-dir", "C:\\p", "--login"]);
   assert.equal(c.env.GEMINI_API_KEY, undefined);
   assert.equal(motor.arquivoLogin({ id: "x", pasta: "C:\\p" }), undefined);
-  assert.match(motor.pastaPadrao("x"), /\.antigravity-x$/);
+  assert.match(motor.pastaPadrao("x"), /\.codey-antigravity-x$/);
 });

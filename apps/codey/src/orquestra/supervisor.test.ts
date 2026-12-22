@@ -8,7 +8,7 @@ import type { ProjetoSessoes, Sessao } from "../sessoes.js";
 import type { Status, Tarefa } from "../tipos.js";
 import type { EventoSupervisor } from "./contratos.js";
 
-process.env.PAINEL_DADOS = mkdtempSync(join(tmpdir(), "painel-supervisor-"));
+process.env.CODEY_DADOS = mkdtempSync(join(tmpdir(), "painel-supervisor-"));
 const { criarSupervisor, decidirCaminhoSeguro, ferramentaCaiu, retomar, interromperComResumo, TEXTO_RETOMAR, TEXTO_RESUMO } = await import("./supervisor.js");
 
 const MIN = 60_000;

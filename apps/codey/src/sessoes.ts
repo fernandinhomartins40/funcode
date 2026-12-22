@@ -697,7 +697,7 @@ export class ProjetoSessoes extends EventEmitter {
 
   /**
    * IAs em paralelo: se outro agente já trabalha na mesma pasta, este passa para uma cópia isolada (git worktree,
-   * branch codefuse/<projeto>-<provedor>), criada uma vez e guardada. Sem git ou fora de um repositório: avisa e segue junto.
+   * branch codey/<projeto>-<provedor>), criada uma vez e guardada. Sem git ou fora de um repositório: avisa e segue junto.
    */
   private async antesDoTurno(s: Sessao): Promise<void> {
     if (s.copia) return;

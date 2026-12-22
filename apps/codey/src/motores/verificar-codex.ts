@@ -54,7 +54,7 @@ try {
   assert.equal(fs.existsSync(motorCodex.arquivoLogin(contaA)!), false);
 
   // modo api com chave falsa: passa por thread/start e turn/start e a OpenAI recusa (401)
-  const chaveFalsa = await turno(contaA, { chaveApi: "sk-falsa-codefuse" });
+  const chaveFalsa = await turno(contaA, { chaveApi: "sk-falsa-codey" });
   console.log("turno com chave falsa:", chaveFalsa);
   assert.deepEqual(chaveFalsa.r, { ok: false, erro: CHAVE_RECUSADA });
   assert.equal(fs.existsSync(motorCodex.arquivoLogin(contaA)!), false, "a chave não pode ir para o auth.json");
@@ -63,7 +63,7 @@ try {
 
   // troca manual de conta: copia a conversa e retoma pelo mesmo id na outra conta
   assert.equal(motorCodex.copiarConversa!(id, contaA, contaB), true);
-  const retomada = await turno(contaB, { chaveApi: "sk-falsa-codefuse", sessaoId: id });
+  const retomada = await turno(contaB, { chaveApi: "sk-falsa-codey", sessaoId: id });
   console.log("retomada na conta B:", retomada);
   assert.deepEqual(retomada.sessoes, [id]);
 

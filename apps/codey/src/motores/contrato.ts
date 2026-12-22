@@ -1,4 +1,4 @@
-// Contrato comum das IAs que o codefuse controla (um "motor" por provedor).
+// Contrato comum das IAs que o codey controla (um "motor" por provedor).
 //   src/motores/claude.ts      -> export const motorClaude: Motor       (Claude Agent SDK; extraído de sessoes.ts)
 //   src/motores/codex.ts       -> export const motorCodex: Motor        (codex app-server, JSON-RPC por stdio)
 //   src/motores/antigravity.ts -> export const motorAntigravity: Motor  (agy acp, Agent Client Protocol por stdio)
@@ -47,12 +47,12 @@ export interface EventosTurno {
   limite(info: InfoLimite): void;
 }
 
-/** MCP local do codefuse (gerar_imagem, gerar_video): só em 127.0.0.1, chave do agente só em memória. */
+/** MCP local do codey (gerar_imagem, gerar_video): só em 127.0.0.1, chave do agente só em memória. */
 export interface AcessoMcp {
   url: string;
   chave: string; // vai como Authorization: Bearer <chave>
 }
-export const NOME_MCP = "codefuse";
+export const NOME_MCP = "codey";
 /** Grafo de código local (src/orquestra/grafo.ts), servidor MCP por stdio. Ferramentas: mcp__grafo__search_graph etc. */
 export const NOME_MCP_GRAFO = "grafo";
 
@@ -67,7 +67,7 @@ export interface OpcoesTurno {
   modelo?: string; // escolhido pelo dono; sem ele, o padrão da IA
   esforco?: string;
   semPedir?: boolean; // o dono liberou tudo: o motor não deve segurar nada numa caixa de areia
-  mcp?: AcessoMcp; // sem ele, o turno roda sem as ferramentas do codefuse (turnos de mídia e testes)
+  mcp?: AcessoMcp; // sem ele, o turno roda sem as ferramentas do codey (turnos de mídia e testes)
   grafo?: import("../orquestra/contratos.js").ConfigMcp; // só com o orquestrador novo e o grafo pronto; se falhar, a IA segue sem ele
 }
 

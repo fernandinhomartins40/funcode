@@ -8,7 +8,7 @@ import type { Perfil, Projeto } from "./config.js";
 import type { EventoWs } from "./tipos.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-coord-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { criarCoordenador, ehOk, lerPlanoDoModelo, lerRelato, SEM_CHAVE_COORDENADOR } = await import("./coordenador.js");
 const { ProjetoSessoes } = await import("./sessoes.js");
 const { listarTarefas } = await import("./plano.js");

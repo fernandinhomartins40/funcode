@@ -92,7 +92,7 @@ test("planejador nunca usa IA grátis, mesmo com as pagas falhando e as grátis 
 });
 
 test("sem código: cai na grátis e o consumo registra quem atendeu, sem gasto", async () => {
-  const pasta = mkdtempSync(join(tmpdir(), "codefuse-ia-"));
+  const pasta = mkdtempSync(join(tmpdir(), "codey-ia-"));
   try {
     const arquivo = join(pasta, "consumo.json");
     const consumo = criarConsumo(arquivo);

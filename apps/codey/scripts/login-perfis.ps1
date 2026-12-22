@@ -12,8 +12,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-# config do app (RF-20) quando PAINEL_DADOS aponta para %APPDATA%\codefuse.
-$raiz = if ($env:PAINEL_DADOS) { $env:PAINEL_DADOS } else { Split-Path -Parent $PSScriptRoot }
+# config do app (RF-20) quando CODEY_DADOS aponta para %APPDATA%\codey.
+$raiz = if ($env:CODEY_DADOS) { $env:CODEY_DADOS } else { Split-Path -Parent $PSScriptRoot }
 $perfis = Get-Content (Join-Path (Join-Path $raiz "config") "perfis.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 
 # Mesma ordem do servidor (src/gestao-login.ts): CLAUDE_EXECUTAVEL, `claude` no PATH, claude.exe do SDK.

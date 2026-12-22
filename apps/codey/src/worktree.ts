@@ -1,6 +1,6 @@
 // Cópias isoladas (git worktree) para IAs em paralelo no mesmo projeto. Usa o git do sistema (Git for Windows).
-// Cada agente isolado trabalha em <pasta>\..\.codefuse-worktrees\<projeto>-<provedor>, no branch codefuse/<projeto>-<provedor>.
-// Cópias antigas (branch codefuse/<provedor>) seguem no branch delas: juntar e descartar leem o branch da própria cópia.
+// Cada agente isolado trabalha em <pasta>\..\.codey-worktrees\<projeto>-<provedor>, no branch codey/<projeto>-<provedor>.
+// Cópias antigas (branch codey/<provedor>) seguem no branch delas: juntar e descartar leem o branch da própria cópia.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -38,7 +38,7 @@ export const ultima = (r: Saida) => linhas(r.erro || r.saida).pop() ?? `git saiu
 const doStatus = (t: string) => t.split(/\r?\n/).filter(Boolean).map((l) => l.slice(3).trim());
 
 /** Por projeto: dois projetos no mesmo repositório (subpastas) não disputam o mesmo branch. */
-export const branchDa = (projetoId: string, provedor: Provedor) => `codefuse/${projetoId}-${provedor}`;
+export const branchDa = (projetoId: string, provedor: Provedor) => `codey/${projetoId}-${provedor}`;
 
 /** Branch em uso na cópia; vazio se a cópia não existe ou está sem branch. */
 export async function branchDaCopia(raizCopia: string | undefined): Promise<string> {
@@ -52,13 +52,13 @@ export async function raizGit(pasta: string): Promise<string | undefined> {
 }
 
 export function pastaDaCopia(raiz: string, projetoId: string, provedor: Provedor): string {
-  return resolve(raiz, "..", ".codefuse-worktrees", `${projetoId}-${provedor}`);
+  return resolve(raiz, "..", ".codey-worktrees", `${projetoId}-${provedor}`);
 }
 
-/** Commit com a identidade do usuário; sem identidade configurada, assina como codefuse. */
+/** Commit com a identidade do usuário; sem identidade configurada, assina como codey. */
 export async function identidade(raiz: string): Promise<string[]> {
   const r = await git(["config", "user.email"], raiz);
-  return r.codigo === 0 && r.saida.trim() ? [] : ["-c", "user.name=codefuse", "-c", "user.email=codefuse@localhost"];
+  return r.codigo === 0 && r.saida.trim() ? [] : ["-c", "user.name=codey", "-c", "user.email=codey@localhost"];
 }
 
 /**
@@ -93,7 +93,7 @@ export async function juntarCopia(pasta: string, copia: string, provedor: Proved
 
   if ((await git(["status", "--porcelain"], raizCopia)).saida.trim()) {
     await git(["add", "-A"], raizCopia);
-    const c = await git([...(await identidade(raizCopia)), "commit", "-m", `codefuse: trabalho do ${nome}`], raizCopia);
+    const c = await git([...(await identidade(raizCopia)), "commit", "-m", `codey: trabalho do ${nome}`], raizCopia);
     if (c.codigo !== 0) throw new ErroCopia(500, `Não deu para salvar o trabalho da cópia: ${ultima(c)}.`);
   }
 
@@ -109,7 +109,7 @@ export async function juntarCopia(pasta: string, copia: string, provedor: Proved
     await git(["merge", "--abort"], raiz);
     throw new ErroCopia(409, conflitos.length ? `Conflito ao juntar o trabalho do ${nome}.` : `Não deu para juntar: ${ultima(m)}.`, conflitos);
   }
-  const c = await git([...(await identidade(raiz)), "commit", "-m", `codefuse: junta o trabalho do ${nome} (${branch})`], raiz);
+  const c = await git([...(await identidade(raiz)), "commit", "-m", `codey: junta o trabalho do ${nome} (${branch})`], raiz);
   if (c.codigo !== 0) {
     await git(["merge", "--abort"], raiz);
     throw new ErroCopia(500, `Não deu para concluir a junção: ${ultima(c)}.`);

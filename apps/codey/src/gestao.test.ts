@@ -7,9 +7,9 @@ import type { Perfil, Projeto } from "./config.js";
 import type { EventoWs } from "./tipos.js";
 import type { Motor, Provedor } from "./motores/contrato.js";
 
-// config.ts lê PAINEL_DADOS ao carregar: define antes do import (cada arquivo de teste roda no seu processo).
+// config.ts lê CODEY_DADOS ao carregar: define antes do import (cada arquivo de teste roda no seu processo).
 const DADOS = mkdtempSync(join(tmpdir(), "painel-gestao-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { criarGestao, ErroGestao, listarPastas } = await import("./gestao.js");
 const { acharClaude, comandoLogin, scriptLogin } = await import("./gestao-login.js");
 const { ProjetoSessoes, MENSAGEM_RETOMADA } = await import("./sessoes.js");

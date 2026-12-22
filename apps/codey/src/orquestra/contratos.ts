@@ -57,7 +57,7 @@ export interface ComandoPortao {
 
 /** Por que existe: o próprio Fuseco confere lint, tipos, testes e build; não confia só no relato da IA. */
 export interface Portao {
-  /** pastaDoMapa: pasta principal do projeto, de onde vêm os Comandos do .fuseco/mapa.md quando o portão roda numa cópia. */
+  /** pastaDoMapa: pasta principal do projeto, de onde vêm os Comandos do .codey/mapa.md quando o portão roda numa cópia. */
   comandos(pasta: string, pastaDoMapa?: string): Promise<ComandoPortao[]>;
   /**
    * Roda os comandos do modo, cada um com limite de tempo. Etapas vazias: projeto sem testes; a tarefa pode valer, mas

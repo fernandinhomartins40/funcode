@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { query } from "@anthropic-ai/claude-agent-sdk";
 
-process.env.PAINEL_DADOS = mkdtempSync(join(tmpdir(), "painel-mapa-"));
+process.env.CODEY_DADOS = mkdtempSync(join(tmpdir(), "painel-mapa-"));
 const { criarMapa, excluirFuseco, FERRAMENTAS_LEITURA, PEDIDO_ATUALIZAR, PEDIDO_GERAR } = await import("./mapa.js");
 
 const MAPA = (v: string) =>
@@ -36,7 +36,7 @@ function repo() {
   return pasta;
 }
 
-test("gerar: sessão só de leitura na conta do projeto, grava .fuseco/mapa.md com o commit, exclui do git e devolve o custo", async () => {
+test("gerar: sessão só de leitura na conta do projeto, grava .codey/mapa.md com o commit, exclui do git e devolve o custo", async () => {
   const pasta = repo();
   const ia = iaFalsa();
   const m = criarMapa({ contaDe: (id) => (id === "cafe" ? { id: "pessoal", pasta: join(pasta, "conta") } : undefined), consultar: ia.consultar });
@@ -55,10 +55,10 @@ test("gerar: sessão só de leitura na conta do projeto, grava .fuseco/mapa.md c
   const commit = g(pasta, "rev-parse", "HEAD");
   assert.equal(r?.commit, commit);
   assert.deepEqual(r?.custo, { tokens: 200, usd: 0.25 });
-  const arquivo = readFileSync(join(pasta, ".fuseco", "mapa.md"), "utf8");
+  const arquivo = readFileSync(join(pasta, ".codey", "mapa.md"), "utf8");
   assert.match(arquivo, new RegExp(`^<!-- fuseco-mapa commit: ${commit} \\| gerado: `));
   assert.ok(arquivo.includes("Café v1."));
-  assert.ok(readFileSync(join(pasta, ".git", "info", "exclude"), "utf8").includes(".fuseco/"));
+  assert.ok(readFileSync(join(pasta, ".git", "info", "exclude"), "utf8").includes(".codey/"));
   assert.equal(g(pasta, "status", "--porcelain"), ""); // o mapa não aparece para o git do dono
 
   const lido = m.ler(alvo);
@@ -70,7 +70,7 @@ test("gerar: sessão só de leitura na conta do projeto, grava .fuseco/mapa.md c
   assert.equal(await criarMapa({ contaDe: () => undefined, consultar: ia.consultar }).gerar(alvo), undefined);
   ia.responder("não sei");
   assert.equal(await m.gerar(alvo), undefined);
-  assert.ok(readFileSync(join(pasta, ".fuseco", "mapa.md"), "utf8").includes("Café v1."));
+  assert.ok(readFileSync(join(pasta, ".codey", "mapa.md"), "utf8").includes("Café v1."));
 });
 
 test("atualizar: sem commit novo não chama a IA; com commit novo manda só o mapa e a lista de mudanças", async () => {
@@ -110,16 +110,16 @@ test("atualizar: sem commit novo não chama a IA; com commit novo manda só o ma
   assert.ok(ia.chamadas[2].prompt.startsWith(PEDIDO_GERAR));
 });
 
-test("P8: projeto em subpasta do repositório: .fuseco/ entra na exclusão do git do repositório e não aparece no status", async () => {
+test("P8: projeto em subpasta do repositório: .codey/ entra na exclusão do git do repositório e não aparece no status", async () => {
   const { mkdirSync } = await import("node:fs");
   const raiz = mkdtempSync(join(tmpdir(), "mapa-sub-"));
   execFileSync("git", ["init", "-q"], { cwd: raiz });
   const sub = join(raiz, "apps", "loja");
-  mkdirSync(join(sub, ".fuseco"), { recursive: true });
-  writeFileSync(join(sub, ".fuseco", "plano.md"), "plano");
+  mkdirSync(join(sub, ".codey"), { recursive: true });
+  writeFileSync(join(sub, ".codey", "plano.md"), "plano");
   excluirFuseco(sub);
   excluirFuseco(sub); // uma vez só
   const exclui = readFileSync(join(raiz, ".git", "info", "exclude"), "utf8");
-  assert.equal(exclui.split(".fuseco/").length - 1, 1);
+  assert.equal(exclui.split(".codey/").length - 1, 1);
   assert.equal(execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: raiz, encoding: "utf8" }).trim(), "");
 });

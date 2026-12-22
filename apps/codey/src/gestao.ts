@@ -345,7 +345,7 @@ export function criarGestao(d: DepsGestao) {
     nomeLivre(nome, provedor);
     const lista = lerConfig<Perfil>("perfis.json");
     const id = escolherId(novo.id, nome, (x) => d.perfis.some((p) => p.id === x) || lista.some((p) => p.id === x), "uma conta");
-    let guardada = provedor === "claude" ? `%USERPROFILE%\\.claude-${id}` : d.motor(provedor)!.pastaPadrao(id);
+    let guardada = provedor === "claude" ? `%USERPROFILE%\\.codey-claude-${id}` : d.motor(provedor)!.pastaPadrao(id);
     if (novo.pasta !== undefined) {
       if (typeof novo.pasta !== "string" || !isAbsolute(expandirCaminho(novo.pasta.trim()))) throw new ErroGestao(400, "Use o caminho completo da pasta da conta.");
       guardada = novo.pasta.trim();

@@ -1,4 +1,5 @@
-// Contas já logadas neste PC: pastas conhecidas do Claude Code e do Codex, para o dono adicionar ao codefuse.
+// Contas já logadas neste PC: só as pastas que o próprio Codey cria (.codey-claude-*, .codey-codex-*),
+// para não mostrar as contas de outro programa, como o Fuseco.
 // Só confere se a pasta e o arquivo de login existem; nunca lê credencial.
 import { readdirSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -31,12 +32,12 @@ const subpastas = (pai: string, re: RegExp) => {
   }
 };
 
-/** Pastas logadas que o codefuse ainda não usa. `logado`: contaLogada dos motores (existência do arquivo de login). */
+/** Pastas logadas que o Codey ainda não usa. `logado`: contaLogada dos motores (existência do arquivo de login). */
 export function procurarContas(casa: string, usadas: string[], logado: (provedor: Provedor, pasta: string) => boolean | null): PastaEncontrada[] {
   const ja = new Set(usadas.map((p) => resolve(p).toLowerCase()));
   const candidatas: PastaEncontrada[] = [
-    ...[join(casa, ".claude"), ...subpastas(join(casa, ".claude-contas"), /^profile/i)].filter(ehPasta).map((pasta) => ({ provedor: "claude" as const, pasta })),
-    ...[join(casa, ".codex"), ...subpastas(casa, /^\.codex-/i)].filter(ehPasta).map((pasta) => ({ provedor: "codex" as const, pasta })),
+    ...subpastas(casa, /^\.codey-claude-/i).map((pasta) => ({ provedor: "claude" as const, pasta })),
+    ...subpastas(casa, /^\.codey-codex-/i).map((pasta) => ({ provedor: "codex" as const, pasta })),
   ];
   return candidatas.filter((c) => !ja.has(resolve(c.pasta).toLowerCase()) && logado(c.provedor, c.pasta) === true);
 }

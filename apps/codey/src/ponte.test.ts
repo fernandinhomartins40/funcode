@@ -14,15 +14,15 @@ const esperar = async (cond: () => boolean) => {
 };
 
 test("enderecoPonte: https em qualquer host, http só local", () => {
-  assert.equal(enderecoPonte("https://painel.fuseagencia.com.br"), "wss://painel.fuseagencia.com.br/api/ponte");
+  assert.equal(enderecoPonte("https://painel.exemplo.com"), "wss://painel.exemplo.com/api/ponte");
   assert.equal(enderecoPonte("http://127.0.0.1:3000/x"), "ws://127.0.0.1:3000/api/ponte");
-  assert.equal(enderecoPonte("http://painel.fuseagencia.com.br"), undefined); // a chave não vai em texto aberto
-  assert.equal(enderecoPonte("https://a:b@painel.fuseagencia.com.br"), undefined);
+  assert.equal(enderecoPonte("http://painel.exemplo.com"), undefined); // a chave não vai em texto aberto
+  assert.equal(enderecoPonte("https://a:b@painel.exemplo.com"), undefined);
   assert.equal(enderecoPonte("lixo"), undefined);
 });
 
 test("ponte: atende http e ws do painel falso como pedido local, com ping e reconexão", async (t) => {
-  // codefuse falso: mesma regra do servidor (Host local; Origin, se vier, do próprio painel).
+  // codey falso: mesma regra do servidor (Host local; Origin, se vier, do próprio painel).
   const app = express();
   const vistos: { host?: string; origin?: string; cookie?: string }[] = [];
   let porta = 0;
@@ -83,7 +83,7 @@ test("ponte: atende http e ws do painel falso como pedido local, com ping e reco
       tipo: "http",
       metodo: "POST",
       caminho: "/api/eco?x=1",
-      cabecalhos: { "content-type": "application/json", origin: "https://painel.fuseagencia.com.br", host: "painel.fuseagencia.com.br", cookie: "s=1" },
+      cabecalhos: { "content-type": "application/json", origin: "https://painel.exemplo.com", host: "painel.exemplo.com", cookie: "s=1" },
       corpo: Buffer.from('{"a":1}').toString("base64"),
     }),
   );

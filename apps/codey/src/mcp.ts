@@ -1,4 +1,4 @@
-// MCP local do codefuse (Streamable HTTP, só respostas JSON, sem SSE): POST /mcp com Authorization: Bearer <chave do agente>.
+// MCP local do codey (Streamable HTTP, só respostas JSON, sem SSE): POST /mcp com Authorization: Bearer <chave do agente>.
 // Os três clientes (Claude Agent SDK, codex app-server, agy) aceitam esse transporte. Ferramentas: gerar_imagem e gerar_video.
 // Também: GET /api/projetos/:id/midia?caminho=<arquivo> (miniatura e player) e POST /api/projetos/:id/midia (IA de cada tipo).
 import express, { type Express } from "express";
@@ -61,7 +61,7 @@ export function registrarMcp(app: Express, d: DepsMcp): void {
         return ok({
           protocolVersion: typeof m.params?.protocolVersion === "string" ? m.params.protocolVersion : "2025-06-18",
           capabilities: { tools: {} },
-          serverInfo: { name: "codefuse", version: "1.0.0" },
+          serverInfo: { name: "codey", version: "1.0.0" },
         });
       case "ping":
         return ok({});
@@ -94,7 +94,7 @@ export function registrarMcp(app: Express, d: DepsMcp): void {
     const agente = agenteDaChave(auth?.startsWith("Bearer ") ? auth.slice(7).trim() : undefined);
     const i = agente?.lastIndexOf(":") ?? -1;
     const projeto = agente ? d.sessoes.get(agente.slice(0, i)) : undefined;
-    if (!agente || !projeto) return void res.status(401).json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Chave do codefuse inválida." } });
+    if (!agente || !projeto) return void res.status(401).json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Chave do Codey inválida." } });
     const abort = new AbortController();
     res.on("close", () => !res.writableFinished && abort.abort()); // a IA desistiu da chamada: para o turno de mídia
     const pedinte = agente.slice(i + 1) as Provedor;

@@ -24,7 +24,7 @@ export type Autor = Provedor | "voce" | "coordenador" | "sistema";
  */
 export interface EntradaLog {
   tipo: "voce" | "claude" | "ferramenta" | "sistema"; // "claude" = resposta do agente, de qualquer provedor
-  autor: Autor; // "claude" e "ferramenta": o provedor do agente; "voce": você ou o coordenador; "sistema": o codefuse
+  autor: Autor; // "claude" e "ferramenta": o provedor do agente; "voce": você ou o coordenador; "sistema": o codey
   texto: string;
   quando: number; // epoch ms
   arquivo?: string; // só em "ferramenta": o arquivo que a ferramenta tocou, como o motor mandou
@@ -133,7 +133,7 @@ export interface AgenteResumo {
   cobranca: Cobranca;
   temChave: boolean;
   pasta: string; // onde o agente trabalha: a cópia isolada ou a pasta do projeto
-  isolado: boolean; // trabalha numa cópia isolada (git worktree, branch codefuse/<projeto>-<provedor>)
+  isolado: boolean; // trabalha numa cópia isolada (git worktree, branch codey/<projeto>-<provedor>)
   desde?: number; // começo do turno em andamento, epoch ms
   arquivo?: string; // arquivo em que mexe agora: o da última ferramenta do turno em andamento (quadro Equipe agora)
 }
@@ -221,7 +221,7 @@ export type EventoWs =
   | { tipo: "atencao"; projetoId: string; motivo: MotivoAtencao; texto: string; provedor?: Provedor } // provedor: agente que pediu
   | { tipo: "voz"; modelo: EstadoModeloVoz } // RF-18: progresso do download do modelo
   | { tipo: "assistente"; estado: EstadoAssistente } // assistente de voz: downloads e preferências
-  | { tipo: "mapa"; projetoId: string; commit?: string; geradoEm: number }; // .fuseco/mapa.md novo ou atualizado; o texto vem de GET /api/projetos/:id/mapa
+  | { tipo: "mapa"; projetoId: string; commit?: string; geradoEm: number }; // .codey/mapa.md novo ou atualizado; o texto vem de GET /api/projetos/:id/mapa
 
 /** RF-18: modelo local de transcrição. */
 export interface EstadoModeloVoz {

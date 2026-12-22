@@ -1,7 +1,7 @@
 // Junção das cópias isoladas no ramo do plano e push na main (contrato em contratos.ts). Regra 5 do CLAUDE.md.
 //
-// - O ramo do plano (fuseco/plano-<id curto>) vive numa cópia de integração própria, em
-//   <raiz>\..\.codefuse-worktrees\<projeto>-plano; a pasta principal do dono só recebe `git fetch` (refs, nunca arquivos).
+// - O ramo do plano (codey-plano/plano-<id curto>) vive numa cópia de integração própria, em
+//   <raiz>\..\.codey-worktrees\<projeto>-plano; a pasta principal do dono só recebe `git fetch` (refs, nunca arquivos).
 // - juntar usa `git merge --no-ff` do ramo da cópia da IA (e não cherry-pick): leva de uma vez todos os commits que a
 //   IA tenha feito, o git lembra o que já entrou (juntar de novo só traz o novo, sem duplicar) e `merge --abort` volta
 //   tudo ao estado anterior no conflito.
@@ -26,9 +26,9 @@ export interface ResultadoEnvio extends ResultadoFinalizar {
 
 export const SEM_TESTES = "o projeto não tem testes (o portão não achou lint, tipos, testes nem build para conferir)";
 
-export const ramoDoPlano = (plano: string) => `fuseco/plano-${plano.replace(/[^\w-]/g, "").slice(0, 8) || "sem-id"}`;
+export const ramoDoPlano = (plano: string) => `codey-plano/plano-${plano.replace(/[^\w-]/g, "").slice(0, 8) || "sem-id"}`;
 
-export const pastaDaIntegracao = (raiz: string, projetoId: string) => resolve(raiz, "..", ".codefuse-worktrees", `${projetoId}-plano`);
+export const pastaDaIntegracao = (raiz: string, projetoId: string) => resolve(raiz, "..", ".codey-worktrees", `${projetoId}-plano`);
 
 const ok = async (args: string[], cwd: string) => (await git(args, cwd)).codigo === 0;
 const existeRef = (ref: string, cwd: string) => ok(["rev-parse", "--verify", "--quiet", ref], cwd);
@@ -105,7 +105,7 @@ async function juntar(projeto: ProjetoAlvo, plano: string, tarefa: Tarefa, copia
   if ((await git(["status", "--porcelain"], dir)).saida.trim()) throw new ErroCopia(409, "A cópia de integração tem mudanças soltas.");
   if (await ok(["merge-base", "--is-ancestor", branch, "HEAD"], dir)) return { estado: "juntada", ramo }; // nada novo
 
-  const m = await git([...(await identidade(dir)), "merge", "--no-ff", "--no-edit", "-m", `fuseco: junta "${tarefa.titulo}" (${branch})`, branch], dir);
+  const m = await git([...(await identidade(dir)), "merge", "--no-ff", "--no-edit", "-m", `codey: junta "${tarefa.titulo}" (${branch})`, branch], dir);
   if (m.codigo !== 0) {
     const arquivos = await conflitos(dir);
     await git(["merge", "--abort"], dir);
@@ -132,7 +132,7 @@ async function finalizar(projeto: ProjetoAlvo, plano: string, o: { push: boolean
   if (f.codigo !== 0) return { enviado: false, erro: `Não deu para buscar a ${c.main} do remoto: ${ultima(f)}.` };
   const main = await base(c);
   if (!(await ok(["merge-base", "--is-ancestor", main, "HEAD"], dir))) {
-    const m = await git([...(await identidade(dir)), "merge", "--no-ff", "--no-edit", "-m", `fuseco: atualiza ${ramo} com a ${c.main}`, main], dir);
+    const m = await git([...(await identidade(dir)), "merge", "--no-ff", "--no-edit", "-m", `codey: atualiza ${ramo} com a ${c.main}`, main], dir);
     if (m.codigo !== 0) {
       const arquivos = await conflitos(dir);
       await git(["merge", "--abort"], dir);
@@ -180,7 +180,7 @@ export async function isolarCopia(projeto: ProjetoAlvo, copia: string, ramoPlano
   if (!c || !raizCopia) return 0;
   const main = await base(c);
   const plano = ramoPlano && (await existeRef(`refs/heads/${ramoPlano}`, c.raiz)) ? ramoPlano : undefined;
-  const r = await git(["rev-list", "HEAD", "--not", main, ...(plano ? [plano] : []), "--exclude=codefuse/*", "--exclude=fuseco/*", "--branches"], raizCopia);
+  const r = await git(["rev-list", "HEAD", "--not", main, ...(plano ? [plano] : []), "--exclude=codey/*", "--exclude=codey-plano/*", "--branches"], raizCopia);
   if (r.codigo !== 0) throw new ErroCopia(500, `Não deu para conferir os commits da cópia: ${ultima(r)}.`);
   const fora = linhas(r.saida);
   if (!fora.length) return 0;

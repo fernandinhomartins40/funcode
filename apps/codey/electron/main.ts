@@ -6,15 +6,15 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
-import { migrarDados, pastaDeDados } from "./migracao.js";
+import { pastaDeDados } from "./migracao.js";
 
-const PORTA = Number(process.env.PORTA ?? 4777);
+const PORTA = Number(process.env.CODEY_PORTA ?? 4780);
 const ORIGEM = `http://127.0.0.1:${PORTA}`;
 const RAIZ_APP = app.getAppPath(); // app.asar no app empacotado; a raiz do projeto em `npm run app`
 const RAIZ_DESEMPACOTADA = RAIZ_APP.replace(/app\.asar$/, "app.asar.unpacked");
 const ICONE = join(RAIZ_APP, "build", "icon.ico");
 const ARG_OCULTO = "--oculto"; // passado ao iniciar com o Windows: abre direto na bandeja
-const AUMID = "com.codefuse.app"; // igual ao appId do electron-builder, para as notificações saírem com o nome do atalho
+const AUMID = "br.com.funcode.codey"; // igual ao appId do electron-builder, para as notificações saírem com o nome do atalho
 
 let janela: BrowserWindow | null = null;
 let bandeja: Tray | null = null;
@@ -25,8 +25,8 @@ let avisouBandeja = false;
 let janelaPronta = false;
 const ESPERA_JANELA_MS = 20_000;
 
-// O app mudou de nome, a pasta de dados não: contas, projetos e preferências continuam em %APPDATA%\codefuse.
-// PAINEL_DADOS definido (testes, instalação portátil) leva também janela.json, cache e trava de instância única para lá.
+// Contas, projetos e preferências ficam em %APPDATA%\codey, separados do Fuseco. O Codey começa limpo, sem migração.
+// CODEY_DADOS definido (testes, instalação portátil) leva também janela.json, cache e trava de instância única para lá.
 app.setPath("userData", pastaDeDados(app.getPath("appData")));
 
 if (!app.requestSingleInstanceLock()) {
@@ -39,33 +39,25 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 function falhar(mensagem: string): void {
-  dialog.showMessageBoxSync({ type: "error", title: "Fuseco", message: mensagem });
+  dialog.showMessageBoxSync({ type: "error", title: "Codey", message: mensagem });
   encerrado = true;
   app.exit(1);
 }
 
 async function iniciar(): Promise<void> {
   const dados = app.getPath("userData");
-  // Com PAINEL_DADOS (testes, portátil) só migra de PAINEL_DADOS_ANTIGOS: a pasta antiga do usuário fica fora.
-  const antiga = process.env.PAINEL_DADOS_ANTIGOS ?? (process.env.PAINEL_DADOS ? undefined : join(app.getPath("appData"), "Painel Claude"));
-  try {
-    if (antiga) await migrarDados(antiga, dados);
-  } catch (e) {
-    // Seguir criaria uma config/ com os exemplos, e a migração não rodaria mais.
-    return falhar(`Não deu para copiar os dados de ${antiga}: ${(e as Error).message}`);
-  }
-  process.env.PAINEL_DADOS = dados; // o mesmo valor quando já veio definido (setPath acima)
-  process.env.PAINEL_MODELOS ??= join(dados, "modelos");
+  process.env.CODEY_DADOS = dados; // o mesmo valor quando já veio definido (setPath acima)
+  process.env.CODEY_MODELOS ??= join(dados, "modelos");
   // O SDK não sabe sair do asar: aponta para o claude.exe desempacotado (CLAUDE_EXECUTAVEL já é lido em sessoes.ts).
   const claudeExe = join(RAIZ_DESEMPACOTADA, "node_modules", "@anthropic-ai", "claude-agent-sdk-win32-x64", "claude.exe");
-  if (!process.env.CLAUDE_EXECUTAVEL && existsSync(claudeExe)) process.env.CLAUDE_EXECUTAVEL = claudeExe;
+  if (existsSync(claudeExe)) process.env.CLAUDE_EXECUTAVEL = claudeExe;
   const codexExe = join(RAIZ_DESEMPACOTADA, "node_modules", "@openai", "codex-win32-x64", "vendor", "x86_64-pc-windows-msvc", "bin", "codex.exe");
-  if (!process.env.CODEX_EXECUTAVEL && existsSync(codexExe)) process.env.CODEX_EXECUTAVEL = codexExe;
+  if (existsSync(codexExe)) process.env.CODEX_EXECUTAVEL = codexExe;
   copiarExemplos(dados);
   if (process.argv.includes("--diagnostico")) diagnosticar(claudeExe, codexExe);
 
   if (!(await portaLivre())) {
-    return falhar(`A porta ${PORTA} já está em uso. Feche o outro Fuseco (ou o npm start) e abra de novo.`);
+    return falhar(`A porta ${PORTA} já está em uso. Feche o outro Codey (ou o npm start) e abra de novo.`);
   }
   try {
     servidor = await import(pathToFileURL(join(RAIZ_APP, "dist", "servidor.js")).href);
@@ -81,7 +73,6 @@ async function iniciar(): Promise<void> {
   });
   criarBandeja();
   criarJanela(!process.argv.includes(ARG_OCULTO));
-  iniciarAtalhoGlobal();
 }
 
 /** Primeiro uso: copia os exemplos de config/ para a pasta de dados, sem sobrescrever. */
@@ -150,7 +141,7 @@ function salvarEstadoJanela(): void {
 function criarJanela(visivel: boolean): void {
   const e = lerEstadoJanela();
   janela = new BrowserWindow({
-    title: "Fuseco",
+    title: "Codey",
     icon: ICONE,
     x: e.x,
     y: e.y,
@@ -203,7 +194,7 @@ function criarJanela(visivel: boolean): void {
     janela?.hide();
     if (!avisouBandeja) {
       avisouBandeja = true;
-      bandeja?.displayBalloon({ title: "Fuseco", content: "O Fuseco continua na bandeja. Para encerrar, use Sair no menu do ícone." });
+      bandeja?.displayBalloon({ title: "Codey", content: "O Codey continua na bandeja. Para encerrar, use Sair no menu do ícone." });
     }
   });
   void janela.loadURL(ORIGEM);
@@ -214,12 +205,12 @@ function avisarSemJanela(): void {
   void shell.openExternal(ORIGEM);
   void dialog.showMessageBox({
     type: "warning",
-    title: "Fuseco",
-    message: "A janela do Fuseco não abriu. O painel foi aberto no navegador.",
+    title: "Codey",
+    message: "A janela do Codey não abriu. O painel foi aberto no navegador.",
     detail:
       "O Windows pode estar bloqueando o app por falta de assinatura digital (Controle Inteligente de Aplicativos, em Segurança do Windows). Os projetos funcionam normalmente pelo navegador, em " +
       ORIGEM +
-      ", e o Fuseco continua na bandeja.",
+      ", e o Codey continua na bandeja.",
   });
 }
 
@@ -233,14 +224,14 @@ function mostrar(): void {
 
 function criarBandeja(): void {
   bandeja = new Tray(ICONE);
-  bandeja.setToolTip("Fuseco");
+  bandeja.setToolTip("Codey");
   bandeja.on("click", mostrar);
   const login = { args: [ARG_OCULTO] };
   bandeja.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Abrir painel", click: mostrar },
       // Com a janela na bandeja o microfone do assistente continua ouvindo a palavra de ativação.
-      { label: "Pausar ou retomar o microfone do Fuseco", accelerator: "Ctrl+Shift+Space", click: () => void chamarVoz("alternarEscuta") },
+      { label: "Pausar ou retomar o microfone do Codey", click: () => void chamarVoz("alternarEscuta") },
       {
         label: "Iniciar com o Windows",
         type: "checkbox",
@@ -263,46 +254,12 @@ app.on("before-quit", (ev) => {
     .catch((e) => console.error("Falha ao encerrar as sessões:", e))
     .finally(() => {
       encerrado = true;
-      pararAtalho?.();
       app.quit();
     });
 });
 
-// Push-to-talk global (RF-19): segurar Ctrl+Espaço chama a voz do painel mesmo com a janela oculta.
-// Ctrl+Shift+Espaço pausa e retoma o microfone do assistente (que fica ouvindo a palavra de ativação).
-let pararAtalho: (() => void) | undefined;
-
-const chamarVoz = (metodo: "iniciar" | "parar" | "alternarEscuta") =>
-  janela?.webContents.executeJavaScript(`window.painelVoz?.${metodo}?.()`, true).catch((e) => console.error("Atalho de voz:", e));
-
-function iniciarAtalhoGlobal(): void {
-  try {
-    const { uIOhook, UiohookKey } = createRequire(import.meta.url)("uiohook-napi") as typeof import("uiohook-napi");
-    let falando = false;
-    let alternou = false; // a repetição da tecla segurada não liga e desliga de novo
-    uIOhook.on("keydown", (e) => {
-      // Com a janela em foco quem trata o atalho é a própria página.
-      if (falando || e.keycode !== UiohookKey.Space || !e.ctrlKey || janela?.isFocused()) return;
-      if (e.shiftKey) {
-        if (!alternou) void chamarVoz("alternarEscuta");
-        alternou = true;
-        return;
-      }
-      falando = true;
-      void chamarVoz("iniciar");
-    });
-    uIOhook.on("keyup", (e) => {
-      if (e.keycode === UiohookKey.Space) alternou = false;
-      if (!falando || (e.keycode !== UiohookKey.Space && e.keycode !== UiohookKey.Ctrl && e.keycode !== UiohookKey.CtrlRight)) return;
-      falando = false;
-      void chamarVoz("parar");
-    });
-    uIOhook.start();
-    pararAtalho = () => uIOhook.stop();
-  } catch (e) {
-    console.error("Atalho global indisponível; o painel segue sem ele:", e);
-  }
-}
+const chamarVoz = (metodo: "alternarEscuta") =>
+  janela?.webContents.executeJavaScript(`window.painelVoz?.${metodo}?.()`, true).catch((e) => console.error("Voz:", e));
 
 /** `--diagnostico`: confere o claude.exe e o codex.exe fora do asar e o carregamento do sherpa-onnx num worker, como na voz. */
 function diagnosticar(claudeExe: string, codexExe: string): void {
@@ -310,7 +267,7 @@ function diagnosticar(claudeExe: string, codexExe: string): void {
   console.log(`[diagnóstico] CLAUDE_EXECUTAVEL=${process.env.CLAUDE_EXECUTAVEL ?? "(vazio)"}`);
   console.log(`[diagnóstico] codex.exe: ${codexExe} ${existsSync(codexExe) ? "existe" : "AUSENTE"}`);
   console.log(`[diagnóstico] CODEX_EXECUTAVEL=${process.env.CODEX_EXECUTAVEL ?? "(vazio)"}`);
-  console.log(`[diagnóstico] PAINEL_DADOS=${process.env.PAINEL_DADOS} PAINEL_MODELOS=${process.env.PAINEL_MODELOS}`);
+  console.log(`[diagnóstico] CODEY_DADOS=${process.env.CODEY_DADOS} CODEY_MODELOS=${process.env.CODEY_MODELOS}`);
   try {
     const sherpa = createRequire(join(RAIZ_APP, "dist", "servidor.js")).resolve("sherpa-onnx-node");
     const w = new Worker(

@@ -3,8 +3,8 @@ import { existsSync } from "node:fs";
 import { cp, rename } from "node:fs/promises";
 import { join } from "node:path";
 
-/** Pasta de dados: fixa em codefuse, o nome antigo do app, porque o Electron a derivaria do nome novo e nasceria vazia. */
-export const pastaDeDados = (appData: string, definida = process.env.PAINEL_DADOS) => definida || join(appData, "codefuse");
+/** Pasta de dados: fixa em codey. */
+export const pastaDeDados = (appData: string, definida = process.env.CODEY_DADOS) => definida || join(appData, "codey");
 
 /**
  * Copia modelos/, data/ e config/ se o destino ainda não tem config/. Olha config/ e não a pasta porque o Electron

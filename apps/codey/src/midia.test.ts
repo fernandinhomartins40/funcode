@@ -9,7 +9,7 @@ import type { Motor, OpcoesTurno, Provedor, ResultadoTurno } from "./motores/con
 import type { Perfil, Projeto } from "./config.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-midia-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { ProjetoSessoes } = await import("./sessoes.js");
 const { dentroDaPasta, gerarMidia, iaDeMidia, planejarDestino, ErroMidia } = await import("./midia.js");
 const { registrarMcp } = await import("./mcp.js");
@@ -180,7 +180,7 @@ test("MCP: chave por agente, initialize, tools/list, tools/call e rota da mídia
   }
 });
 
-test("Antigravity: mcp_config.json da conta ganha o codefuse sem perder os outros servidores", () => {
+test("Antigravity: mcp_config.json da conta ganha o codey sem perder os outros servidores", () => {
   const conta = { id: "g", pasta: mkdtempSync(join(tmpdir(), "conta-g-")) };
   const arquivo = join(conta.pasta, "config", "mcp_config.json");
   mkdirSync(join(conta.pasta, "config"));
@@ -188,7 +188,7 @@ test("Antigravity: mcp_config.json da conta ganha o codefuse sem perder os outro
   gravarMcpAntigravity(conta, { url: "http://127.0.0.1:1/mcp", chave: "k" });
   assert.deepEqual(JSON.parse(readFileSync(arquivo, "utf8")).mcpServers, {
     outro: { command: "x" },
-    codefuse: { serverUrl: "http://127.0.0.1:1/mcp", headers: { Authorization: "Bearer k" } },
+    codey: { serverUrl: "http://127.0.0.1:1/mcp", headers: { Authorization: "Bearer k" } },
   });
   gravarMcpAntigravity(conta);
   assert.deepEqual(JSON.parse(readFileSync(arquivo, "utf8")).mcpServers, { outro: { command: "x" } });
@@ -196,7 +196,7 @@ test("Antigravity: mcp_config.json da conta ganha o codefuse sem perder os outro
 
 test("Codex: MCP por -c, com a chave só no ambiente", () => {
   const args = argsMcp({ url: "http://127.0.0.1:1/mcp", chave: "segredo" }).join(" ");
-  assert.match(args, /mcp_servers\.codefuse\.url="http:\/\/127\.0\.0\.1:1\/mcp"/);
-  assert.match(args, /bearer_token_env_var="CODEFUSE_MCP_CHAVE"/);
+  assert.match(args, /mcp_servers\.codey\.url="http:\/\/127\.0\.0\.1:1\/mcp"/);
+  assert.match(args, /bearer_token_env_var="CODEY_MCP_CHAVE"/);
   assert.doesNotMatch(args, /segredo/);
 });

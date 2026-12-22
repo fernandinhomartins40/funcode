@@ -1,10 +1,10 @@
 {
-  "name": "codefuse",
+  "name": "codey",
   "version": "1.7.0",
   "private": true,
-  "productName": "Fuseco",
-  "description": "Fuseco: central que coordena várias IAs de programação",
-  "author": "Luiz Fernando Martins Oliveira",
+  "productName": "Codey",
+  "description": "Codey: o app do curso Fun Code",
+  "author": "Fun Code",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {

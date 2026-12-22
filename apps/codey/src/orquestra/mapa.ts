@@ -1,4 +1,4 @@
-// Mapa do projeto (contrato em contratos.ts): .fuseco/mapa.md, escrito pelo Claude uma vez e depois atualizado só no que
+// Mapa do projeto (contrato em contratos.ts): .codey/mapa.md, escrito pelo Claude uma vez e depois atualizado só no que
 // mudou, para nenhuma IA reler o projeto inteiro a cada pedido. A sessão do Claude é SÓ DE LEITURA: só Read, Grep e Glob
 // existem para ela (tools), e qualquer outra coisa é negada sem perguntar (dontAsk e pedirPermissao que sempre nega).
 import { execFile } from "node:child_process";
@@ -43,7 +43,7 @@ export interface DepsMapa {
   consultar?: typeof queryDoSdk; // injetável para os testes
 }
 
-const arquivoMapa = (pasta: string) => join(pasta, ".fuseco", "mapa.md");
+const arquivoMapa = (pasta: string) => join(pasta, ".codey", "mapa.md");
 const cabecalho = (commit: string, em: number) => `<!-- fuseco-mapa commit: ${commit} | gerado: ${new Date(em).toISOString()} -->`;
 
 async function rodarGit(pasta: string, ...args: string[]): Promise<string | undefined> {
@@ -63,14 +63,14 @@ export function extrairMapa(resposta: string): string | undefined {
   return SECOES.every((s) => texto.includes(`## ${s}`)) ? texto : undefined;
 }
 
-/** Mesmo .fuseco/ do plano (coordenador): fora do git do dono só pela exclusão local. */
+/** Mesmo .codey/ do plano (coordenador): fora do git do dono só pela exclusão local. */
 function gravar(pasta: string, texto: string, commit: string, em: number) {
   gravarAtomico(arquivoMapa(pasta), `${cabecalho(commit, em)}\n${texto}\n`);
   excluirFuseco(pasta);
 }
 
 /**
- * Põe ".fuseco/" na exclusão local do repositório que contém a pasta (sobe até achar o .git: projeto em subpasta
+ * Põe ".codey/" na exclusão local do repositório que contém a pasta (sobe até achar o .git: projeto em subpasta
  * também). Sem a barra no começo, o padrão vale em qualquer nível. Pasta que é cópia (.git é arquivo) fica como está.
  */
 export function excluirFuseco(pasta: string) {
@@ -79,9 +79,9 @@ export function excluirFuseco(pasta: string) {
     if (existsSync(g)) {
       if (!statSync(g).isDirectory()) return;
       const exclui = join(g, "info", "exclude");
-      if (existsSync(exclui) && readFileSync(exclui, "utf8").includes(".fuseco/")) return;
+      if (existsSync(exclui) && readFileSync(exclui, "utf8").includes(".codey/")) return;
       mkdirSync(join(g, "info"), { recursive: true });
-      return appendFileSync(exclui, "\n.fuseco/\n");
+      return appendFileSync(exclui, "\n.codey/\n");
     }
     if (dirname(dir) === dir) return;
   }

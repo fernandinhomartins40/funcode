@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { Motor, OpcoesTurno } from "./motores/contrato.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "ias-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { criarListaDeModelos, lerIas, salvarIas } = await import("./ias.js");
 const { definirComoTrabalha, Sessao } = await import("./sessoes.js");
 

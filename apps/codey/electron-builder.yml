@@ -1,7 +1,7 @@
-# Instalador do Windows (RF-20): npm run dist gera release\Fuseco Setup <versão>.exe
-# O app se chamava codefuse: appId e nome do exe continuam os mesmos, para o instalador novo substituir o antigo,
-# fechar o app aberto e o "Iniciar com o Windows" seguir valendo sem duplicar.
-appId: com.codefuse.app
+# Instalador do Windows: npm run dist gera release\Codey Setup <versão>.exe
+appId: br.com.funcode.codey
+# Sem atualização automática: nada de latest.yml nem das versões de outro app.
+publish: null
 directories:
   output: release
   buildResources: build
@@ -32,7 +32,7 @@ npmRebuild: false
 electronFuses:
   runAsNode: false
 win:
-  executableName: codefuse
+  executableName: codey
   target:
     - target: nsis
       arch: [x64]
@@ -44,9 +44,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: Fuseco
+  shortcutName: Codey
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
-  # Os dados ficam em %APPDATA%\codefuse e sobrevivem à desinstalação.
+  # Os dados ficam em %APPDATA%\codey e sobrevivem à desinstalação.
   deleteAppDataOnUninstall: false
   include: build/installer.nsh

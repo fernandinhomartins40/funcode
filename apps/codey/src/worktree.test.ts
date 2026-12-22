@@ -8,20 +8,20 @@ import type { Motor, OpcoesTurno, Provedor, ResultadoTurno } from "./motores/con
 import type { Perfil, Projeto } from "./config.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-wt-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { criarCopia, descartarCopia, juntarCopia, pastaDaCopia, ErroCopia } = await import("./worktree.js");
 const { ProjetoSessoes } = await import("./sessoes.js");
 const { criarGestao, ErroGestao } = await import("./gestao.js");
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
-/** Repositório real numa pasta temporária própria (a cópia fica ao lado, em ..\.codefuse-worktrees). */
+/** Repositório real numa pasta temporária própria (a cópia fica ao lado, em ..\.codey-worktrees). */
 function repo(): string {
   const raiz = mkdtempSync(join(tmpdir(), "wt-"));
   const pasta = join(raiz, "loja");
   mkdirSync(pasta);
   git(pasta, "init", "-q", "-b", "main");
-  git(pasta, "config", "user.email", "teste@codefuse");
+  git(pasta, "config", "user.email", "teste@codey");
   git(pasta, "config", "user.name", "Teste");
   git(pasta, "config", "core.autocrlf", "false");
   writeFileSync(join(pasta, "a.txt"), "um\n");
@@ -34,9 +34,9 @@ test("cópia isolada: cria do HEAD, junta sem conflito, conflito devolve 409 e d
   const pasta = repo();
   const copia = (await criarCopia(pasta, "loja", "codex"))!;
   assert.equal(copia, pastaDaCopia(pasta, "loja", "codex"));
-  assert.equal(resolve(copia), resolve(pasta, "..", ".codefuse-worktrees", "loja-codex"));
+  assert.equal(resolve(copia), resolve(pasta, "..", ".codey-worktrees", "loja-codex"));
   assert.equal(readFileSync(join(copia, "a.txt"), "utf8"), "um\n");
-  assert.equal(git(copia, "branch", "--show-current"), "codefuse/loja-codex");
+  assert.equal(git(copia, "branch", "--show-current"), "codey/loja-codex");
   assert.equal(await criarCopia(pasta, "loja", "codex"), copia, "reaproveita a mesma cópia");
 
   // Trabalho do agente sem commit: juntar salva na cópia e faz o merge na principal.
@@ -70,7 +70,7 @@ test("cópia isolada: cria do HEAD, junta sem conflito, conflito devolve 409 e d
 
   await descartarCopia(pasta, copia, "loja", "codex");
   assert.equal(existsSync(copia), false);
-  assert.equal(git(pasta, "branch", "--list", "codefuse/loja-codex"), "");
+  assert.equal(git(pasta, "branch", "--list", "codey/loja-codex"), "");
   assert.equal(await criarCopia(mkdtempSync(join(tmpdir(), "sem-git-")), "x", "codex"), undefined, "fora de um repositório");
 });
 
@@ -195,16 +195,16 @@ test("R3-04: dois projetos em subpastas do mesmo repositório isolam em branches
   git(pasta, "commit", "-q", "-m", "subpastas");
   const web = (await criarCopia(join(pasta, "web"), "web", "codex"))!;
   const api = (await criarCopia(join(pasta, "api"), "api", "codex"))!;
-  assert.equal(git(web, "branch", "--show-current"), "codefuse/web-codex");
-  assert.equal(git(api, "branch", "--show-current"), "codefuse/api-codex");
+  assert.equal(git(web, "branch", "--show-current"), "codey/web-codex");
+  assert.equal(git(api, "branch", "--show-current"), "codey/api-codex");
   await descartarCopia(join(pasta, "web"), web, "web", "codex");
-  assert.ok(git(pasta, "rev-parse", "--verify", "refs/heads/codefuse/api-codex"), "descartar um não apaga o branch do outro");
+  assert.ok(git(pasta, "rev-parse", "--verify", "refs/heads/codey/api-codex"), "descartar um não apaga o branch do outro");
 
-  // Cópia criada antes da mudança (branch codefuse/<provedor>): juntar e descartar usam o branch dela.
+  // Cópia criada antes da mudança (branch codey/<provedor>): juntar e descartar usam o branch dela.
   const antiga = pastaDaCopia(pasta, "loja", "claude");
-  git(pasta, "worktree", "add", "-b", "codefuse/claude", antiga, "HEAD");
+  git(pasta, "worktree", "add", "-b", "codey/claude", antiga, "HEAD");
   writeFileSync(join(antiga, "velho.txt"), "antigo\n");
   assert.deepEqual((await juntarCopia(pasta, antiga, "claude")).arquivos, ["velho.txt"]);
   await descartarCopia(pasta, antiga, "loja", "claude");
-  assert.equal(git(pasta, "branch", "--list", "codefuse/claude"), "");
+  assert.equal(git(pasta, "branch", "--list", "codey/claude"), "");
 });

@@ -6,20 +6,24 @@ import { join } from "node:path";
 import { nomeSugerido, procurarContas } from "./contas-locais.js";
 
 test("acha as pastas logadas, sem as já usadas e sem as deslogadas", () => {
-  const casa = mkdtempSync(join(tmpdir(), "codefuse-casa-"));
+  const casa = mkdtempSync(join(tmpdir(), "codey-casa-"));
   const criar = (p: string, arquivo?: string) => {
     mkdirSync(join(casa, p), { recursive: true });
     if (arquivo) writeFileSync(join(casa, p, arquivo), "");
   };
+  criar(".codey-claude-a", ".credentials.json");
+  criar(".codey-claude-b"); // sem login
+  criar(".codey-codex-a", "auth.json");
+  criar(".codey-codex-b", "auth.json"); // já usada
+  // Contas de outros programas (inclusive o Fuseco) não aparecem.
   criar(".claude", ".credentials.json");
+  criar(".claude-pessoal", ".credentials.json");
   criar(".claude-contas/Profile1", ".credentials.json");
-  criar(".claude-contas/Profile2"); // sem login
-  criar(".claude-contas/outra", ".credentials.json"); // nome fora do padrão
   criar(".codex", "auth.json");
   criar(".codex-empresa", "auth.json");
   const logado = (prov: string, pasta: string) => existsSync(join(pasta, prov === "codex" ? "auth.json" : ".credentials.json"));
-  const achadas = procurarContas(casa, [join(casa, ".CODEX")], logado).map((c) => c.pasta.slice(casa.length + 1).replaceAll("\\", "/"));
-  assert.deepEqual(achadas, [".claude", ".claude-contas/Profile1", ".codex-empresa"]);
+  const achadas = procurarContas(casa, [join(casa, ".CODEY-CODEX-B")], logado).map((c) => c.pasta.slice(casa.length + 1).replaceAll("\\", "/"));
+  assert.deepEqual(achadas, [".codey-claude-a", ".codey-codex-a"]);
   assert.deepEqual(procurarContas(join(casa, "nao-existe"), [], logado), []);
 });
 

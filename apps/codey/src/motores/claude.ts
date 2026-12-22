@@ -75,8 +75,8 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
           settings: { language: "Português do Brasil" },
           // Opcional: usar o Claude Code instalado na máquina em vez do binário do SDK.
           pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTAVEL || undefined,
-          // MCP do codefuse: as ferramentas dele rodam sem pedido no painel (o turno de mídia pede o que precisar).
-          // Grafo de código (stdio, só leitura): consultas liberadas como as do codefuse.
+          // MCP do codey: as ferramentas dele rodam sem pedido no painel (o turno de mídia pede o que precisar).
+          // Grafo de código (stdio, só leitura): consultas liberadas como as do codey.
           ...((op.mcp || op.grafo) && {
             mcpServers: {
               ...(op.mcp && { [NOME_MCP]: { type: "http" as const, url: op.mcp.url, headers: { Authorization: `Bearer ${op.mcp.chave}` }, timeout: 1_800_000 } }),
@@ -186,7 +186,7 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
         abort.abort();
       }
     },
-    pastaPadrao: (id) => join(process.env.USERPROFILE || homedir(), `.claude-${id}`),
+    pastaPadrao: (id) => join(process.env.USERPROFILE || homedir(), `.codey-claude-${id}`),
   };
 }
 

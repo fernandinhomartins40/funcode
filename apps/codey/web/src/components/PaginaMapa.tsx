@@ -22,7 +22,7 @@ const secoes = (texto: string) =>
     });
 
 /**
- * O mapa do projeto (.fuseco/mapa.md) em tela cheia: o que o Fuseco sabe da estrutura do projeto e lê antes de planejar.
+ * O mapa do projeto (.codey/mapa.md) em tela cheia: o que o Fuseco sabe da estrutura do projeto e lê antes de planejar.
  * Texto legível por seção e os fluxos desenhados pela própria tela.
  */
 export function PaginaMapa({ projeto: p }: { projeto: ProjetoResumo }) {

@@ -38,7 +38,7 @@ export function ambienteAntigravity(chaveApi?: string): NodeJS.ProcessEnv {
 const argsConta = (conta: ContaMotor) => ["acp", "--gemini-dir", conta.pasta];
 
 /**
- * MCP do codefuse e o grafo de código em <pasta da conta>\config\mcp_config.json (o agy lê dali com --gemini-dir),
+ * MCP do codey e o grafo de código em <pasta da conta>\config\mcp_config.json (o agy lê dali com --gemini-dir),
  * mantendo os outros servidores do arquivo. Sem mcp (ou sem grafo), tira só a entrada dele.
  * shortcut: a chave fica no arquivo enquanto o servidor roda (o agy não lê MCP do session/new); some no próximo turno sem MCP.
  */
@@ -172,7 +172,7 @@ export function criarMotorAntigravity(comando: () => ComandoBase = () => ({ exe:
         {
           protocolVersion: 1,
           clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, // o agy usa as próprias ferramentas
-          clientInfo: { name: "codefuse", version: "1.0.0" },
+          clientInfo: { name: "codey", version: "1.0.0" },
         },
         60_000,
       );
@@ -259,7 +259,7 @@ export function criarMotorAntigravity(comando: () => ComandoBase = () => ({ exe:
       const base = comando();
       const cliente = new ClienteAcp({ exe: base.exe, args: [...base.args, ...argsConta(conta)], env: ambienteAntigravity(), cwd: homedir(), aoNotificar() {}, aoPedir: async (m) => { throw metodoInexistente(m); } });
       try {
-        await cliente.pedir("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "codefuse", version: "1.0.0" } }, 30_000);
+        await cliente.pedir("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "codey", version: "1.0.0" } }, 30_000);
         const nova = await cliente.pedir("session/new", { cwd: homedir(), mcpServers: [] }, 60_000);
         const opcao = (id: string) => (nova?.configOptions ?? []).find((o: any) => o.id === id);
         const esforcos = (opcao("thought_level")?.options ?? []).map((o: any) => String(o.value));
@@ -268,7 +268,7 @@ export function criarMotorAntigravity(comando: () => ComandoBase = () => ({ exe:
         await cliente.encerrar();
       }
     },
-    pastaPadrao: (id) => join(process.env.USERPROFILE || homedir(), `.antigravity-${id}`),
+    pastaPadrao: (id) => join(process.env.USERPROFILE || homedir(), `.codey-antigravity-${id}`),
   };
 }
 

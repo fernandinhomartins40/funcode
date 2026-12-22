@@ -14,9 +14,9 @@ function gravar(pasta: string, arquivo: string, texto: string) {
 }
 
 beforeEach(() => {
-  raiz = mkdtempSync(join(tmpdir(), "codefuse-migracao-"));
+  raiz = mkdtempSync(join(tmpdir(), "codey-migracao-"));
   antiga = join(raiz, "Painel Claude");
-  nova = join(raiz, "codefuse");
+  nova = join(raiz, "codey");
   gravar(antiga, "config/perfis.json", "antigo");
   gravar(antiga, "data/estado.json", "estado");
   gravar(antiga, "modelos/m/a.onnx", "modelo");
@@ -56,6 +56,6 @@ test("cópia interrompida recomeça e completa", async () => {
 });
 
 test("o nome novo do app não muda a pasta de dados", () => {
-  assert.equal(pastaDeDados("C:\\Users\\x\\AppData\\Roaming", undefined), join("C:\\Users\\x\\AppData\\Roaming", "codefuse"));
+  assert.equal(pastaDeDados("C:\\Users\\x\\AppData\\Roaming", undefined), join("C:\\Users\\x\\AppData\\Roaming", "codey"));
   assert.equal(pastaDeDados("C:\\y", "D:\\teste"), "D:\\teste");
 });

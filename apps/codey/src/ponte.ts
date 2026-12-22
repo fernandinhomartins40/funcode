@@ -1,4 +1,4 @@
-// Túnel para o super painel (painel.fuseagencia.com.br, menu Projetos): o PC abre um WebSocket para fora e
+// Túnel para um painel remoto, desligado por padrão: o PC abre um WebSocket para fora e
 // atende os pedidos de lá chamando o próprio servidor em 127.0.0.1, como um cliente local sem Origin.
 // O painel só repassa pedidos do dono logado; o servidor continua escutando só em 127.0.0.1.
 import type { Express } from "express";
@@ -8,7 +8,6 @@ import { WebSocket } from "ws";
 import { DADOS, gravarAtomico } from "./config.js";
 import { apagarChavePonte, gravarChavePonte, lerChavePonte } from "./chaves.js";
 
-export const URL_PAINEL = "https://painel.fuseagencia.com.br";
 const LIMITE = 25 * 1024 * 1024; // o painel não aceita resposta maior
 const PING = 20_000;
 const SILENCIO = 60_000;
@@ -74,7 +73,7 @@ export async function atenderPedido(m: Pedido, porta: number) {
     });
     return { id: m.id, tipo: "resposta", status: r.status, cabecalhos: cab, corpo: dados.toString("base64") };
   } catch {
-    return texto(502, "O Fuseco não respondeu.");
+    return texto(502, "O Codey não respondeu.");
   }
 }
 
@@ -172,7 +171,8 @@ function lerConfigPonte(): { ligado: boolean; url: string } {
   } catch {
     console.error("config/ponte.json inválido; usando o padrão.");
   }
-  return { ligado: c.ligado !== false, url: typeof c.url === "string" ? c.url : URL_PAINEL };
+  // Desligada por padrão e sem endereço: só conecta se alguém ligar e informar um.
+  return { ligado: c.ligado === true, url: typeof c.url === "string" ? c.url : "" };
 }
 
 /**

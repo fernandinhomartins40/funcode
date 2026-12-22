@@ -5,7 +5,7 @@ import type { Provedor } from "./motores/contrato.js";
  * Chaves de API por projeto no Gerenciador de Credenciais do Windows (RF-16).
  * A chave só sai daqui para o env da sessão na hora do turno: nunca vai para arquivo, log, estado.json, WebSocket ou HTTP.
  */
-const SERVICO = "codefuse";
+const SERVICO = "codey";
 // Claude mantém o nome antigo (api:<projeto>); os outros provedores ganham o sufixo.
 const entrada = (projetoId: string, provedor: Provedor) =>
   new Entry(SERVICO, provedor === "claude" ? `api:${projetoId}` : `api:${projetoId}:${provedor}`);

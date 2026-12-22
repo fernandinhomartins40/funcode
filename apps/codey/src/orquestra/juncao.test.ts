@@ -10,7 +10,7 @@ import { juncao, pastaDaIntegracao, renovarCopia } from "./juncao.js";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const ident = (pasta: string) => {
-  git(pasta, "config", "user.email", "teste@codefuse");
+  git(pasta, "config", "user.email", "teste@codey");
   git(pasta, "config", "user.name", "Teste");
   git(pasta, "config", "core.autocrlf", "false");
 };
@@ -42,9 +42,9 @@ const PLANO = "abcdef12-3456";
 test("junta duas tarefas em ordem e envia na main sem reescrever histórico; limpa e renova as cópias", async () => {
   const { pasta, remoto, projeto } = cenario();
   const antes = git(remoto, "rev-parse", "main");
-  assert.deepEqual(await juncao.preparar(projeto, PLANO), { ramo: "fuseco/plano-abcdef12" });
+  assert.deepEqual(await juncao.preparar(projeto, PLANO), { ramo: "codey-plano/plano-abcdef12" });
   const dir = pastaDaIntegracao(pasta, "loja");
-  assert.equal(git(dir, "branch", "--show-current"), "fuseco/plano-abcdef12");
+  assert.equal(git(dir, "branch", "--show-current"), "codey-plano/plano-abcdef12");
 
   const claude = (await criarCopia(pasta, "loja", "claude"))!;
   const codex = (await criarCopia(pasta, "loja", "codex"))!;
@@ -56,7 +56,7 @@ test("junta duas tarefas em ordem e envia na main sem reescrever histórico; lim
   writeFileSync(join(codex, "c.txt"), "do codex\n");
   const j2 = await juncao.juntar(projeto, PLANO, tarefa("Cria c"), codex);
   assert.equal(j2.estado, "juntada");
-  assert.deepEqual(await juncao.juntar(projeto, PLANO, tarefa("Cria c"), codex), { estado: "juntada", ramo: "fuseco/plano-abcdef12" }, "sem mudanças: sem commit");
+  assert.deepEqual(await juncao.juntar(projeto, PLANO, tarefa("Cria c"), codex), { estado: "juntada", ramo: "codey-plano/plano-abcdef12" }, "sem mudanças: sem commit");
   assert.equal(readFileSync(join(dir, "b.txt"), "utf8"), "do claude\n");
   assert.equal(readFileSync(join(dir, "c.txt"), "utf8"), "do codex\n");
   assert.equal(git(pasta, "status", "--porcelain"), "", "pasta do dono intacta");
@@ -67,7 +67,7 @@ test("junta duas tarefas em ordem e envia na main sem reescrever histórico; lim
   assert.equal(git(remoto, "rev-parse", "main"), j2.commit);
   git(remoto, "merge-base", "--is-ancestor", antes, "main"); // lança se o histórico foi reescrito
   assert.ok(!existsSync(dir), "cópia de integração apagada");
-  assert.equal(git(pasta, "branch", "--list", "fuseco/*"), "");
+  assert.equal(git(pasta, "branch", "--list", "codey-plano/*"), "");
 
   assert.equal(await renovarCopia(projeto, claude), true);
   assert.equal(git(claude, "rev-parse", "HEAD"), j2.commit);
@@ -86,7 +86,7 @@ test("conflito devolve os arquivos e deixa a cópia de integração limpa", asyn
   const j1 = await juncao.juntar(projeto, PLANO, tarefa("Muda a"), claude);
   writeFileSync(join(codex, "a.txt"), "codex\n");
   const j2 = await juncao.juntar(projeto, PLANO, tarefa("Muda a também"), codex);
-  assert.deepEqual(j2, { estado: "conflito", ramo: "fuseco/plano-abcdef12", arquivos: ["a.txt"] });
+  assert.deepEqual(j2, { estado: "conflito", ramo: "codey-plano/plano-abcdef12", arquivos: ["a.txt"] });
   assert.equal(git(dir, "status", "--porcelain"), "");
   assert.equal(git(dir, "rev-parse", "HEAD"), j1.commit);
 });

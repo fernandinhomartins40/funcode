@@ -213,7 +213,7 @@ export function lerRelato(texto: string): { feito?: string; falta?: string } | u
 /** Primeira frase com conteúdo, para quando a IA não mandou o relato. */
 const primeiraFrase = (t: string) => t.replace(/[*#`_>|]+/g, "").split(/\n|(?<=[.!?])\s/).map((x) => x.trim()).find((x) => x.length > 12);
 
-/** .fuseco/plano.md na pasta do projeto: o mesmo plano para todas as IAs, com o id e o relato de cada tarefa. */
+/** .codey/plano.md na pasta do projeto: o mesmo plano para todas as IAs, com o id e o relato de cada tarefa. */
 export function textoDoPlano(nome: string, pedido: string | undefined, tarefas: Tarefa[]): string {
   const marca: Record<EstadoTarefa, string> = { falta: "[ ]", fazendo: "[~]", feito: "[x]", bloqueado: "[!]" };
   return [
@@ -278,20 +278,20 @@ export function criarCoordenador(d: DepsCoordenador) {
     escreverPlano(id);
   };
 
-  /** Reescreve .fuseco/plano.md e o tira do git do dono (só na exclusão local, nada no .gitignore dele). */
+  /** Reescreve .codey/plano.md e o tira do git do dono (só na exclusão local, nada no .gitignore dele). */
   function escreverPlano(id: string) {
     const p = d.sessoes.get(id);
     const tarefas = listarTarefas(id);
     if (!p || !tarefas.length || !existsSync(p.projeto.pasta)) return;
     try {
-      const pasta = join(p.projeto.pasta, ".fuseco");
+      const pasta = join(p.projeto.pasta, ".codey");
       mkdirSync(pasta, { recursive: true });
       gravarAtomico(join(pasta, "plano.md"), textoDoPlano(p.projeto.nome, salvo.propostas[id]?.pedido, tarefas));
       const git = join(p.projeto.pasta, ".git");
       const exclui = join(git, "info", "exclude");
-      if (existsSync(git) && statSync(git).isDirectory() && !(existsSync(exclui) && readFileSync(exclui, "utf8").includes(".fuseco/"))) {
+      if (existsSync(git) && statSync(git).isDirectory() && !(existsSync(exclui) && readFileSync(exclui, "utf8").includes(".codey/"))) {
         mkdirSync(join(git, "info"), { recursive: true });
-        appendFileSync(exclui, "\n.fuseco/\n");
+        appendFileSync(exclui, "\n.codey/\n");
       }
     } catch (e) {
       console.error(`[coordenador] plano.md: ${(e as Error).message}`);
@@ -429,7 +429,7 @@ export function criarCoordenador(d: DepsCoordenador) {
   /** Código: manda pela fila do agente (ocupado, a tarefa espera a vez) e acompanha pelo status e pela linha do tempo. */
   function despacharCodigo(p: ProjetoSessoes, prop: Proposta, passo: Passo, s: Sessao, extra = "") {
     const n = prop.passos.indexOf(passo) + 1;
-    const cabeca = `Tarefa ${n} de ${prop.passos.length} do plano do Fuseco. O plano inteiro, com o que as outras IAs já fizeram, está em ${join(p.projeto.pasta, ".fuseco", "plano.md")} (fora do git: abra pelo caminho, se precisar).\n\n`;
+    const cabeca = `Tarefa ${n} de ${prop.passos.length} do plano do Fuseco. O plano inteiro, com o que as outras IAs já fizeram, está em ${join(p.projeto.pasta, ".codey", "plano.md")} (fora do git: abra pelo caminho, se precisar).\n\n`;
     const texto = `${cabeca}${extra}${passo.instrucao}${anexos(prop, passo, { p, s })}${PEDIDO_DE_RELATO}`;
     passo.tentou = [...new Set([...(passo.tentou ?? []), s.provedor])];
     let final = "";

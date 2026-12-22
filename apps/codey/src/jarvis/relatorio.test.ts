@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgenteResumo, ProjetoResumo, Tarefa } from "../tipos.js";
 
-process.env.PAINEL_DADOS = mkdtempSync(join(tmpdir(), "codefuse-relatorio-"));
+process.env.CODEY_DADOS = mkdtempSync(join(tmpdir(), "codey-relatorio-"));
 const { montarRelatorio, relatorio } = await import("./relatorio.js");
 const { criarTarefa, editarTarefa } = await import("../plano.js");
 const { criarComandos } = await import("./comandos.js");

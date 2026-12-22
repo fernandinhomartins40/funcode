@@ -8,7 +8,7 @@ import type { Motor } from "../motores/contrato.js";
 import type { Perfil, Projeto } from "../config.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-economia-"));
-process.env.PAINEL_DADOS = DADOS;
+process.env.CODEY_DADOS = DADOS;
 const { economia, gastoDoProjeto, montarPassagem, passagemDaPasta } = await import("./economia.js");
 const { Sessao } = await import("../sessoes.js");
 const ARQUIVO = join(DADOS, "data", "economia.json");

@@ -10,9 +10,9 @@ export const ENTRAR_COM: Record<Provedor, string> = { claude: "Entrar com Claude
 export const CONTA_PADRAO: Record<Provedor, string> = { claude: "Pessoal", codex: "ChatGPT", antigravity: "Google" };
 /** Pasta padrão, só para mostrar; quem cria é o motor no servidor. */
 export const PASTA_PADRAO: Record<Provedor, string> = {
-  claude: "%USERPROFILE%\\.claude-<nome>",
-  codex: "%USERPROFILE%\\.codex-<nome>",
-  antigravity: "%USERPROFILE%\\.antigravity-<nome>",
+  claude: "%USERPROFILE%\\.codey-claude-<nome>",
+  codex: "%USERPROFILE%\\.codey-codex-<nome>",
+  antigravity: "%USERPROFILE%\\.codey-antigravity-<nome>",
 };
 /** Formato da chave de API; o servidor confere de novo (src/chaves.ts). */
 export const CHAVE_API: Record<Provedor, { dono: string; exemplo: string }> = {

@@ -30,13 +30,13 @@ const ARGS_CONTA = ["-c", "cli_auth_credentials_store=file"];
 // Modo api: provedor próprio que lê a chave do ambiente, sem gravar a chave no auth.json da conta.
 const ARGS_API = [
   "-c",
-  'model_providers.codefuse-api={name="OpenAI",base_url="https://api.openai.com/v1",env_key="OPENAI_API_KEY",wire_api="responses"}',
+  'model_providers.codey-api={name="OpenAI",base_url="https://api.openai.com/v1",env_key="OPENAI_API_KEY",wire_api="responses"}',
   "-c",
-  'model_provider="codefuse-api"',
+  'model_provider="codey-api"',
 ];
-/** MCP do codefuse por HTTP; a chave vai pelo ambiente (CODEFUSE_MCP_CHAVE), não pela linha de comando.
+/** MCP do codey por HTTP; a chave vai pelo ambiente (CODEY_MCP_CHAVE), não pela linha de comando.
  *  tool_timeout_sec: um vídeo leva minutos (o padrão do Codex é 60 s). */
-export const VAR_CHAVE_MCP = "CODEFUSE_MCP_CHAVE";
+export const VAR_CHAVE_MCP = "CODEY_MCP_CHAVE";
 export const argsMcp = (mcp: AcessoMcp) => [
   "-c", `mcp_servers.${NOME_MCP}.url="${mcp.url}"`,
   "-c", `mcp_servers.${NOME_MCP}.bearer_token_env_var="${VAR_CHAVE_MCP}"`,
@@ -277,7 +277,7 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
   op.sinal.addEventListener("abort", parar, { once: true });
 
   (async () => {
-    await pedir("initialize", { clientInfo: { name: "codefuse", title: "codefuse", version: "1.0.0" }, capabilities: null } satisfies P.InitializeParams, PRAZO.partidaMs);
+    await pedir("initialize", { clientInfo: { name: "codey", title: "codey", version: "1.0.0" }, capabilities: null } satisfies P.InitializeParams, PRAZO.partidaMs);
     escrever({ method: "initialized" });
     if (!op.chaveApi) {
       const conta = await pedir<P.GetAccountResponse>("account/read", { refreshToken: false }, PRAZO.partidaMs);
@@ -356,7 +356,7 @@ function perguntar<T>(conta: ContaMotor, metodo: string, params: object): Promis
         ok(m.result as T);
       }
     });
-    escrever({ id: 1, method: "initialize", params: { clientInfo: { name: "codefuse", title: "codefuse", version: "1.0.0" }, capabilities: null } });
+    escrever({ id: 1, method: "initialize", params: { clientInfo: { name: "codey", title: "codey", version: "1.0.0" }, capabilities: null } });
   }).finally(
     // O app-server sai ao fechar o stdin; espera ele sair (até 2 s) e só então mata a árvore.
     () =>
@@ -395,5 +395,5 @@ export const motorCodex: Motor = {
       return false;
     }
   },
-  pastaPadrao: (id) => path.join(os.homedir(), `.codex-${id}`),
+  pastaPadrao: (id) => path.join(os.homedir(), `.codey-codex-${id}`),
 };

@@ -167,7 +167,7 @@ export function sequenciarAreas(tarefas: Tarefa[]): Map<string, string[]> {
   return mudou;
 }
 
-// ---------- Texto do plano (.fuseco/plano.md) ----------
+// ---------- Texto do plano (.codey/plano.md) ----------
 
 const MARCA: Record<Tarefa["estado"], string> = { falta: "[ ]", fazendo: "[~]", feito: "[x]", bloqueado: "[!]" };
 const id8 = (id: string) => id.slice(0, 8);
@@ -310,7 +310,7 @@ export const gitPadrao: GitCoordenador = {
       if (!ramoPlano) return false;
       // A cópia da IA nasce do HEAD do dono (às vezes um ramo dele): commit de um ramo do dono que entrou no plano subiria junto.
       const lista = async (args: string[]) => new Set((await git(["rev-list", ...args, "--not", `origin/${ramo}`], pasta)).saida.split(/\s+/).filter(Boolean));
-      const doDono = await lista(["--exclude=codefuse/*", "--exclude=fuseco/*", "--branches"]);
+      const doDono = await lista(["--exclude=codey/*", "--exclude=codey-plano/*", "--branches"]);
       return [...(await lista([ramoPlano]))].some((c) => doDono.has(c));
     }
     return false;
@@ -435,7 +435,7 @@ export function criarCoordenadorNovo(d: DepsCoordenadorNovo) {
     const p = d.sessoes.get(id);
     if (!p || !vivo || !existsSync(p.projeto.pasta)) return;
     try {
-      gravarAtomico(join(p.projeto.pasta, ".fuseco", "plano.md"), textoDoPlanoNovo(p.projeto.nome, vivo.pedidos, doPlano(id, vivo)));
+      gravarAtomico(join(p.projeto.pasta, ".codey", "plano.md"), textoDoPlanoNovo(p.projeto.nome, vivo.pedidos, doPlano(id, vivo)));
       excluirFuseco(p.projeto.pasta);
     } catch (e) {
       console.error(`[coordenador-novo] plano.md: ${(e as Error).message}`);
@@ -722,9 +722,9 @@ export function criarCoordenadorNovo(d: DepsCoordenadorNovo) {
     // mesma tarefa e a resolução de conflito (que precisa do trabalho que conflitou) mantêm a cópia como está.
     if (s.copia && anterior !== t.id && !(anterior && anterior === w.herda)) {
       const antes = anterior ? `"${listarTarefas(id).find((x) => x.id === anterior)?.titulo ?? anterior}"` : "fora do plano";
-      if (await g.guardarSobra(s.copia, `fuseco: sobra de ${curto(antes, 82)}`).catch(() => false))
+      if (await g.guardarSobra(s.copia, `codey: sobra de ${curto(antes, 82)}`).catch(() => false))
         falar(p, `A cópia do ${NOME_PROVEDOR[s.provedor]} tinha mudanças soltas de ${antes}. Guardei no stash dela (git stash list) para não irem junto com "${t.titulo}".`);
-      const guarda = `fuseco/guarda-${anterior ? id8(anterior) : "copia"}-${Date.now().toString(36)}`;
+      const guarda = `codey-plano/guarda-${anterior ? id8(anterior) : "copia"}-${Date.now().toString(36)}`;
       const n = (await g.isolarCopia?.(alvo(p), s.copia, vivo.ramo, guarda)) ?? 0; // lança: a tarefa trava, nada sobe misturado
       if (n) {
         const texto = `${n === 1 ? "1 commit" : `${n} commits`} de ${antes} na cópia do ${NOME_PROVEDOR[s.provedor]} ficaram no ramo ${guarda} (fora deste plano).`;
@@ -747,7 +747,7 @@ export function criarCoordenadorNovo(d: DepsCoordenadorNovo) {
       t.criterio && `Pronto quando: ${t.criterio}`,
       t.verificacao && `Verificação: ${t.verificacao}`,
       !t.objetivo && t.instrucao && `O que fazer: ${t.instrucao}`,
-      `O plano inteiro está em ${join(p.projeto.pasta, ".fuseco", "plano.md")} (fora do git).`,
+      `O plano inteiro está em ${join(p.projeto.pasta, ".codey", "plano.md")} (fora do git).`,
     ]
       .filter(Boolean)
       .join("\n");

@@ -6,8 +6,8 @@ import { join } from "node:path";
 import type { AgenteResumo, ProjetoResumo, Tarefa } from "../tipos.js";
 import type { Cerebro } from "./contratos.js";
 
-const DADOS = mkdtempSync(join(tmpdir(), "codefuse-fuseco-"));
-process.env.PAINEL_DADOS = DADOS;
+const DADOS = mkdtempSync(join(tmpdir(), "codey-fuseco-"));
+process.env.CODEY_DADOS = DADOS;
 const { criarComandos, criarFuseco } = await import("./comandos.js");
 const { lerConfigVoz, lerHistoricoJarvis, migrarVoz, salvarConfigVoz, salvarHistoricoJarvis } = await import("../config.js");
 

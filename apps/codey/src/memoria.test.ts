@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { EntradaLinha } from "./tipos.js";
 
-process.env.PAINEL_DADOS = mkdtempSync(join(tmpdir(), "memoria-dados-"));
+process.env.CODEY_DADOS = mkdtempSync(join(tmpdir(), "memoria-dados-"));
 const { apresentacao, criarMemoria } = await import("./memoria.js");
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

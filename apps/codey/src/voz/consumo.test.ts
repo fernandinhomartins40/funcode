@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { criarConsumo } from "./consumo.js";
 
-const pasta = mkdtempSync(join(tmpdir(), "codefuse-consumo-"));
+const pasta = mkdtempSync(join(tmpdir(), "codey-consumo-"));
 after(() => rmSync(pasta, { recursive: true, force: true }));
 
 test("conta as chamadas do dia, guarda no arquivo e zera na virada", () => {

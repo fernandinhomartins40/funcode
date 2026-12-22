@@ -18,7 +18,7 @@ const ARQUIVOS = ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", 
 const TAR = "C:\\Windows\\System32\\tar.exe";
 
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
-export const pastaModelosPadrao = () => process.env.PAINEL_MODELOS ?? join(RAIZ, "data", "modelos");
+export const pastaModelosPadrao = () => process.env.CODEY_MODELOS ?? join(RAIZ, "data", "modelos");
 
 export type Estado = "ausente" | "baixando" | "pronto" | "erro";
 export interface EstadoModelo {

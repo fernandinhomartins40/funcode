@@ -38,7 +38,7 @@ import { nomeSugerido, procurarContas } from "./contas-locais.js";
 import type { ContaEncontrada } from "./contas-locais.js";
 import type { EntradaLinha, EstadoCompleto, EventoWs, MotivoAtencao, PerfilResumo } from "./tipos.js";
 
-const PORTA = Number(process.env.PORTA ?? 4777);
+const PORTA = Number(process.env.CODEY_PORTA ?? 4780);
 const DEV = process.argv.includes("--dev");
 
 // Um erro numa sessão nunca derruba o processo.
@@ -223,7 +223,7 @@ app.get("/api/ias/:provedor/modelos", async (req, res) => {
 });
 registrarMcp(app, { sessoes, porta: PORTA, contexto: { motor: motorDe, logado: contaLogada, lerChave } }); // gerar_imagem e gerar_video
 
-// Contas já logadas em pastas conhecidas deste PC, que o codefuse ainda não usa; o e-mail vem do programa da IA.
+// Contas já logadas em pastas conhecidas deste PC, que o codey ainda não usa; o e-mail vem do programa da IA.
 app.get("/api/contas/encontrar", async (_req, res) => {
   const achadas = procurarContas(homedir(), perfis.map((p) => p.pasta), (provedor, pasta) => contaLogada(provedor, { id: "", pasta }));
   const contas: ContaEncontrada[] = [];

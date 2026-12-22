@@ -1,4 +1,4 @@
-// Chaves do MCP local do codefuse: uma por agente ("<projeto>:<provedor>"), aleatória, só em memória.
+// Chaves do MCP local do codey: uma por agente ("<projeto>:<provedor>"), aleatória, só em memória.
 // Sem import de outros módulos do servidor: sessoes.ts usa isto em cada turno sem criar ciclo.
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { AcessoMcp } from "./motores/contrato.js";

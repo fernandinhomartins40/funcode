@@ -57,7 +57,7 @@ test("as três mensagens de sem login dizem 'sem login' (o painel mostra o botã
   for (const m of [MSG_SEM_LOGIN, SEM_LOGIN_CODEX, MSG_SEM_LOGIN_AGY]) assert.match(m, /sem login/);
 });
 
-test("sessão filha não herda a sessão do Claude Code que abriu o codefuse nem o redirecionamento de host", () => {
+test("sessão filha não herda a sessão do Claude Code que abriu o codey nem o redirecionamento de host", () => {
   const herdadas = { CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "mae", CLAUDE_CODE_ENTRYPOINT: "cli", CLAUDE_CODE_USE_BEDROCK: "1", ANTHROPIC_BASE_URL: "http://x", OPENAI_BASE_URL: "http://x", GOOGLE_GENAI_USE_VERTEXAI: "1", CLAUDE_CODE_GIT_BASH_PATH: "C:/bash.exe" };
   Object.assign(process.env, herdadas);
   try {
@@ -73,18 +73,18 @@ test("sessão filha não herda a sessão do Claude Code que abriu o codefuse nem
     assert.equal(codex.OPENAI_BASE_URL, undefined);
     assert.equal(agy.GOOGLE_GENAI_USE_VERTEXAI, undefined);
     assert.equal(claude.CLAUDE_CONFIG_DIR, "C:/conta");
-    assert.equal(claude.CLAUDE_AGENT_SDK_CLIENT_APP, "codefuse/1.0");
+    assert.equal(claude.CLAUDE_AGENT_SDK_CLIENT_APP, "codey/1.0");
   } finally {
     for (const k of Object.keys(herdadas)) delete process.env[k];
   }
 });
 
-test("MCP do codefuse vai em mcpServers com a chave no cabeçalho e as ferramentas liberadas", async () => {
+test("MCP do codey vai em mcpServers com a chave no cabeçalho e as ferramentas liberadas", async () => {
   let opcoes: any;
   const m = criarMotorClaude(((q: any) => ((opcoes = q.options), (async function* () {})())) as never);
   await m.executarTurno({ ...turno, mcp: { url: "http://127.0.0.1:1/mcp", chave: "k" } });
-  assert.deepEqual(opcoes.mcpServers.codefuse, { type: "http", url: "http://127.0.0.1:1/mcp", headers: { Authorization: "Bearer k" }, timeout: 1_800_000 });
-  assert.deepEqual(opcoes.allowedTools, ["mcp__codefuse"]);
+  assert.deepEqual(opcoes.mcpServers.codey, { type: "http", url: "http://127.0.0.1:1/mcp", headers: { Authorization: "Bearer k" }, timeout: 1_800_000 });
+  assert.deepEqual(opcoes.allowedTools, ["mcp__codey"]);
   await m.executarTurno(turno);
   assert.equal(opcoes.mcpServers, undefined);
 });

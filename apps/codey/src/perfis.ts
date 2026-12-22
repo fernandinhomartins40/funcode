@@ -5,7 +5,7 @@ type ComPasta = { pasta: string };
 
 /**
  * process.env sem as variáveis em `remover` (nomes em maiúsculas; o Windows ignora a caixa) e sem as de uma sessão do
- * Claude Code que abriu o codefuse (CLAUDECODE, CLAUDE_CODE_*: identidade, IDE, socket, Bedrock/Vertex), para a sessão
+ * Claude Code que abriu o codey (CLAUDECODE, CLAUDE_CODE_*: identidade, IDE, socket, Bedrock/Vertex), para a sessão
  * filha não herdar a sessão mãe. CLAUDE_CODE_GIT_BASH_PATH fica: é configuração da máquina, o Claude Code no Windows precisa dela.
  */
 export function ambienteLimpo(remover: string[]): Record<string, string> {
@@ -37,7 +37,7 @@ export function ambienteDoPerfil(perfil: ComPasta, chaveApi?: string): Record<st
     "ANTHROPIC_CUSTOM_HEADERS",
   ]);
   env.CLAUDE_CONFIG_DIR = perfil.pasta;
-  env.CLAUDE_AGENT_SDK_CLIENT_APP = "codefuse/1.0";
+  env.CLAUDE_AGENT_SDK_CLIENT_APP = "codey/1.0";
   if (chaveApi) env.ANTHROPIC_API_KEY = chaveApi;
   return env;
 }

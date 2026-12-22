@@ -6,8 +6,8 @@ import type { Autor, Cobranca, EntradaLinha, EntradaLog } from "./tipos.js";
 import { PROVEDORES, type Provedor } from "./motores/contrato.js";
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
-/** Onde ficam config/ e data/. O app do Windows (RF-20) aponta para %APPDATA%\codefuse. */
-export const DADOS = process.env.PAINEL_DADOS || RAIZ;
+/** Onde ficam config/ e data/. O app do Windows (RF-20) aponta para %APPDATA%\codey. */
+export const DADOS = process.env.CODEY_DADOS || RAIZ;
 
 /** Uma conta de um provedor: a pasta com o login próprio (CLAUDE_CONFIG_DIR, CODEX_HOME, ...). */
 export interface Perfil {

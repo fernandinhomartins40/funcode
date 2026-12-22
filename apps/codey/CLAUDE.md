@@ -1,4 +1,4 @@
-# Fuseco (nome interno: codefuse)
+# Codey (app do curso Fun Code; veio do Fuseco, ver ORIGEM.md)
 
 Painel local para Windows que controla vários projetos do Claude Code ao mesmo tempo. Especificação em `docs/PRD.md`; contexto e decisões em `docs/CONTEXTO-CONVERSA.md`; referência visual em `docs/design/proposta-visual.html`.
 
@@ -14,7 +14,7 @@ Painel local para Windows que controla vários projetos do Claude Code ao mesmo 
 - `npm install` — instala dependências do servidor e do painel
 - `npm run dev` — servidor e painel em modo desenvolvimento
 - `npm run build` — build do painel
-- `npm start` — sobe o servidor servindo o build em http://localhost:4777
+- `npm start` — sobe o servidor servindo o build em http://localhost:4780
 - `npm run check` — checagem de tipos
 - `npm run app` — app do Windows (Electron) com o código local
 - `npm run dist` — instalador do Windows em `release/`
