@@ -49,6 +49,7 @@ export function Conversa({
   projetoId,
   onComecar,
   onAjustar,
+  onPararPlano,
 }: {
   linha: EntradaLinha[];
   parciais: Partial<Record<Provedor, string>>; // o que cada IA está escrevendo agora
@@ -58,6 +59,7 @@ export function Conversa({
   projetoId: string;
   onComecar: () => void;
   onAjustar: () => void;
+  onPararPlano: () => void;
 }) {
   const blocos = useMemo(() => montarConversa(linha), [linha]);
   const ultimoPlano = blocos.reduce((u, b, i) => (b.tipo === "codey" && b.plano ? i : u), -1);
@@ -99,6 +101,14 @@ export function Conversa({
           projetoId={projetoId}
         />
       ))}
+      {plano?.montando && (
+        <div className="chamado" role="status">
+          <p>Montando o plano. Ele aparece aqui e só começa com o seu ok.</p>
+          <button type="button" className="botao" onClick={onPararPlano}>
+            Parar
+          </button>
+        </div>
+      )}
     </>
   );
 }

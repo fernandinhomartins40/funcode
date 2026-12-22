@@ -8,7 +8,7 @@ import type { Cerebro } from "./contratos.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "codey-esfera-"));
 process.env.CODEY_DADOS = DADOS;
-const { criarComandos, criarCodey } = await import("./comandos.js");
+const { contarProximoPasso, criarComandos, criarCodey } = await import("./comandos.js");
 const { lerConfigVoz, lerHistoricoJarvis, migrarVoz, salvarConfigVoz, salvarHistoricoJarvis } = await import("../config.js");
 
 const agente = (provedor: AgenteResumo["provedor"], status: AgenteResumo["status"], extra: Partial<AgenteResumo> = {}) =>
@@ -141,4 +141,48 @@ test("dados antigos: conversa do jarvis.json continua, e a voz salva passa uma v
   assert.deepEqual([migrarVoz(), lerConfigVoz().voz], [true, "super-3"]);
   salvarConfigVoz({ voz: "canora-rafael" });
   assert.deepEqual([migrarVoz(), lerConfigVoz().voz], [false, "canora-rafael"]);
+});
+
+test("próximo passo: sem IA, sem inventar missão, aponta o que está mesmo esperando", async () => {
+  for (const f of ["próximo passo", "qual é o próximo passo?", "Codey, qual o meu próximo passo", "o que eu faço agora?", "qual é a próxima missão?"]) {
+    const t = montar();
+    const r = await t.dizer(f);
+    assert.match(r.fala, /^Nenhuma missão aberta\. O que espera você: No Fuse Aprova, o Claude espera você para rodar npm install/, f);
+    assert.deepEqual([r.abriu, t.ia, t.acoes], ["fuse-aprova", [], []], f);
+  }
+  const semMissao = (ps: ProjetoResumo[], plano: Partial<ReturnType<Parameters<typeof contarProximoPasso>[1]>> = {}, naTela?: string) =>
+    contarProximoPasso(ps, () => ({ tarefas: [], resumo: "", ...plano }), naTela);
+  const quiz = projeto("quiz", "Meu quiz", "parado", [agente("claude", "parado")]);
+  assert.deepEqual(semMissao([]), { fala: 'Nenhuma missão aberta. Comece criando um projeto: diga "cria um projeto".' });
+  assert.deepEqual(semMissao([quiz], { aguardando: true }), { fala: "Nenhuma missão aberta. O plano do Meu quiz espera o seu ok.", abrir: "quiz" });
+  assert.equal(semMissao([quiz], { montando: true }).fala, "Nenhuma missão aberta. Estou montando o plano do Meu quiz.");
+  assert.equal(semMissao([quiz], { tarefas: [{ titulo: "Tela inicial", estado: "falta" }] as Tarefa[] }).fala, "Nenhuma missão aberta. No plano do Meu quiz, a próxima tarefa é: Tela inicial.");
+  assert.equal(semMissao([quiz]).fala, "Nenhuma missão aberta. Diga o que você quer fazer no Meu quiz.");
+  // Conversa de verdade continua indo para a IA.
+  const t = montar();
+  await t.dizer("qual o próximo passo para publicar um site na internet?");
+  assert.equal(t.ia.length, 1);
+});
+
+test("parar alcança o plano que a IA ainda está montando", () => {
+  const acoes: string[] = [];
+  const resolver = criarComandos({
+    projetos: () => [projeto("quiz", "Meu quiz", "parado", [agente("claude", "parado")])],
+    plano: () => ({ tarefas: [], resumo: "", montando: true }),
+    pedir() {},
+    responderPermissao() {},
+    parar: (id) => acoes.push(id),
+  });
+  assert.deepEqual([resolver("parar")?.fala, acoes], ["Parei o Meu quiz.", ["quiz"]]);
+});
+
+test("escolha da IA no cartão: a pergunta que esperava segue para a conversa", async () => {
+  const feitas: string[] = [];
+  const cerebro = { conversar: async (t: string, ev: { frase(f: string): void; fim(): void }) => (feitas.push(t), ev.frase("Resposta."), ev.fim()), interromper() {}, esquecer() {}, encerrar: async () => {} } as Cerebro;
+  const fluxos = { atual: () => undefined, escolher: () => ({ fala: "Certo, vou usar o Codex.", perguntar: "o que é um laço?" }) } as unknown as Parameters<typeof criarCodey>[2];
+  const { codey } = criarCodey(() => cerebro, () => undefined, fluxos);
+  const frases: string[] = [];
+  let fim = 0;
+  await codey.escolher!("1", ["b"], undefined, { frase: (f) => frases.push(f), fim: () => void fim++, erro: assert.fail });
+  assert.deepEqual([feitas, frases, fim], [["o que é um laço?"], ["Certo, vou usar o Codex.", "Resposta."], 1]);
 });

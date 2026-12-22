@@ -52,7 +52,8 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
 
   async function executarTurno(op: OpcoesTurno): Promise<ResultadoTurno> {
     const abort = new AbortController();
-    const aoParar = () => abort.abort();
+    let fechar = () => {};
+    const aoParar = () => (abort.abort(), fechar());
     if (op.sinal.aborted) abort.abort();
     op.sinal.addEventListener("abort", aoParar, { once: true });
     let resultado: ResultadoTurno = { ok: true };
@@ -109,6 +110,9 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
           },
         },
       });
+      // Só o abort deixa o programa vivo por segundos, ainda gerando; a conversa não tem nada a salvar, então fecha já.
+      if (op.conversa) fechar = () => conversa.close?.();
+      if (abort.signal.aborted) fechar();
       for await (const msg of conversa as AsyncIterable<SDKMessage>) {
         if ("session_id" in msg && msg.session_id) op.eventos.sessao(msg.session_id);
         if (msg.type === "stream_event") {
@@ -146,6 +150,7 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
           resultado.uso = usoDoResultado(msg);
         }
       }
+      if (op.conversa && abort.signal.aborted) resultado = { ok: false, erro: "Interrompido." };
     } catch (erro) {
       const detalhe = (erro as Error)?.message ?? String(erro);
       resultado = { ok: false, erro: abort.signal.aborted ? "Interrompido." : (traduzir(detalhe) ?? `Erro: ${detalhe}`) };

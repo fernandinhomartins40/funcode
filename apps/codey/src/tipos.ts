@@ -204,7 +204,7 @@ export type EventoWs =
   | { tipo: "linha"; projetoId: string; novas: EntradaLinha[] } // entradas novas da linha do tempo; ao conectar, use a rota
   | { tipo: "parcial"; projetoId: string; agente: Provedor; texto: string } // o que a IA está escrevendo agora, desde o começo do bloco; "" quando acabou
   | { tipo: "perfis"; perfis: PerfilResumo[] }
-  | { tipo: "plano"; projetoId: string; tarefas: Tarefa[]; resumo: string; aguardando?: boolean } // o plano inteiro depois de cada mudança; aguardando: o coordenador espera o ok
+  | { tipo: "plano"; projetoId: string; tarefas: Tarefa[]; resumo: string; aguardando?: boolean; montando?: boolean } // o plano inteiro depois de cada mudança; aguardando: o coordenador espera o ok; montando: a IA está escrevendo o plano
   | { tipo: "login"; perfil: string; fim: true } // a janela de login da conta fechou ou o login foi detectado; não vem ao cancelar
   | { tipo: "atencao"; projetoId: string; motivo: MotivoAtencao; texto: string; provedor?: Provedor } // provedor: agente que pediu
   | { tipo: "voz"; modelo: EstadoModeloVoz } // RF-18: progresso do download do modelo
@@ -268,10 +268,10 @@ export interface PreferenciasAssistente {
   sempreOuvindo: boolean; // microfone ligado ao abrir o painel, esperando a palavra de ativação; padrão true
   palavraAtivacao: string; // padrão "Codey"
   janelaConversaS: number; // segundos aceitando a próxima fala sem a palavra; padrão 10
+  iaConversa?: string; // id da conta que conversa na esfera; sem ela, o aluno ainda não escolheu
 }
 
 export interface EstadoAssistente {
-  cerebro: boolean; // conversa livre disponível
   modelos: { fala: EstadoModeloVoz; vad: EstadoModeloVoz }; // ~21 MB a voz, ~2 MB a detecção de fala
   preferencias: PreferenciasAssistente;
   /** Verificação de locutor ("Ensinar minha voz"): só a impressão da voz fica em data/locutor.json. */

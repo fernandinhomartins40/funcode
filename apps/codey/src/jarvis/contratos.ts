@@ -1,7 +1,7 @@
 // Contrato entre as peças do assistente de voz ("Jarvis"). Cada peça é feita por um módulo:
 //   src/voz/fala.ts      -> export function criarFala(opcoes?: OpcoesFala): Fala
 //   src/voz/vad.ts       -> export function criarVad(opcoes?: { pastaModelos?: string }): Vad
-//   src/jarvis/cerebro.ts -> export function criarCerebro(): Cerebro  (ainda sem conversa livre)
+//   src/jarvis/cerebro.ts -> export function criarCerebro(opcoes: OpcoesCerebro): Cerebro
 // A integração (servidor, painel, Electron) depende só destes tipos.
 import type { Cartao, EstadoModeloVoz, PerfilResumo, ProjetoResumo, Provedor } from "../tipos.js";
 
@@ -83,7 +83,7 @@ export interface FerramentasPainel {
   adicionarAgente(projetoId: string, agente: Provedor, conta: string): ProjetoResumo | { erro: string };
   /** Pedido ao coordenador do projeto: ele monta o plano e espera o ok do dono. */
   pedirAoCoordenador?(projetoId: string, texto: string): void;
-  plano?(projetoId: string): { tarefas: import("../tipos.js").Tarefa[]; resumo: string; aguardando?: boolean };
+  plano?(projetoId: string): { tarefas: import("../tipos.js").Tarefa[]; resumo: string; aguardando?: boolean; montando?: boolean };
   /** O que o projeto é, numa linha (memoria.ts). */
   sobre?(projetoId: string): string;
   /** Guarda um fato que o dono mandou lembrar. */
@@ -94,7 +94,7 @@ export interface FerramentasPainel {
   fluxos?: import("./fluxos.js").Fluxos;
 }
 
-/** Histórico guardado em data/jarvis.json para lembrar da conversa após reiniciar. */
+/** Histórico guardado em data/codey.json para lembrar da conversa após reiniciar. */
 export interface MensagemSalva {
   papel: "user" | "assistant";
   texto: string;

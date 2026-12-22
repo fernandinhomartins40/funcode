@@ -144,6 +144,12 @@ export function registrarRotas(app: express.Express, d: DepsRotas): void {
     res.json({ ok: true });
   });
 
+  // Parar de montar o plano: encerra o programa da IA que o escrevia. As IAs do projeto não são tocadas.
+  app.post("/api/projetos/:id/coordenador/parar", (req, res) => {
+    if (!d.sessoes.has(texto(req.params.id))) return void res.status(404).json({ erro: "Projeto não encontrado." });
+    res.json({ ok: true, parou: d.coordenador?.cancelar(texto(req.params.id)) ?? false });
+  });
+
   // O dono pediu para resolver tarefas do plano (botão Resolver na ficha ou Resolver pendências).
   app.post("/api/projetos/:id/plano/resolver", (req, res) => {
     if (!d.coordenador) return void res.status(404).json({ erro: "Coordenador desligado." });
@@ -177,6 +183,7 @@ export function registrarRotas(app: express.Express, d: DepsRotas): void {
   app.post(nasDuas("parar"), (req, res) => {
     const s = obterAgente(req, res);
     if (!s) return;
+    if (!req.params.provedor) d.coordenador?.cancelar(s.projeto.id); // Parar do projeto: também o plano em montagem
     s.parar();
     res.json({ ok: true });
   });

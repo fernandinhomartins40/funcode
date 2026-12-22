@@ -324,7 +324,7 @@ export function BoasVindas({
           <Passo n={3} titulo="Opcional: Codey por voz" feito={vozPronta}>
             {!vozPronta && (
               <>
-                <p className="m-0 text-[13px] text-fg-2">Baixe os modelos de voz. A conversa livre ainda não está disponível.</p>
+                <p className="m-0 text-[13px] text-fg-2">Baixe os modelos de voz. Escrevendo, o Codey já conversa sem eles.</p>
                 <Button className="self-start" onClick={onVoz}>
                   Configurar
                 </Button>
@@ -335,7 +335,7 @@ export function BoasVindas({
         <h2 className="m-0 mt-5 text-[15px] font-semibold">Como funciona</h2>
         <ul className="m-0 mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[13px] text-fg-2">
           <li>Um projeto pode ter uma equipe: Claude, Codex e Antigravity, em Incluir uma IA. Use @claude, @codex ou @antigravity para falar com uma só.</li>
-          <li>Mensagem sem @ vai para a IA principal do projeto. O plano automático ainda não está disponível.</li>
+          <li>Mensagem sem @ vira um plano, montado pelo Claude ou pelo Codex do projeto. Nada começa antes do seu ok.</li>
           <li>Imagem e vídeo: qualquer IA pede à IA de mídia do projeto, escolhida no menu do projeto.</li>
           <li>Limite da conta: um aviso mostra as saídas, como passar para outra IA ou conta com um toque. Nada troca sozinho.</li>
           <li>Celular: ligue Usar pelo celular, em Ajustes, e abra o menu Projetos do super painel.</li>

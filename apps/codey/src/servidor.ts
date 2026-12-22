@@ -23,14 +23,15 @@ import { montarJarvis } from "./jarvis/montagem.js";
 import { criarGestao, registrarGestao } from "./gestao.js";
 import { registrarRotas } from "./rotas.js";
 import { contaLogada, motorDe } from "./motores/index.js";
-import { PROVEDORES, type Provedor } from "./motores/contrato.js";
+import { PROVEDORES, type InfoLimite, type Provedor } from "./motores/contrato.js";
+import { perguntar } from "./pergunta.js";
 import { contaPadrao } from "./jarvis/fluxos.js";
 import { hostLocal, origemLocal, pedidoLocal } from "./origem.js";
 import { registrarPonte } from "./ponte.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
-import { criarCoordenador } from "./coordenador.js";
-import { criarMemoria } from "./memoria.js";
+import { criarCoordenador, type Pensar } from "./coordenador.js";
+import { apresentacao, criarMemoria } from "./memoria.js";
 import { criarListaDeModelos, lerIas, salvarIas } from "./ias.js";
 import { criarIdentidades } from "./identidade.js";
 import { nomeSugerido, procurarContas } from "./contas-locais.js";
@@ -108,26 +109,33 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
     transmitir({ tipo: "atencao", projetoId: projeto.id, motivo, texto, ...(provedor && { provedor }) });
   });
   // O uso nunca decide a conta de um projeto: só exibe e segura a fila na mesma conta (RF-17).
-  sessao.on("uso", (perfilId: string, percentual: number, renovaEm?: number) => {
-    usoPorPerfil.set(perfilId, percentual);
-    cancelarRenovacao.get(perfilId)?.();
-    cancelarRenovacao.delete(perfilId);
-    if (renovaEm && renovaEm > Date.now()) {
-      // Sem turnos rodando ninguém traz um evento novo; na renovação o uso volta a "sem dado" e a espera acaba.
-      const t = setTimeout(() => {
-        cancelarRenovacao.delete(perfilId);
-        usoPorPerfil.delete(perfilId);
-        transmitir({ tipo: "perfis", perfis: resumoPerfis() });
-        reavaliar();
-      }, Math.min(renovaEm - Date.now() + 5_000, 2 ** 31 - 1));
-      cancelarRenovacao.set(perfilId, () => clearTimeout(t));
-    }
-    transmitir({ tipo: "perfis", perfis: resumoPerfis() });
-    reavaliar();
-  });
+  sessao.on("uso", registrarUso);
   sessoes.set(projeto.id, sessao);
   return sessao;
 }
+
+/** Uso da conta visto num turno: de um projeto, da conversa da esfera ou do plano. */
+function registrarUso(perfilId: string, percentual: number, renovaEm?: number): void {
+  usoPorPerfil.set(perfilId, percentual);
+  cancelarRenovacao.get(perfilId)?.();
+  cancelarRenovacao.delete(perfilId);
+  if (renovaEm && renovaEm > Date.now()) {
+    // Sem turnos rodando ninguém traz um evento novo; na renovação o uso volta a "sem dado" e a espera acaba.
+    const t = setTimeout(() => {
+      cancelarRenovacao.delete(perfilId);
+      usoPorPerfil.delete(perfilId);
+      transmitir({ tipo: "perfis", perfis: resumoPerfis() });
+      reavaliar();
+    }, Math.min(renovaEm - Date.now() + 5_000, 2 ** 31 - 1));
+    cancelarRenovacao.set(perfilId, () => clearTimeout(t));
+  }
+  transmitir({ tipo: "perfis", perfis: resumoPerfis() });
+  reavaliar();
+}
+const aoLimite = (conta: string, info: InfoLimite) => {
+  const uso = info.usoPercentual ?? (info.recusado ? 100 : undefined);
+  if (uso !== undefined) registrarUso(conta, uso, info.renovaEm);
+};
 
 // Conta ausente não vira outra conta: o agente fica parado com o aviso até o usuário escolher.
 for (const projeto of carregarProjetos()) abrirSessao(projeto);
@@ -183,12 +191,32 @@ const gestao = criarGestao({
   },
   reavaliar,
   persistir,
+  aoRemover: (id) => coordenador.esquecer(id),
 });
 registrarGestao(gestao);
-// Plano, memória e correção de fala pedem uma IA para pensar. Ainda não há: a conversa com a IA do aluno é a C3.
-const pensar = () => undefined;
+// Quem pensa é a IA do aluno, no limite dele: só o que ele acabou de pedir vale um pedido. O plano vale. O resumo ao abrir
+// o projeto, a memória que aprende sozinha e o conserto de cada fala ficam sem IA: usam o que o app já sabe.
+const PRAZO_PLANO_MS = 5 * 60_000;
+function pensarPlano(id: string): Pensar | undefined {
+  // O principal do projeto, na conta que o aluno pôs nele; se ele não sabe só conversar (Antigravity), o outro do projeto.
+  const agente = sessoes.get(id)?.agentes.find((a) => motorDe(a.provedor)?.conversa);
+  if (!agente) return undefined;
+  return async (sistema, usuario, _json, _forte, sinal) => {
+    const conta = perfis.find((p) => p.id === agente.perfil.id);
+    if (!conta) throw new Error("A conta deste projeto saiu do Codey. Escolha outra no projeto.");
+    const r = await perguntar({
+      motor: motorDe(agente.provedor)!, conta, sistema, texto: usuario,
+      sinal: sinal ?? new AbortController().signal,
+      prazoMs: PRAZO_PLANO_MS,
+      ...ias.ias[agente.provedor], // modelo e esforço de Ajustes: o plano decide o trabalho todo
+      aoLimite: (info) => aoLimite(conta.id, info),
+    });
+    if (!r.ok) throw new Error(`${r.erro ?? "Pedido cancelado."}${r.motivo === "limite" ? " Não troco de conta sozinho: espere ou escolha outra no projeto." : ""}`);
+    return r.texto;
+  };
+}
 // O que o Codey sabe de cada projeto: guarda o que o dono mandou lembrar e serve ao coordenador, ao assistente e à correção da fala.
-const memoria = criarMemoria({ sessoes, pensar });
+const memoria = criarMemoria({ sessoes, pensar: () => undefined });
 const transmitirPlano = (e: EventoWs) => {
   transmitir(e);
   if (e.tipo === "plano") jarvis.aoPlano(e.projetoId, e.tarefas, !!e.aguardando);
@@ -196,8 +224,14 @@ const transmitirPlano = (e: EventoWs) => {
 const coordenador = criarCoordenador({
   sessoes,
   transmitir: transmitirPlano,
-  pensar,
-  memoria,
+  pensar: (id, para) => (para === "plano" ? pensarPlano(id) : undefined),
+  // Quem planeja não abre os arquivos: recebe o que o Codey guardou e o começo da apresentação do projeto.
+  memoria: {
+    cartao: (id) => {
+      const p = sessoes.get(id);
+      return [memoria.cartao(id), p ? apresentacao(p.projeto.pasta).slice(0, 2000) : ""].filter(Boolean).join("\n\n");
+    },
+  },
   gerarMidia: (pedido, projeto) => gerarMidia(pedido, { projeto, motor: motorDe, logado: contaLogada, lerChave }),
 });
 registrarRotas(app, { gestao, sessoes, persistir, reavaliar, liberar, coordenador, memoria });
@@ -248,7 +282,7 @@ const { transcritor } = rotasDeVoz(app, {
 });
 
 // Assistente de voz: rotas /api/jarvis e conversa contínua pelo /ws-voz.
-const jarvis = montarJarvis(app, { sessoes, resumoPerfis, liberar, coordenador, transmitir: (e) => transmitir(e), transcritor, memoria });
+const jarvis = montarJarvis(app, { sessoes, resumoPerfis, liberar, coordenador, transmitir: (e) => transmitir(e), transcritor, memoria, motor: motorDe, modelo: (p) => ias.ias[p].modelo, aoLimite });
 
 // Túnel para o super painel (menu Projetos): atende de lá chamando este servidor em 127.0.0.1.
 const ponte = registrarPonte(app, PORTA);
@@ -327,6 +361,7 @@ export async function encerrar(): Promise<void> {
   for (const cliente of wss.clients) cliente.terminate();
   for (const cliente of wssVoz.clients) cliente.terminate();
   ponte.encerrar();
+  coordenador.encerrar();
   await jarvis.encerrar();
   const fechado = new Promise((resolve) => servidorHttp.close(resolve));
   servidorHttp.closeAllConnections();

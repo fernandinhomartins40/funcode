@@ -334,14 +334,40 @@ function ModeloDaIa({ ia, ajuste, onMudar }: { ia: Provedor; ajuste: AjusteIa; o
 
 // ---------- Voz ----------
 
-function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onAvisos }: Tudo) {
+/** Conta que conversa na esfera. O Antigravity não entra: não dá para fechar as ferramentas dele numa conversa. */
+function IaDaConversa({ perfis, escolhida, onEscolher }: { perfis: PerfilResumo[]; escolhida?: string; onEscolher: (id: string) => void }) {
+  const servem = perfis.filter((p) => p.provedor !== "antigravity");
+  const atual = servem.find((p) => p.id === escolhida);
+  const texto = !servem.length
+    ? "Entre numa conta do Claude ou do ChatGPT em Contas. Sem ela funcionam os comandos prontos: abrir um projeto, status e parar."
+    : atual?.logado === false
+      ? "Esta conta está sem login. Entre nela em Contas ou escolha outra."
+      : "A conversa e as perguntas usam o limite desta conta. Comandos prontos não gastam. O Codey nunca troca de conta sozinho.";
+  return (
+    <Ajuste titulo="IA que conversa" texto={texto}>
+      {servem.length > 0 && (
+        <select className="campo" aria-label="IA que conversa" value={atual?.id ?? ""} onChange={(ev) => ev.target.value && onEscolher(ev.target.value)}>
+          {!atual && <option value="">{escolhida ? "A conta saiu do Codey" : "Escolher"}</option>}
+          {servem.map((p) => (
+            <option key={p.id} value={p.id}>
+              {NOME_PROVEDOR[p.provedor]}, {p.nome}
+              {p.logado === false ? " (sem login)" : ""}
+            </option>
+          ))}
+        </select>
+      )}
+    </Ajuste>
+  );
+}
+
+function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onAvisos, perfis }: Tudo) {
   const e = a.estado;
   if (!e) return <p className="nota mt-6">Carregando.</p>;
   const f = e.preferencias;
   return (
     <section className="ajustes">
       {pendencias(a, transcricao).faltaModelo && <PainelAssistente a={a} transcricao={transcricao} baixarTranscricao={baixarTranscricao} />}
-      {!e.cerebro && <p className="nota">A conversa livre ainda não está disponível. Por voz, funcionam os comandos prontos, como abrir um projeto, status e parar.</p>}
+      <IaDaConversa perfis={perfis} escolhida={f.iaConversa} onEscolher={(iaConversa) => void a.salvarPreferencias({ iaConversa })} />
       <Ajuste
         titulo="Voz do Codey"
         texto="Toque para usar e ouvir."

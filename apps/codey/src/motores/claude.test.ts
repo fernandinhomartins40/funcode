@@ -118,3 +118,19 @@ test("conversa: Claude sem ferramenta, MCP, ajuste do computador nem conversa sa
   assert.deepEqual([o.resume, o.allowedTools, o.permissionMode], [undefined, undefined, undefined]);
   assert.equal((await o.canUseTool("Bash", {}, {})).behavior, "deny");
 });
+
+test("conversa cancelada: fecha o programa na hora e não vira resposta boa", async () => {
+  const c = new AbortController();
+  let fechou = 0;
+  let soltar = () => {};
+  const motor = criarMotorClaude((() =>
+    Object.assign(
+      (async function* () {
+        yield { type: "stream_event", parent_tool_use_id: null, event: { type: "content_block_delta", delta: { type: "text_delta", text: "Uma. " } } };
+        await new Promise<void>((r) => (soltar = r)); // o programa ainda gera; só o close() acaba com isso
+      })(),
+      { close: () => (fechou++, soltar()) },
+    )) as never);
+  const r = await motor.executarTurno({ ...turno, sinal: c.signal, conversa: { sistema: "s" }, eventos: { ...eventos, parcial: () => setTimeout(() => c.abort(), 5) } });
+  assert.deepEqual([r.ok, r.erro, fechou], [false, "Interrompido.", 1]);
+});

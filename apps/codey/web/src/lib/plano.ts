@@ -6,6 +6,7 @@ export interface Plano {
   tarefas: Tarefa[];
   resumo: string;
   aguardando?: boolean; // o coordenador propôs e espera o ok do dono
+  montando?: boolean; // a IA está escrevendo o plano
 }
 
 /**
@@ -27,7 +28,7 @@ export function usePlano(projetoId: string) {
       } catch {
         return;
       }
-      if (ev.tipo === "plano" && ev.projetoId === projetoId) setPlano({ tarefas: ev.tarefas, resumo: ev.resumo, aguardando: ev.aguardando });
+      if (ev.tipo === "plano" && ev.projetoId === projetoId) setPlano({ tarefas: ev.tarefas, resumo: ev.resumo, aguardando: ev.aguardando, montando: ev.montando });
     };
     return () => {
       vivo = false;

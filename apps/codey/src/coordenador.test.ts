@@ -295,3 +295,66 @@ test("resolver: a tarefa travada volta para a IA com o motivo; de um plano já f
   assert.equal(listarTarefas(id)[0].estado, "feito");
   assert.equal(listarTarefas(id)[0].motivo, undefined);
 });
+
+/** Coordenador com uma IA que só responde quando o teste manda. */
+function comIaPresa() {
+  const base = montar([]);
+  const pedidos: { usuario: string; sinal: AbortSignal; responder(t: string): void }[] = [];
+  const eventos: EventoWs[] = [];
+  const para: string[] = [];
+  const c = criarCoordenador({
+    sessoes: new Map([[base.id, base.p]]),
+    transmitir: (e) => eventos.push(e),
+    pensar: (_id, motivo) => {
+      para.push(motivo);
+      if (motivo === "resumo") return undefined; // como no servidor: abrir o projeto não gasta IA
+      return (_s, usuario, _j, _f, sinal) =>
+        new Promise((ok, falha) => {
+          sinal!.addEventListener("abort", () => falha(new Error("cancelado")));
+          pedidos.push({ usuario, sinal: sinal!, responder: ok });
+        });
+    },
+    gerarMidia: async () => [],
+  });
+  return { ...base, c, pedidos, eventos, para };
+}
+
+test("montando o plano: a tela sabe, parar cancela a IA e nada é proposto", async () => {
+  const t = comIaPresa();
+  const fim = t.c.receber(t.id, "faz um quiz");
+  await esperar(() => t.pedidos.length === 1);
+  assert.equal(t.c.estadoPlano(t.id).montando, true);
+  assert.ok(t.eventos.some((e) => e.tipo === "plano" && e.montando));
+  assert.equal(t.c.cancelar(t.id), true);
+  await fim;
+  assert.deepEqual([t.pedidos[0].sinal.aborted, t.c.estadoPlano(t.id).montando, listarTarefas(t.id).length, t.p.linha.filter((e) => e.autor === "coordenador" && e.tipo !== "voce").map((e) => e.texto)], [true, undefined, 0, ["Parei de montar o plano."]]);
+  assert.equal(t.c.cancelar(t.id), false);
+});
+
+test("mensagem nova durante o plano emenda o pedido num plano só; ok antes da hora não começa nada", async () => {
+  const t = comIaPresa();
+  const um = t.c.receber(t.id, "faz um quiz");
+  await esperar(() => t.pedidos.length === 1);
+  await t.c.receber(t.id, "ok");
+  assert.equal(t.pedidos.length, 1);
+  const dois = t.c.receber(t.id, "sobre animais");
+  await esperar(() => t.pedidos.length === 2);
+  await um;
+  assert.equal(t.pedidos[0].sinal.aborted, true);
+  assert.match(t.pedidos[1].usuario, /Pedido do dono: faz um quiz\nsobre animais/);
+  t.pedidos[1].responder(PLANO_SOL);
+  await dois;
+  const e = t.c.estadoPlano(t.id);
+  assert.deepEqual([e.aguardando, e.montando, e.tarefas.length, t.motores.claude.turnos.length], [true, undefined, 2, 0]);
+});
+
+test("abrir o projeto não pede nada à IA; tirar o projeto cancela o plano em montagem", async () => {
+  const t = comIaPresa();
+  const fim = t.c.receber(t.id, "faz um quiz");
+  await esperar(() => t.pedidos.length === 1);
+  t.c.abrir(t.id);
+  t.c.esquecer(t.id);
+  await fim;
+  assert.deepEqual([t.pedidos.length, t.pedidos[0].sinal.aborted, t.para.at(-1)], [1, true, "resumo"]);
+  assert.throws(() => lerPlanoDoModelo("{quebrado}"), /não entendeu a resposta da IA/);
+});

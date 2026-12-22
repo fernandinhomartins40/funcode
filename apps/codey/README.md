@@ -2,7 +2,7 @@
 
 App do curso Fun Code: um painel local para Windows que controla vários projetos numa tela só, com três IAs (Claude, Codex e Antigravity). Cada projeto pode ter uma equipe de IAs, cada uma com a conta que você escolher, numa conversa só. A origem do código está em [ORIGEM.md](ORIGEM.md).
 
-Em construção: o ícone ainda é o antigo. A conversa livre e o plano automático ainda não estão disponíveis.
+Em construção: o ícone ainda é o antigo.
 
 ## Requisitos
 
@@ -42,14 +42,18 @@ O app procura o `agy` em `AGY_EXECUTAVEL`, no `PATH` e em `%LOCALAPPDATA%\agy\bi
 ## Projetos e equipe
 
 - Cada projeto é uma pasta. Outras IAs entram por "Adicionar IA", cada uma com a própria fila, permissões e conta.
-- `@claude`, `@codex` ou `@antigravity` manda a mensagem direto para aquela IA. Sem `@`, vai para a IA principal.
+- `@claude`, `@codex` ou `@antigravity` manda a mensagem direto para aquela IA. Sem `@`, vira um plano, montado pelo Claude ou pelo Codex do projeto; nada começa antes do seu ok.
 - Em um repositório git, a IA que chega enquanto outra trabalha vai para uma cópia isolada (`git worktree`, branch `codey/<projeto>-<ia>`). Juntar e descartar são sempre seus.
 - Permissões: comandos e outras ferramentas pedem Permitir ou Negar, a menos que você ligue "Trabalhar sem pedir permissão".
 - Cobrança por projeto: assinatura da conta (padrão) ou chave de API, guardada no Gerenciador de Credenciais (serviço `codey`).
 
+## A esfera
+
+Escreva ou fale com o Codey. Ele conversa com a conta do Claude ou do Codex que você escolher em Ajustes > Voz ("IA que conversa"), pelo programa dela e no limite dela. Não há chave de API. A conversa não lê arquivo nem roda comando: ela só usa as ações do app. Os comandos prontos (abrir um projeto, status, próximo passo, parar, permitir, negar) são resolvidos no computador, sem gastar IA, e funcionam sem login.
+
 ## Voz
 
-Opcional e local: a transcrição e a voz rodam neste computador, com modelos baixados na primeira vez. Segure Ctrl Espaço para falar; Ctrl Shift Espaço liga e desliga o modo conversa. Funcionam os comandos prontos (abrir um projeto, status, parar, permitir, negar); a conversa livre ainda não.
+Opcional e local: a transcrição e a voz rodam neste computador, com modelos baixados na primeira vez. Segure Ctrl Espaço para falar; Ctrl Shift Espaço liga e desliga o modo conversa.
 
 ## Celular
 

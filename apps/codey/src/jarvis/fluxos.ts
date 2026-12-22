@@ -12,6 +12,7 @@ import { distancia, normalizar, projetoParecido, som } from "../voz/roteador.js"
 export interface Passo {
   fala: string;
   abrir?: string; // projeto que a tela deve abrir
+  perguntar?: string; // a escolha destravou esta fala do aluno: segue para a conversa com a IA
 }
 
 export interface Pasta {
@@ -308,6 +309,14 @@ export function criarFluxos(d: DepsFluxos) {
     );
   }
 
+  /** Mais de uma conta serve para conversar: quem escolhe é o aluno, e a pergunta dele segue depois do toque. */
+  const qualConversa = (contas: PerfilResumo[], usar: (id: string) => void, pergunta: string): Passo =>
+    perguntar(
+      "Com qual IA eu converso?",
+      { titulo: "Com qual IA eu converso?", detalhe: "Uso o limite dessa conta. Dá para mudar em Ajustes, Voz.", opcoes: contas.map((c) => ({ id: c.id, ia: c.provedor, rotulo: NOME_PROVEDOR[c.provedor], detalhe: quem(c) })) },
+      ([id]) => (usar(id), { fala: `Certo, vou usar o ${NOME_PROVEDOR[contas.find((c) => c.id === id)!.provedor]}.`, perguntar: pergunta }),
+    );
+
   const ACOES: { id: string; rotulo: string; detalhe: string; fazer(): Passo }[] = [
     { id: "abrir", rotulo: "Abrir um projeto", detalhe: "“Abre o Meu quiz”", fazer: qualAbrir },
     { id: "criar", rotulo: "Criar um projeto", detalhe: "“Cria o projeto Agenda”", fazer: () => criar() },
@@ -383,7 +392,7 @@ export function criarFluxos(d: DepsFluxos) {
     return nomes.lista;
   }
 
-  return { nomesDePastas, abrir, criar, adicionarIa, trocarConta, tirar, ajuda, plano, atual, escolher, ouvir, fechar: () => void (aberto = undefined) };
+  return { nomesDePastas, abrir, criar, adicionarIa, trocarConta, tirar, ajuda, plano, qualConversa, atual, escolher, ouvir, fechar: () => void (aberto = undefined) };
 }
 
 export type Fluxos = ReturnType<typeof criarFluxos>;

@@ -12,7 +12,7 @@ export function criarFerramentas(d: {
   sessoes: Map<string, SessaoFerramentas>;
   perfis: () => PerfilResumo[];
   liberar: (projetoId: string, provedor?: Provedor) => void; // "Rodar mesmo assim"; lança se o projeto não está em espera
-  coordenador?: Pick<Coordenador, "receber" | "estadoPlano">;
+  coordenador?: Pick<Coordenador, "receber" | "estadoPlano"> & Partial<Pick<Coordenador, "cancelar">>;
   gestao?: () => Pick<Gestao, "criarProjeto" | "adicionarAgente"> | undefined; // padrão: a mesma gestão das rotas do servidor
 }): FerramentasPainel {
   // Os erros voltam ao cérebro como resultado da ferramenta, para ele explicar em vez de inventar.
@@ -64,6 +64,7 @@ export function criarFerramentas(d: {
     parar(projetoId, agente) {
       const s = sessao(projetoId);
       const a = agenteDe(s, agente, false);
+      if (!a) d.coordenador?.cancelar?.(projetoId); // o plano que a IA ainda escrevia
       if (a ? s.agente(a)?.ocupado : s.ocupado) s.parar(a);
     },
     liberar(projetoId, agente) {

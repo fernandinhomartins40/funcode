@@ -32,6 +32,7 @@ export interface DepsGestao {
   transmitir(e: EventoWs): void;
   reavaliar(): void;
   persistir?(s: Sessao): void; // estado.json depois de trocar a conta ou descartar a cópia
+  aoRemover?(id: string): void; // o projeto saiu do painel: quem guarda algo dele esquece
   abrirLogin?: typeof abrirLogin; // injeção para testes
   apagarChave?: typeof apagarChave; // injeção para testes: sem tocar no cofre real
 }
@@ -224,6 +225,7 @@ export function criarGestao(d: DepsGestao) {
     s.removeAllListeners(); // o "mudou" do parar() não pode reenviar o projeto removido
     s.parar(); // cancela a retomada agendada de uma pausa
     d.sessoes.delete(id);
+    d.aoRemover?.(id);
     gravarConfig("projetos.json", lerConfig<Projeto>("projetos.json").filter((p) => p.id !== id));
     avisarTudo();
     d.reavaliar();

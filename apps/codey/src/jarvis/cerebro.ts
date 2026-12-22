@@ -1,25 +1,16 @@
-// Cérebro da esfera: a conversa livre, que vai usar a IA e a conta do aluno (tarefa C3 do plano). Enquanto não existe,
-// criarCerebro devolve o contrato Cerebro avisando isso, sem fingir resposta. Os comandos prontos (comandos.ts) não passam
-// por aqui. O retrato do painel e as ferramentas, com as travas de segurança, já estão prontos para o cérebro novo.
-import type { Cerebro, FerramentasPainel } from "./contratos.js";
+// Cérebro da esfera: a conversa livre, com a IA e a conta que o aluno escolheu, pelo programa dela (pergunta.ts). Os
+// comandos prontos (comandos.ts) não passam por aqui. A IA só escreve texto: para agir ela pede uma das FERRAMENTAS
+// abaixo (acoes.ts), e quem confere e executa é este arquivo.
+import { randomBytes } from "node:crypto";
+import type { Cerebro, EventosResposta, FerramentasPainel, MensagemSalva } from "./contratos.js";
+import { criarLeitorDeAcoes } from "./acoes.js";
 import type { Passo } from "./fluxos.js";
+import { criarDivisor } from "./frases.js";
+import { PERSONA } from "./persona.js";
 import { NOME_PROVEDOR, PROVEDORES, type Provedor } from "../motores/contrato.js";
+import type { Resposta } from "../pergunta.js";
 import type { ProjetoResumo, Tarefa } from "../tipos.js";
 import { projetoParecido } from "../voz/roteador.js";
-
-export const AINDA_SEM_CONVERSA = "A conversa livre ainda não está disponível. Os comandos prontos funcionam: abrir um projeto, status, parar.";
-
-export function criarCerebro(): Cerebro {
-  return {
-    async conversar(texto, eventos) {
-      if (texto.trim()) eventos.erro(AINDA_SEM_CONVERSA);
-      eventos.fim();
-    },
-    interromper() {},
-    esquecer() {},
-    async encerrar() {},
-  };
-}
 
 export interface Ferramenta {
   nome: string;
@@ -66,13 +57,15 @@ function fluxos(f: FerramentasPainel) {
 const comAgente = (nome: string, agente?: Provedor) => (agente ? `${nome} (${NOME_PROVEDOR[agente]})` : nome);
 
 // R1-01: o modelo pode ser induzido pelo log dos agentes. Ações sensíveis só rodam se a fala do usuário pediu,
-// conferido aqui no código. shortcut: lista de verbos, não entende negação ("não aprova"); trocar por confirmação no painel.
+// conferido aqui no código. shortcut: lista de verbos, com a negação colada neles; trocar por confirmação no painel.
 const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const APROVAR = /\b(?:aprov\w*|permit\w*|autoriz\w*|confirm\w*|liber\w*|pode|podes|sim|deixa|manda ver)\b/;
 const CRIAR = /\b(?:cri[ae]\w*|cadastr\w*|adicion\w*|inclu\w*|registr\w*|coloc\w*|poe|por|bota\w*|chama\w*)\b/;
+const NAO_APROVA = /\b(?:nao|nunca|nem|jamais|sem)\s+(?:\w+\s+){0,2}(?:aprov|permit|autoriz|confirm|liber|pode|deix)/;
 /** A fala pede a ação? Aprovar olha só a fala atual; criar olha as 3 últimas (a conversa pergunta pasta e conta). */
 export function falaPede(acao: "aprovar" | "criar", falas: string[]): boolean {
   const re = acao === "aprovar" ? APROVAR : CRIAR;
+  if (acao === "aprovar" && NAO_APROVA.test(semAcento(falas.at(-1) ?? ""))) return false;
   return falas.slice(acao === "aprovar" ? -1 : -3).some((f) => re.test(semAcento(f)));
 }
 const NAO_FIZ = "Não fiz:";
@@ -347,3 +340,163 @@ export function rodarFerramenta(nome: string, argumentos: string, f: Ferramentas
   }
 }
 export const executarFerramenta = (...a: Parameters<typeof rodarFerramenta>): string => rodarFerramenta(...a).texto;
+
+// ---------- A conversa ----------
+
+/** Uma linha por ferramenta: é a parte fixa das instruções, e cada letra gasta o limite do aluno. */
+const LISTA = FERRAMENTAS.map((t) => {
+  const args = Object.entries(t.parametros).map(([nome, p]) => `${nome}${t.opcionais?.includes(nome) ? "?" : ""}: ${p.description}`);
+  return `- ${t.nome}(${args.join("; ")}): ${t.descricao}`;
+}).join("\n");
+
+export const INSTRUCOES = `${PERSONA}
+
+Ferramentas ("?" é opcional):
+${LISTA}
+
+Para usar uma ferramenta, escreva uma linha só, exatamente assim, trocando CODIGO pelo código que vem no fim da mensagem:
+@acao-CODIGO {"nome":"parar","args":{"projetoId":"id do projeto"}}
+A linha fica no fim da resposta, sem cerca de código, e o aluno não a vê. Não diga antes o que a ferramenta vai fazer: ela mesma responde. listar_projetos, ver_projeto e uso_das_contas devolvem dados para você ler e só então responder. Sem precisar de ferramenta, só responda.`;
+
+const MAX_GUARDADAS = 60; // mensagens em data/codey.json
+const MAX_ENVIADAS = 12; // seis idas e voltas acompanham cada pergunta
+const MAX_LETRAS = 700; // de cada mensagem antiga
+const RECENTE_MS = 30 * 60_000; // uma pergunta de ontem não é retomada hoje
+const MAX_RODADAS = 3; // pedidos à IA por fala: ler dados, agir, responder
+const MAX_ACOES = 4;
+
+const MARCAS = /<<(?:dados do agente|fim dos dados)[^>\n]*>>/g;
+/** Texto de projeto, arquivo ou IA entre as marcas de dado, sem deixar que ele feche a marca por conta própria. */
+export const comoDado = (t: string) => `${DADOS_DO_AGENTE}\n${t.replace(MARCAS, "").trim()}\n${FIM_DADOS}`;
+
+export interface OpcoesCerebro {
+  ferramentas: FerramentasPainel;
+  /** Uma pergunta à IA que o aluno escolheu; ou o motivo de não haver uma, ou o cartão para ele escolher. */
+  ia(fala: string): { perguntar(sistema: string, texto: string, sinal: AbortSignal, aoTexto: (t: string) => void): Promise<Resposta> } | { aviso: string } | { passo: Passo };
+  /** Dados do momento: painel, projeto na tela, memória dele. Vão marcados como dado. */
+  contexto?(): string;
+  /** O que o aluno acabou de pedir e foi resolvido sem a IA. */
+  locais?(): string[];
+  historicoSalvo?: MensagemSalva[];
+  aoSalvarHistorico?(h: MensagemSalva[]): void;
+  codigo?(): string; // testes
+}
+
+export function criarCerebro(o: OpcoesCerebro): Cerebro {
+  // data/codey.json editado à mão ou estragado: entradas inválidas ficam de fora em vez de derrubar a subida.
+  let historico: MensagemSalva[] = (o.historicoSalvo ?? []).filter((m) => (m?.papel === "user" || m?.papel === "assistant") && typeof m.texto === "string" && typeof m.quando === "number").slice(-MAX_GUARDADAS);
+  let atual: { abort: AbortController; feito: Promise<void> } | undefined;
+  const codigo = o.codigo ?? (() => randomBytes(4).toString("hex"));
+
+  function guardar(fala: string, dito: string): void {
+    const quando = Date.now();
+    historico.push({ papel: "user", texto: fala, quando }, { papel: "assistant", texto: dito || "(interrompido)", quando });
+    historico = historico.slice(-MAX_GUARDADAS);
+    try {
+      o.aoSalvarHistorico?.(historico.slice());
+    } catch (e) {
+      console.error(`[codey] conversa não salva: ${(e as Error).message}`);
+    }
+  }
+
+  async function turno(fala: string, eventos: EventosResposta, sinal: AbortSignal): Promise<void> {
+    const ia = o.ia(fala);
+    if ("aviso" in ia) return eventos.erro(ia.aviso);
+    if ("passo" in ia) {
+      eventos.cartao?.(o.ferramentas.fluxos?.atual() ?? null);
+      return eventos.frase(ia.passo.fala);
+    }
+    const meu = historico; // esquecer() troca a lista: um turno antigo não suja a conversa nova
+    const recentes = historico.filter((m) => m.quando > Date.now() - RECENTE_MS).slice(-MAX_ENVIADAS);
+    const falas = [...recentes.filter((m) => m.papel === "user").map((m) => m.texto), fala].slice(-3);
+    const cod = codigo();
+    const antes = recentes.map((m) => `${m.papel === "user" ? "Aluno" : "Codey"}: ${curto(m.texto.replace(/\s+/g, " "), MAX_LETRAS)}`);
+    const partes = [
+      o.contexto ? comoDado(o.contexto()) : "",
+      antes.length || o.locais?.().length ? `Conversa até aqui:\n${[...antes, ...(o.locais?.() ?? [])].join("\n")}` : "",
+      `Mensagem do aluno: ${fala}`,
+    ].filter(Boolean);
+
+    let dito = "";
+    let agiu = false; // uma ferramenta já fez algo: a conversa precisa lembrar, mesmo se a IA cair depois
+    const divisor = criarDivisor();
+    const falar = (frases: string[]) => {
+      if (sinal.aborted) return;
+      for (const f of frases) {
+        dito += (dito ? " " : "") + f;
+        eventos.frase(f);
+      }
+    };
+    try {
+      for (let rodada = 1; rodada <= MAX_RODADAS; rodada++) {
+        const leitor = criarLeitorDeAcoes(cod);
+        const r = await ia.perguntar(INSTRUCOES, [...partes, `Código das ações: ${cod}`].join("\n\n"), sinal, (t) => falar(divisor.adicionar(leitor.adicionar(t))));
+        if (sinal.aborted) return;
+        falar(divisor.adicionar(leitor.finalizar()));
+        falar(divisor.finalizar());
+        // A resposta que parou no meio não age: a ação pode ter vindo cortada.
+        if (!r.ok) return eventos.erro(r.erro ?? "Não consegui responder agora.");
+        const acoes = leitor.acoes.slice(0, MAX_ACOES);
+        if (!acoes.length) {
+          if (!dito) eventos.erro("A resposta veio vazia. Tente de outro jeito.");
+          return;
+        }
+        const passos: Passo[] = [];
+        const resultados = acoes.map((a) => {
+          const x = rodarFerramenta(a.nome, a.argumentos, o.ferramentas, falas);
+          if (x.passo) passos.push(x.passo);
+          return `${a.nome || "ação"}: ${x.texto}`;
+        });
+        if (passos.length) agiu = true;
+        // Tudo feito e já dito: não gasta outro pedido só para a IA repetir a confirmação.
+        if (passos.length === acoes.length) {
+          const cartao = o.ferramentas.fluxos?.atual() ?? null;
+          eventos.cartao?.(cartao);
+          for (const p of passos) if (p.abrir) eventos.abrir?.(p.abrir);
+          return falar((cartao ? passos.slice(-1) : passos).map((p) => p.fala)); // duas com cartão: só o último ficou na tela
+        }
+        if (rodada === MAX_RODADAS) return eventos.erro("Não consegui terminar esse pedido. Tente dizer de outro jeito.");
+        partes.push(`Você pediu: ${acoes.map((a) => a.nome).join(", ")}. Resultado:\n${comoDado(resultados.join("\n\n"))}\nAgora responda ao aluno${rodada === MAX_RODADAS - 1 ? ", sem pedir mais dados" : ""}.`);
+      }
+    } finally {
+      if (meu === historico && (dito || agiu)) guardar(fala, dito);
+    }
+  }
+
+  const interromper = () => atual?.abort.abort();
+  return {
+    async conversar(texto, eventos) {
+      // Fala nova por cima de uma resposta: interrompe e espera o programa da IA fechar antes de abrir outro.
+      while (atual) {
+        const anterior = atual;
+        anterior.abort.abort();
+        await anterior.feito;
+        if (atual === anterior) atual = undefined;
+      }
+      if (!texto.trim()) return eventos.fim();
+      const abort = new AbortController();
+      const vez = { abort, feito: Promise.resolve() };
+      vez.feito = turno(texto.trim(), eventos, abort.signal)
+        .catch((e: Error) => {
+          console.error(`[codey] conversa: ${e.message}`);
+          eventos.erro("O Codey falhou agora. Tente de novo.");
+        })
+        .finally(() => {
+          if (atual === vez) atual = undefined;
+          eventos.fim();
+        });
+      atual = vez;
+      return vez.feito;
+    },
+    interromper,
+    esquecer() {
+      interromper();
+      historico = [];
+      o.aoSalvarHistorico?.([]);
+    },
+    async encerrar() {
+      interromper();
+      await atual?.feito;
+    },
+  };
+}

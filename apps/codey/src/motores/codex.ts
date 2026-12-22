@@ -323,7 +323,7 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
       spawn("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => proc.kill()); // assíncrono, como no acp.ts
     else proc.kill();
   };
-  if (op.conversa && !final.ok && vivo()) matar(); // cancelada ou parada: não deixa nada gerando na conta do aluno
+  if (op.conversa && vivo()) proc.kill(); // já respondeu, ou foi cancelada: não abriu nada além dele, e nada fica gerando na conta do aluno
   else if (vivo()) setTimeout(() => vivo() && matar(), 2000).unref();
   return final;
 }

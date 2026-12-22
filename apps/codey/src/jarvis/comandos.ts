@@ -8,7 +8,7 @@ import { controle, normalizar, pedidoDaVoz, prefixoDeProjeto, prefixoParecido, p
 
 export interface DepsComandos {
   projetos(): ProjetoResumo[];
-  plano(projetoId: string): { tarefas: Tarefa[]; resumo: string; aguardando?: boolean }; // aguardando: plano proposto, espera o ok
+  plano(projetoId: string): { tarefas: Tarefa[]; resumo: string; aguardando?: boolean; montando?: boolean }; // aguardando: plano proposto, espera o ok; montando: a IA ainda escreve
   /** Pedido ao coordenador do projeto, como a mensagem sem menção da tela. */
   pedir(projetoId: string, texto: string): void;
   responderPermissao(projetoId: string, permissaoId: string, permitir: boolean): void;
@@ -23,6 +23,7 @@ export interface DepsComandos {
 export interface RespostaLocal {
   fala: string;
   abrir?: string; // projeto que a tela deve abrir
+  perguntar?: string; // fala que ficou esperando esta escolha: segue para o cérebro
 }
 
 const junta = (n: string[]) => (n.length < 2 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} e ${n.at(-1)}`);
@@ -33,6 +34,7 @@ const ocupado = (p: ProjetoResumo) => p.agentes.some((a) => a.status === "trabal
 const RELATORIO = /^(?:(?:o |um )?relatorio(?: geral| do dia| de hoje| dos projetos)?|(?:me )?(?:da|de|passa|manda|fala|faz|faca)(?: (?:o|um|ai o))? relatorio(?: geral| do dia| de hoje| dos projetos)?|como (?:estao|andam|vao) (?:os|meus|todos os) projetos)$/;
 const STATUS = /^(?:status|resumo|novidades|como (?:esta|estao|anda|andam|vai|vao)(?: (?:tudo|as coisas|os projetos|meus projetos|todos os projetos))?|o que (?:esta|ta) (?:acontecendo|rolando)|quem (?:esta|ta) trabalhando|(?:alguem|algum projeto|quem) precisa de mim|me (?:da|de) um resumo)$/;
 const FALTA = /^(?:o )?(?:que (?:ainda )?falta(?: fazer)?|que ficou faltando|onde (?:eu )?parei|onde paramos|plano)$/;
+const PROXIMO_PASSO = /^(?:(?:e )?(?:agora )?(?:qual|quais|me (?:diz|fala|mostra)(?: qual)?) (?:e |eh |sao )?(?:o |os |a )?(?:meu |minha )?(?:proxim[oa]s? (?:passos?|missao|etapa|tarefa))|(?:o |a )?(?:meu |minha )?proxim[oa] (?:passo|missao|etapa|tarefa)|(?:e )?(?:o )?que (?:(?:e que )?eu )?(?:faco|devo fazer|tenho (?:que|de) fazer|preciso fazer) agora|(?:e )?agora(?: o que (?:eu )?faco)?)$/;
 const DE_PROJETO = "(?: (?:no|na|do|da|para o|para a|pro|pra|o|a|em|de))?(?: projeto)? ";
 const COMO_ESTA = new RegExp(`^(?:como (?:esta|ta|anda|vai|ficou)|status|resumo|novidades)${DE_PROJETO}(.+)$`);
 const FALTA_NO = new RegExp(`^(?:o )?(?:que (?:ainda )?falta(?: fazer)?|onde (?:eu )?parei|onde paramos|plano)${DE_PROJETO}(.+)$`);
@@ -94,6 +96,28 @@ function comoFoiDito(original: string, fim = ""): string {
   return n ? original.trim().replace(/[.!?]+$/, "").replace(/,?\s+por favor$/i, "").split(/\s+/).slice(-n).join(" ") : "";
 }
 
+/**
+ * "Próximo passo", só com o que o app sabe. As missões da jornada ainda não abrem aqui (tarefa E1): diz isso e aponta o
+ * que está mesmo esperando o aluno, sem inventar missão.
+ */
+export function contarProximoPasso(ps: ProjetoResumo[], plano: DepsComandos["plano"], naTela?: string): RespostaLocal {
+  const ordem = [...ps].sort((a, b) => Number(b.id === naTela) - Number(a.id === naTela)); // o projeto aberto vem antes
+  const sem = "Nenhuma missão aberta.";
+  if (!ps.length) return { fala: `${sem} Comece criando um projeto: diga "cria um projeto".` };
+  const pede = ordem.find((p) => p.permissoes.length);
+  if (pede) return { fala: `${sem} O que espera você: ${contarProjeto(pede)}`, abrir: pede.id };
+  const espera = ordem.find((p) => plano(p.id).aguardando);
+  if (espera) return { fala: `${sem} O plano do ${espera.nome} espera o seu ok.`, abrir: espera.id };
+  const andando = ordem.find((p) => ocupado(p) || plano(p.id).montando);
+  if (andando) return { fala: `${sem} ${plano(andando.id).montando ? `Estou montando o plano do ${andando.nome}.` : contarProjeto(andando)}` };
+  for (const p of ordem) {
+    const t = plano(p.id).tarefas.find((x) => x.estado !== "feito");
+    if (t) return { fala: `${sem} No plano do ${p.nome}, a próxima tarefa é: ${t.titulo}.`, abrir: p.id };
+  }
+  const p = ordem.find((x) => x.id === naTela) ?? (ps.length === 1 ? ps[0] : undefined);
+  return { fala: `${sem} ${p ? `Diga o que você quer fazer no ${p.nome}.` : "Abra um projeto e diga o que você quer fazer nele."}` };
+}
+
 export function criarComandos(d: DepsComandos) {
   /** `esperaResposta`: a última fala do Codey foi uma pergunta; "sim" e "não" soltos são a resposta dela. */
   return function resolver(texto: string, esperaResposta = false): RespostaLocal | undefined {
@@ -120,10 +144,11 @@ export function criarComandos(d: DepsComandos) {
       return { fala: `${permitir ? "Permitido" : "Negado"} no ${alvo.projeto.nome}: ${acao(pedido)}.` };
     }
     function parar(id?: string): RespostaLocal {
-      const rodando = ps.filter(ocupado);
+      const mexendo = (p: ProjetoResumo) => ocupado(p) || !!d.plano(p.id).montando;
+      const rodando = ps.filter(mexendo);
       const p = id ? ps.find((x) => x.id === id) : rodando.length === 1 ? rodando[0] : undefined;
       if (!p) return { fala: rodando.length ? `Parar qual: ${junta(rodando.map((x) => x.nome))}?` : "Ninguém está trabalhando agora." };
-      if (!ocupado(p)) return { fala: `O ${p.nome} já está parado.` };
+      if (!mexendo(p)) return { fala: `O ${p.nome} já está parado.` };
       d.parar(p.id);
       return { fala: `Parei o ${p.nome}.` };
     }
@@ -141,6 +166,7 @@ export function criarComandos(d: DepsComandos) {
     // 1. Comandos inteiros, sem projeto.
     if (d.relatorio && RELATORIO.test(t)) return { fala: d.relatorio() };
     if (STATUS.test(t)) return { fala: contarTudo(ps) };
+    if (PROXIMO_PASSO.test(t)) return contarProximoPasso(ps, d.plano, d.naTela?.());
     if (FALTA.test(t)) {
       const com = ps.map((p) => ({ p, plano: d.plano(p.id) })).filter((x) => x.plano.tarefas.some((y) => y.estado !== "feito"));
       if (!com.length) return { fala: "Nenhum plano tem tarefa em aberto." };
@@ -229,9 +255,20 @@ export function criarCodey(cerebro: () => Cerebro, resolver: ReturnType<typeof c
       return { fala: (e as Error).message };
     }
   }
-  function entregar(r: RespostaLocal, texto: string, eventos: EventosResposta): void {
+  async function pelaIa(texto: string, eventos: EventosResposta): Promise<void> {
+    let ultima = "";
+    await cerebro().conversar(texto, { ...eventos, frase: (f) => ((ultima = f), eventos.frase(f)) });
+    perguntou = /\?\s*$/.test(ultima);
+    locais = [];
+  }
+  function entregar(r: RespostaLocal, texto: string, eventos: EventosResposta): Promise<void> | void {
     cerebro().interromper(); // uma resposta antiga não continua por cima do comando
     perguntou = false;
+    if (r.perguntar) {
+      eventos.cartao?.(fluxos?.atual() ?? null);
+      eventos.frase(r.fala);
+      return pelaIa(r.perguntar, eventos);
+    }
     locais = [...locais, `Aluno: ${texto.trim()} / Codey: ${r.fala}`].slice(-3);
     eventos.cartao?.(fluxos?.atual() ?? null); // antes da fala: o cartão aparece enquanto a voz sintetiza
     if (r.abrir) eventos.abrir?.(r.abrir);
@@ -243,10 +280,7 @@ export function criarCodey(cerebro: () => Cerebro, resolver: ReturnType<typeof c
       // A resposta de um cartão na tela vem antes dos comandos: "sim" é dele, não de uma permissão.
       const r = local(() => fluxos?.ouvir(texto) ?? resolver(texto, perguntou));
       if (r) return entregar(r, texto, eventos);
-      let ultima = "";
-      await cerebro().conversar(texto, { ...eventos, frase: (f) => ((ultima = f), eventos.frase(f)) });
-      perguntou = /\?\s*$/.test(ultima);
-      locais = [];
+      return pelaIa(texto, eventos);
     },
     async escolher(cartao, opcoes, texto, eventos) {
       const rotulos = fluxos?.atual()?.opcoes.filter((o) => opcoes.includes(o.id)).map((o) => o.rotulo).join(", ");

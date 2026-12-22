@@ -235,7 +235,7 @@ export function ProjetoAberto({
   async function enviar() {
     const t = texto.trim();
     if (!t) return;
-    // Sem menção vai ao coordenador (sem chave dele, à IA principal); com @, direto para quem foi chamado.
+    // Sem menção vai ao coordenador (sem Claude nem Codex no projeto, à IA principal); com @, direto para quem foi chamado.
     const m = t.match(MENCAO);
     const alvo = m?.[2].toLowerCase();
     const corpo = m && m.index === 0 ? t.replace(MENCAO, "").trim() : t;
@@ -261,11 +261,13 @@ export function ProjetoAberto({
       ? { ouvindo: "Ouvindo", pensando: "Pensando", falando: "Falando", espera: "" }[estado]
       : trabalhando.length
         ? `${junta(trabalhando.map((x) => NOME_PROVEDOR[x.provedor]))} trabalhando`
+        : plano?.montando
+          ? "Montando o plano"
         : pedidos.length
           ? "Esperando você"
           : `${junta(p.agentes.map((x) => NOME_PROVEDOR[x.provedor]))} ${varios ? "prontos" : "pronto"}`;
   // Com as IAs trabalhando, o plano e os cartões já contam tudo: aqui fica só quem trabalha.
-  const legenda = recente ? ultima : plano?.aguardando || ocupado(p) ? "" : plano && plano.tarefas.length > 0 ? plano.resumo : conversando ? "" : `O que vamos fazer no ${p.nome}?`;
+  const legenda = recente ? ultima : plano?.aguardando || plano?.montando || ocupado(p) ? "" : plano && plano.tarefas.length > 0 ? plano.resumo : conversando ? "" : `O que vamos fazer no ${p.nome}?`;
 
   return (
     <main className="central projeto" data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>
@@ -409,6 +411,7 @@ export function ProjetoAberto({
               projetoId={p.id}
               onComecar={() => void post(`/projetos/${p.id}/coordenador/comecar`)}
               onAjustar={() => campoRef.current?.focus()}
+              onPararPlano={() => void post(`/projetos/${p.id}/coordenador/parar`)}
             />
             {juntos.length > 1 && <p className="nota">{junta(juntos.map((x) => NOME_PROVEDOR[x.provedor]))} estão na mesma pasta ao mesmo tempo, sem cópia isolada.</p>}
             {p.agentes.map((x) => {
