@@ -5,7 +5,6 @@ export { NOME_PROVEDOR, PROVEDORES };
 
 /** Grupo das contas na tela de Contas: a conta é da empresa, a IA é o motor. */
 export const GRUPO_CONTA: Record<Provedor, string> = { claude: "Claude", codex: "ChatGPT / Codex", antigravity: "Google / Antigravity" };
-export const ENTRAR_COM: Record<Provedor, string> = { claude: "Entrar com Claude", codex: "Entrar com ChatGPT", antigravity: "Entrar com Google" };
 /** Nome da conta criada sem o usuário digitar. */
 export const CONTA_PADRAO: Record<Provedor, string> = { claude: "Pessoal", codex: "ChatGPT", antigravity: "Google" };
 /** Pasta padrão, só para mostrar; quem cria é o motor no servidor. */

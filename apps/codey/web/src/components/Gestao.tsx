@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { ListaPastas, NovoPerfil, PerfilResumo, Provedor } from "../../../src/tipos";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { EstadoLoginIa, ListaPastas, NovoPerfil, PerfilResumo, Provedor } from "../../../src/tipos";
+import { IAS_DAS_BOAS_VINDAS } from "../../../src/ofertas";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/socket";
-import { CONTA_PADRAO, ENTRAR_COM, GRUPO_CONTA, PASTA_PADRAO, PROVEDORES } from "@/lib/projetos";
+import { CONTA_PADRAO, GRUPO_CONTA, PASTA_PADRAO } from "@/lib/projetos";
 
 declare global {
   interface Window {
@@ -19,38 +20,86 @@ const Erro = ({ texto }: { texto: string | null }) =>
 
 // ---------- Login das contas ----------
 
-/** Login OAuth de uma conta: abre a janela pelo servidor e espera o evento "perfis" dizer logado. */
+const ANDANDO = ["abrindo", "esperando", "conferindo"];
+
+/**
+ * Login de uma conta. Claude e ChatGPT acontecem na própria tela: o servidor diz o link, o fim e o erro (GET /api/login).
+ * O Antigravity abre uma janela e termina no evento "perfis" ou "login".
+ */
 export function useLogin(perfis: PerfilResumo[], recarregar: () => Promise<void>) {
   const [aguardando, setAguardando] = useState<string | null>(null);
   const [conectada, setConectada] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [detalhe, setDetalhe] = useState<EstadoLoginIa | null>(null);
   const [fim, setFim] = useState<string | null>(null); // conta cuja janela de login terminou (evento "login")
+  const [criando, setCriando] = useState(false);
+
+  // A tela foi reaberta no meio de um login: volta a acompanhar.
+  useEffect(() => {
+    void api<{ login: EstadoLoginIa | null }>("GET", "/login").then((r) => {
+      const l = r.ok ? r.dados.login : null;
+      if (l && ANDANDO.includes(l.status)) setAguardando(l.perfil);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!aguardando) return;
+    let parado = false;
+    const olhar = async () => {
+      const r = await api<{ login: EstadoLoginIa | null }>("GET", "/login");
+      const l = r.ok ? r.dados.login : null;
+      if (parado || !l || l.perfil !== aguardando) return;
+      setDetalhe(l);
+      if (l.status === "feito") {
+        await recarregar();
+        setConectada(l.perfil);
+        setAviso(l.aviso ?? null);
+        setAguardando(null);
+      } else if (l.status === "erro") {
+        setErro(l.erro ?? "O login não terminou. Tente de novo.");
+        setAguardando(null);
+      }
+    };
+    void olhar();
+    const t = setInterval(() => void olhar(), 1000);
+    return () => {
+      parado = true;
+      clearInterval(t);
+    };
+    // recarregar muda a cada desenho: o que importa é quem se espera
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aguardando]);
 
   useEffect(() => {
     if (!aguardando) return;
     const conta = perfis.find((p) => p.id === aguardando);
-    if (conta?.logado) {
+    if (conta?.provedor !== "antigravity") return;
+    if (conta.logado) {
       setConectada(aguardando);
       setAguardando(null);
     } else if (fim === aguardando) {
       // Sem arquivo de login (Antigravity) o fim da janela é tudo o que se sabe.
-      if (conta?.logado === null) setConectada(aguardando);
-      else setErro(`O login de ${conta?.nome ?? aguardando} não terminou. Tente de novo.`);
+      if (conta.logado === null) setConectada(aguardando);
+      else setErro(`O login de ${conta.nome} não terminou. Tente de novo.`);
       setAguardando(null);
     }
   }, [aguardando, fim, perfis]);
 
   // O recado de sucesso não fica na tela para sempre.
   useEffect(() => {
-    if (!conectada) return;
+    if (!conectada || aviso) return;
     const t = setTimeout(() => setConectada(null), 10_000);
     return () => clearTimeout(t);
-  }, [conectada]);
+  }, [conectada, aviso]);
 
   async function entrar(id: string) {
     setErro(null);
+    setAviso(null);
     setConectada(null);
+    setDetalhe(null);
     setFim(null);
+    setAguardando(null);
     const r = await api("POST", `/perfis/${id}/login`, {});
     if (r.ok) setAguardando(id);
     else setErro(r.erro);
@@ -66,24 +115,84 @@ export function useLogin(perfis: PerfilResumo[], recarregar: () => Promise<void>
     return true;
   }
 
-  /** Entrar de um grupo: a conta sem login daquela IA; se não houver, cria uma. */
-  function entrarNaIa(provedor: Provedor) {
+  /** Entrar numa IA: a conta dela que está sem login; se não houver, cria uma. */
+  async function entrarNaIa(provedor: Provedor) {
+    if (criando) return;
+    setCriando(true); // dois toques seguidos não criam duas contas
     const sem = perfis.find((p) => p.provedor === provedor && p.logado !== true);
-    void (sem ? entrar(sem.id) : criarEEntrar({ nome: CONTA_PADRAO[provedor], provedor }));
+    await (sem ? entrar(sem.id) : criarEEntrar({ nome: CONTA_PADRAO[provedor], provedor }));
+    setCriando(false);
   }
 
   function cancelar() {
-    if (aguardando) void api("POST", `/perfis/${aguardando}/login/cancelar`, {}); // fecha a janela de login, se ainda aberta
+    if (aguardando) void api("POST", `/perfis/${aguardando}/login/cancelar`, {}); // fecha o programa (ou a janela) do login
     setAguardando(null);
+    setDetalhe(null);
   }
 
-  return { aguardando, conectada, erro, entrar, entrarNaIa, criarEEntrar, cancelar, aoFim: setFim };
+  return { aguardando, conectada, erro, aviso, detalhe, criando, entrar, entrarNaIa, criarEEntrar, cancelar, aoFim: setFim };
 }
 export type Login = ReturnType<typeof useLogin>;
+
+/** O meio do login de Claude e ChatGPT: navegador, link para copiar e, no Claude, o código que a página mostra. */
+function LoginNaTela({ login, nome }: { login: Login; nome: string }) {
+  const [codigo, setCodigo] = useState("");
+  const [copiado, setCopiado] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const d = login.detalhe!;
+  if (d.status === "conferindo") return <span className="text-fg-2">Conferindo a conta.</span>;
+  if (!d.url) return <span className="text-fg-2">Abrindo o programa de login.</span>;
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(d.url!);
+      setCopiado(true);
+    } catch {
+      setFalha("Não deu para copiar. Selecione o link e use Ctrl C.");
+    }
+  }
+
+  return (
+    <>
+      <span className="text-fg-2">
+        O navegador abre a página oficial. Entre com a conta que deve ficar em {nome}. O Codey não vê a sua senha.
+      </span>
+      <span className="text-fg-2">Se o navegador não abriu, ou está em outra conta, abra o link numa janela anônima:</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <input className="campo min-w-0 flex-1 font-mono text-xs" aria-label="Link de login" readOnly value={d.url} onFocus={(e) => e.target.select()} />
+        <Button onClick={() => void copiar()}>{copiado ? "Copiado" : "Copiar link"}</Button>
+        <a className="underline" href={d.url} target="_blank" rel="noreferrer">
+          Abrir no navegador
+        </a>
+      </span>
+      {d.pedeCodigo && (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const r = await api("POST", "/login/codigo", { codigo });
+            setFalha(r.ok ? null : r.erro);
+            if (r.ok) setCodigo("");
+          }}
+        >
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-fg-2">Se a página mostrar um código, cole aqui</span>
+            <input className="campo font-mono text-[13px]" autoComplete="off" spellCheck={false} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+          </label>
+          <Button type="submit" disabled={!codigo.trim()}>
+            Enviar código
+          </Button>
+        </form>
+      )}
+      <Erro texto={falha} />
+    </>
+  );
+}
 
 /** Espera do login, sucesso ou erro. Nada quando não há login em andamento. */
 export function EstadoLogin({ login, perfis }: { login: Login; perfis: PerfilResumo[] }) {
   const nome = (id: string) => perfis.find((p) => p.id === id)?.nome ?? id;
+  const naTela = login.aguardando && login.detalhe?.perfil === login.aguardando;
   if (login.aguardando)
     return (
       <>
@@ -92,12 +201,13 @@ export function EstadoLogin({ login, perfis }: { login: Login; perfis: PerfilRes
             <span className="dot s-trabalhando mt-0" aria-hidden="true" />
             Aguardando o login de {nome(login.aguardando)}…
           </span>
-          <span className="text-fg-2">
-            Uma janela de login abriu. Entre com a conta que deve ficar em {nome(login.aguardando)}. Use uma janela anônima se o navegador já
-            estiver logado em outra conta.
-          </span>
+          {naTela ? (
+            <LoginNaTela login={login} nome={nome(login.aguardando)} />
+          ) : (
+            <span className="text-fg-2">Se uma janela de login abrir, entre com a conta que deve ficar em {nome(login.aguardando)}.</span>
+          )}
           <span className="flex gap-2">
-            <Button onClick={() => login.entrar(login.aguardando!)}>Abrir de novo</Button>
+            <Button onClick={() => login.entrar(login.aguardando!)}>Começar de novo</Button>
             <Button onClick={login.cancelar}>Cancelar</Button>
           </span>
         </div>
@@ -113,10 +223,13 @@ export function EstadoLogin({ login, perfis }: { login: Login; perfis: PerfilRes
     );
   if (login.conectada)
     return (
-      <p role="status" className="m-0 flex items-center gap-2 text-[13px] font-semibold text-done">
-        <span className="dot s-pronto mt-0" aria-hidden="true" />
-        Conta {nome(login.conectada)} conectada.
-      </p>
+      <div role="status" className="flex flex-col gap-1">
+        <p className="m-0 flex items-center gap-2 text-[13px] font-semibold text-done">
+          <span className="dot s-pronto mt-0" aria-hidden="true" />
+          Conta {nome(login.conectada)} conectada.
+        </p>
+        {login.aviso && <p className="m-0 text-[13px] text-fg-2">{login.aviso}</p>}
+      </div>
     );
   return <Erro texto={login.erro} />;
 }
@@ -242,103 +355,32 @@ export function NavegadorPastas({ inicial, onUsar, onFechar }: { inicial: string
   );
 }
 
-// ---------- Primeiro uso ----------
+// ---------- Sem projeto ----------
 
-function Passo({ n, titulo, feito, children }: { n: number; titulo: string; feito: boolean; children?: ReactNode }) {
-  return (
-    <li className="flex gap-3.5 border-b border-line py-4">
-      <span
-        className={`grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs ${feito ? "border-done bg-done text-bg" : "border-line-strong text-fg-2"}`}
-        aria-hidden="true"
-      >
-        {feito ? "✓" : n}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h2 className={`m-0 text-[15px] font-semibold ${feito ? "text-fg-2" : ""}`}>
-          {titulo}
-          {feito && <span className="sr-only"> (feito)</span>}
-        </h2>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-export function BoasVindas({
-  perfis,
-  temProjeto,
-  vozPronta,
-  login,
-  onNovoProjeto,
-  onContas,
-  onVoz,
-}: {
-  perfis: PerfilResumo[];
-  temProjeto: boolean;
-  vozPronta: boolean;
-  login: Login;
-  onNovoProjeto: () => void;
-  onContas: () => void;
-  onVoz: () => void;
-}) {
-  // Basta uma conta. Login desconhecido (Antigravity) não é sem login.
-  const logada = perfis.find((p) => p.logado) ?? perfis.find((p) => p.logado === null);
-
+/** Já passou pelas boas-vindas e não tem projeto: o que dá para fazer. */
+export function SemProjetos({ perfis, onNovoProjeto, onContas }: { perfis: PerfilResumo[]; onNovoProjeto: () => void; onContas: () => void }) {
+  const logada = perfis.some((p) => IAS_DAS_BOAS_VINDAS.includes(p.provedor) ? p.logado !== false : p.logado === true);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-6">
-      <div className="mx-auto flex w-full max-w-[560px] flex-col">
-        <h1 className="m-0 text-[22px] leading-tight font-semibold tracking-[-0.02em]">Bem-vindo ao Codey</h1>
-        <p className="m-0 mt-1 text-[13px] text-fg-2">Três passos para começar.</p>
-        <ol className="m-0 mt-3 list-none border-t border-line p-0">
-          <Passo n={1} titulo={logada ? `Conta ${logada.nome} ${logada.logado ? "conectada" : "adicionada"}` : "Conecte uma conta"} feito={!!logada}>
-            {!logada && !login.aguardando && (
-              <>
-                <span className="flex flex-wrap gap-2">
-                  {PROVEDORES.map((x, i) => (
-                    <Button key={x} variant={i === 0 ? "solido" : "contorno"} className="px-4 py-2 text-sm" onClick={() => login.entrarNaIa(x)}>
-                      {ENTRAR_COM[x]}
-                    </Button>
-                  ))}
-                </span>
-                <p className="m-0 text-[13px] text-fg-2">
-                  Uma janela de login abre. Entre na conta pelo navegador.
-                  <br />O Codey atualiza sozinho quando terminar.
-                </p>
-              </>
-            )}
-            {(!logada || login.aguardando) && <EstadoLogin login={login} perfis={perfis} />}
-            <button type="button" className="self-start border-0 bg-transparent p-0 text-[13px] text-accent underline" onClick={onContas}>
-              Conectar outra conta (empresa, cliente)
-            </button>
-          </Passo>
-          <Passo n={2} titulo="Adicione um projeto" feito={temProjeto}>
-            {!temProjeto && (
-              <>
-                <p className="m-0 text-[13px] text-fg-2">Escolha a pasta do código e a conta que ele usa.</p>
-                <Button variant={logada && !login.aguardando ? "solido" : "contorno"} className="self-start" onClick={onNovoProjeto}>
-                  + Novo projeto
-                </Button>
-              </>
-            )}
-          </Passo>
-          <Passo n={3} titulo="Opcional: Codey por voz" feito={vozPronta}>
-            {!vozPronta && (
-              <>
-                <p className="m-0 text-[13px] text-fg-2">Baixe os modelos de voz. Escrevendo, o Codey já conversa sem eles.</p>
-                <Button className="self-start" onClick={onVoz}>
-                  Configurar
-                </Button>
-              </>
-            )}
-          </Passo>
-        </ol>
-        <h2 className="m-0 mt-5 text-[15px] font-semibold">Como funciona</h2>
-        <ul className="m-0 mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[13px] text-fg-2">
-          <li>Um projeto pode ter uma equipe: Claude, Codex e Antigravity, em Incluir uma IA. Use @claude, @codex ou @antigravity para falar com uma só.</li>
-          <li>Mensagem sem @ vira um plano, montado pelo Claude ou pelo Codex do projeto. Nada começa antes do seu ok.</li>
-          <li>Imagem e vídeo: qualquer IA pede à IA de mídia do projeto, escolhida no menu do projeto.</li>
-          <li>Limite da conta: um aviso mostra as saídas, como passar para outra IA ou conta com um toque. Nada troca sozinho.</li>
-          <li>Celular: ligue Usar pelo celular, em Ajustes, e abra o menu Projetos do super painel.</li>
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3">
+        <h1 className="m-0 text-[22px] leading-tight font-semibold tracking-[-0.02em]">Nenhum projeto ainda</h1>
+        {!logada && <p className="m-0 text-[13px] text-fg-2">Falta conectar uma IA. Sem ela não dá para conversar nem criar.</p>}
+        <span className="flex flex-wrap gap-2">
+          {!logada && (
+            <Button variant="solido" onClick={onContas}>
+              Conectar uma IA
+            </Button>
+          )}
+          <Button variant={logada ? "solido" : "contorno"} onClick={onNovoProjeto}>
+            + Novo projeto
+          </Button>
+        </span>
+        <h2 className="m-0 mt-3 text-[15px] font-semibold">Como funciona</h2>
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[13px] text-fg-2">
+          <li>Um projeto pode ter uma equipe, em Incluir uma IA. Use @claude ou @codex para falar com uma só.</li>
+          <li>Mensagem sem @ vira um plano. Nada começa antes do seu ok.</li>
+          <li>Antes de rodar um comando, a IA mostra Permitir ou Negar.</li>
+          <li>Limite da conta: um aviso mostra as saídas. O Codey nunca troca de conta sozinho.</li>
         </ul>
       </div>
     </div>

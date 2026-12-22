@@ -12,7 +12,9 @@ import { useFilaAtencao, useResumoAoVoltar } from "@/lib/atencao";
 import { useAssistente } from "@/lib/assistente";
 import { pararAudio } from "@/lib/reprodutor";
 import { BotaoConversa, CampoAssistente, IndicadorEscuta, PainelAssistente, pendencias } from "@/components/Assistente";
-import { BoasVindas, useLogin } from "@/components/Gestao";
+import { SemProjetos, useLogin } from "@/components/Gestao";
+import { Inicio } from "@/components/Inicio";
+import { useInicio } from "@/lib/inicio";
 import { Ajustes, SECOES, type Secao } from "@/components/Ajustes";
 import { Central } from "@/components/Central";
 import { CartaoCodey } from "@/components/CartaoCodey";
@@ -106,7 +108,7 @@ export default function App() {
   if (selecionado) ultimoAberto.current = selecionado;
   const emUso = projetos.find((p) => p.id === ultimoAberto.current) ?? projetos[0];
   const login = useLogin(estado?.perfis ?? [], recarregar);
-  const boasVindas = !!estado && !selecionado && (projetos.length === 0 || !estado.perfis.some((p) => p.logado !== false)); // login desconhecido não é sem login
+  const primeiroUso = useInicio(!!estado);
   useEffect(() => iniciarVidro(), []);
   const { projetoNaTela } = assistente;
   const naTela = aba === "projetos" ? aberto?.id : undefined;
@@ -143,11 +145,9 @@ export default function App() {
     window.addEventListener("popstate", f);
     return () => window.removeEventListener("popstate", f);
   }, []);
-  // A lista é uma tela só; formulários e boas-vindas sem projeto ficam na outra.
-  const naLista = !aberto && !(boasVindas && projetos.length === 0);
   const entrar = (perfilId: string) => {
     void login.entrar(perfilId);
-    if (!boasVindas) irParaSecao("contas"); // a espera do login aparece em Contas
+    irParaSecao("contas"); // a espera do login aparece em Contas
   };
   const fila = useFilaAtencao(projetos, voz);
   proximoRef.current = fila.proximo;
@@ -250,6 +250,21 @@ export default function App() {
     </>
   ) : undefined;
 
+  // Primeiro uso: só as boas-vindas, até terminar ou pular.
+  if (estado && primeiroUso.inicio && !primeiroUso.inicio.concluidas)
+    return (
+      <div className="casca">
+        <Fundo />
+        <Inicio
+          inicio={primeiroUso.inicio}
+          atualizar={primeiroUso.atualizar}
+          perfis={estado.perfis}
+          login={login}
+          onPronto={(id) => (id ? abrir(id) : irPara("central"))}
+        />
+      </div>
+    );
+
   return (
     <div className="casca">
       <Fundo />
@@ -293,7 +308,9 @@ export default function App() {
           <Button onClick={resumo.dispensar}>Dispensar</Button>
         </div>
       )}
-      {aba === "central" ? (
+      {estado && !primeiroUso.pronto ? (
+        <main className="flex flex-1 items-center justify-center text-[13px] text-fg-3">Carregando.</main>
+      ) : aba === "central" ? (
         <Central
           projetos={projetos}
           perfis={estado?.perfis ?? []}
@@ -337,6 +354,7 @@ export default function App() {
           baixarTranscricao={gravador.baixar}
           avisos={voz}
           onAvisos={() => setVoz(!voz)}
+          primeiroUso={primeiroUso}
         />
       ) : aberto ? (
         <ProjetoAberto
@@ -360,21 +378,13 @@ export default function App() {
           }}
           onEntrar={entrar}
         />
-      ) : naLista && projetos.length > 0 ? (
+      ) : projetos.length > 0 ? (
         <ListaProjetos projetos={projetos} agora={agora} onAbrir={abrir} onNovo={novoProjeto} fila={{ posicao: fila.posicao, total: fila.total, onProximo: fila.proximo }} />
       ) : (
         <div className="janela">
           {estado ? (
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <BoasVindas
-                perfis={estado.perfis}
-                temProjeto={projetos.length > 0}
-                vozPronta={!pendencias(assistente, gravador.modelo).alguma}
-                login={login}
-                onNovoProjeto={novoProjeto}
-                onContas={() => irPara("contas")}
-                onVoz={() => assistente.setAberto(true)}
-              />
+              <SemProjetos perfis={estado.perfis} onNovoProjeto={novoProjeto} onContas={() => irPara("contas")} />
               {pendencia}
               <FaixaVoz voz={gravador} />
               <CampoAssistente onEnviar={assistente.enviarTexto} botaoMic={<BotaoMicCampo voz={gravador} />} outraAcao />

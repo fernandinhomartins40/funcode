@@ -7,16 +7,20 @@ import { Ajuste, Chaveta } from "@/components/Ajuste";
 import { pendencias, PainelAssistente } from "@/components/Assistente";
 import { Gaveta, PontoIa } from "@/components/Gaveta";
 import { EstadoLogin, FormNovaConta, type Login } from "@/components/Gestao";
+import { AjusteComputador } from "@/components/Inicio";
+import type { PrimeiroUso } from "@/lib/inicio";
+import { IAS_OFERECIDAS, nomesDasIas, OFERTA } from "../../../src/ofertas";
 import { MinhaVoz } from "@/components/MinhaVoz";
 import { AjustePonte } from "@/components/Ponte";
 import type { Assistente } from "@/lib/assistente";
 import { api, mostrarErro } from "@/lib/socket";
 import { NOME_PROVEDOR, PROVEDORES, quemEhConta } from "@/lib/projetos";
 
-export type Secao = "contas" | "ias" | "voz" | "celular";
+export type Secao = "contas" | "ias" | "computador" | "voz" | "celular";
 export const SECOES: [Secao, string][] = [
   ["contas", "Contas"],
   ["ias", "IAs"],
+  ["computador", "Este computador"],
   ["voz", "Voz"],
   ["celular", "Celular"],
 ];
@@ -49,6 +53,7 @@ interface Tudo {
   baixarTranscricao: () => void;
   avisos: boolean; // avisos falados
   onAvisos: () => void;
+  primeiroUso: PrimeiroUso;
 }
 
 /** Todos os ajustes numa tela só, em partes. */
@@ -69,6 +74,7 @@ export function Ajustes(p: Tudo) {
         {p.secao === "contas" && <Contas {...p} />}
         {p.secao === "ias" && <AjustesDasIas />}
         {p.secao === "voz" && <AjustesVoz {...p} />}
+        {p.secao === "computador" && <AjusteComputador primeiroUso={p.primeiroUso} />}
         {p.secao === "celular" && (
           <section className="ajustes">
             <AjustePonte />
@@ -114,13 +120,15 @@ function Contas({ perfis, projetos, login, recarregar }: Tudo) {
       <div className="mt-4 empty:hidden">
         <EstadoLogin login={login} perfis={perfis} />
       </div>
-      {PROVEDORES.map((ia) => (
+      {PROVEDORES.filter((ia) => OFERTA[ia].oferecida || perfis.some((c) => c.provedor === ia)).map((ia) => (
         <section key={ia} aria-label={`Contas do ${NOME_PROVEDOR[ia]}`}>
           <h2 className="com-ia">
             <PontoIa ia={ia} /> {NOME_PROVEDOR[ia]}
-            <button type="button" aria-label={`Conta nova do ${NOME_PROVEDOR[ia]}`} onClick={() => setAberta(`nova:${ia}`)}>
-              <Plus size={14} aria-hidden="true" /> Conta
-            </button>
+            {IAS_OFERECIDAS.includes(ia) && (
+              <button type="button" aria-label={`Conta nova do ${NOME_PROVEDOR[ia]}`} onClick={() => setAberta(`nova:${ia}`)}>
+                <Plus size={14} aria-hidden="true" /> Conta
+              </button>
+            )}
           </h2>
           {perfis
             .filter((c) => c.provedor === ia)
@@ -362,7 +370,7 @@ function IaDaConversa({ perfis, escolhida, onEscolher }: { perfis: PerfilResumo[
   const servem = perfis.filter((p) => p.provedor !== "antigravity");
   const atual = servem.find((p) => p.id === escolhida);
   const texto = !servem.length
-    ? "Entre numa conta do Claude ou do ChatGPT em Contas. Sem ela funcionam os comandos prontos: abrir um projeto, status e parar."
+    ? `Entre numa conta do ${nomesDasIas()} em Contas. Sem ela funcionam os comandos prontos: abrir um projeto, status e parar.`
     : atual?.logado === false
       ? "Esta conta está sem login. Entre nela em Contas ou escolha outra."
       : "A conversa e as perguntas usam o limite desta conta. Comandos prontos não gastam. O Codey nunca troca de conta sozinho.";
