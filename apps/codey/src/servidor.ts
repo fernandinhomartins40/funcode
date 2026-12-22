@@ -30,7 +30,6 @@ import { registrarPonte } from "./ponte.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
 import { criarCoordenador, pensarDoCofre, pensarSemCodigo } from "./coordenador.js";
-import { criarCoordenadorNovo } from "./orquestra/coordenador-novo.js";
 import { criarMemoria } from "./memoria.js";
 import { criarListaDeModelos, lerIas, salvarIas } from "./ias.js";
 import { criarIdentidades } from "./identidade.js";
@@ -200,8 +199,6 @@ const coordenador = criarCoordenador({
   transmitir: transmitirPlano,
   pensar,
   memoria,
-  // Projetos com o orquestrador novo ligado: o Claude planeja lendo o mapa (DeepSeek forte é a reserva).
-  novo: criarCoordenadorNovo({ sessoes, transmitir: transmitirPlano, pensar }),
   gerarMidia: (pedido, projeto) => gerarMidia(pedido, { projeto, motor: motorDe, logado: contaLogada, lerChave }),
 });
 registrarRotas(app, { gestao, sessoes, persistir, reavaliar, liberar, coordenador, memoria });

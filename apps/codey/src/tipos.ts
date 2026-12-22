@@ -96,16 +96,6 @@ export interface Tarefa {
   pedido?: string; // o que o dono pediu, para o título do plano
   depende?: string[]; // ids das tarefas que terminam antes
   instrucao?: string; // o que o coordenador pediu à IA: Resolver manda de novo, mesmo depois de o plano fechar
-  // Campos do orquestrador novo (src/orquestra/). Todos opcionais: planos já salvos continuam valendo.
-  objetivo?: string; // para que serve a tarefa, numa frase
-  area?: string[]; // pastas e arquivos que a tarefa pode mexer
-  criterio?: string; // critério de pronto
-  naoTocar?: string[]; // pastas e arquivos que a tarefa não pode mexer
-  verificacao?: string; // como conferir que ficou pronto
-  portao?: ResultadoPortao; // última passada de lint/tipos/testes/build na cópia da tarefa
-  juncao?: EstadoJuncao; // onde o trabalho está no ramo do plano
-  custo?: { tokens?: number; usd?: number }; // gasto da tarefa somado pelas IAs
-  decisao?: string; // o que o supervisor decidiu quando a tarefa travou
   criadaEm: number; // epoch ms
   atualizadaEm: number;
 }
@@ -161,8 +151,6 @@ export interface ProjetoResumo {
   temChave: boolean; // há chave de API no Gerenciador de Credenciais; a chave nunca sai do servidor
   agentes: AgenteResumo[];
   midia?: { imagem: Provedor; video: Provedor }; // IA que faz imagem e vídeo para as outras (gerar_imagem, gerar_video)
-  orquestradorNovo?: boolean; // chaves do orquestrador novo (POST /api/projetos/:id/orquestrador)
-  pushAutomatico?: boolean;
 }
 
 export interface PerfilResumo {
@@ -221,7 +209,6 @@ export type EventoWs =
   | { tipo: "atencao"; projetoId: string; motivo: MotivoAtencao; texto: string; provedor?: Provedor } // provedor: agente que pediu
   | { tipo: "voz"; modelo: EstadoModeloVoz } // RF-18: progresso do download do modelo
   | { tipo: "assistente"; estado: EstadoAssistente } // assistente de voz: downloads e preferências
-  | { tipo: "mapa"; projetoId: string; commit?: string; geradoEm: number }; // .codey/mapa.md novo ou atualizado; o texto vem de GET /api/projetos/:id/mapa
 
 /** RF-18: modelo local de transcrição. */
 export interface EstadoModeloVoz {
@@ -381,10 +368,6 @@ export type MensagemVozServidor =
  * Gestão pela interface (nada de editar JSON na mão):
  * POST   /api/projetos                      NovoProjeto -> ProjetoResumo   (400 pasta inexistente, 409 id repetido)
  * PATCH  /api/projetos/:id                  Partial<NovoProjeto> sem perfil (troca de conta segue em /perfil) (409 se trabalhando)
- * POST   /api/projetos/:id/orquestrador     { orquestradorNovo?, pushAutomatico? } -> { orquestradorNovo, pushAutomatico }
- * GET    /api/projetos/:id/mapa             -> { mapa: MapaProjeto | null }; 409 com o orquestrador novo desligado
- * POST   /api/projetos/:id/mapa             gera (ou atualiza, se já existe) -> { mapa: MapaProjeto } com custo se usou IA; 409 desligado
- *                                           chaves do orquestrador novo (padrão desligado; push ligado com ele); vazio só lê
  * DELETE /api/projetos/:id                  remove do painel; não apaga a pasta nem a conversa (409 se trabalhando)
  * GET    /api/pastas?caminho=<abs>          -> ListaPastas   navegador de pastas para quem usa o painel no navegador
  * POST   /api/perfis                        NovoPerfil -> PerfilResumo      cria a pasta da conta (provedor padrão "claude")

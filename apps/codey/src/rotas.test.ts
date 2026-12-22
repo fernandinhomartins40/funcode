@@ -33,7 +33,7 @@ function motorFalso(provedor: Provedor) {
   return { m, turnos, respostas };
 }
 
-async function montar(o: { mapa?: import("./orquestra/contratos.js").Mapa } = {}) {
+async function montar() {
   const motores = { claude: motorFalso("claude"), codex: motorFalso("codex") } as Partial<Record<Provedor, ReturnType<typeof motorFalso>>>;
   const perfis: Perfil[] = [];
   const sessoes = new Map<string, InstanceType<typeof ProjetoSessoes>>();
@@ -62,7 +62,6 @@ async function montar(o: { mapa?: import("./orquestra/contratos.js").Mapa } = {}
     reavaliar: () => {},
     liberar: () => {},
     cofre: { gravar: (id, _chave, p) => void cofre.push(`gravar:${id}:${p}`), apagar: (id, p) => (cofre.push(`apagar:${id}:${p}`), true) },
-    mapa: o.mapa,
   });
   const servidor = app.listen(0, "127.0.0.1");
   await new Promise((r) => servidor.once("listening", r));
@@ -158,69 +157,3 @@ test("rotas novas e antigas: conta do Codex, projeto com Claude, agente Codex, m
   }
 });
 
-test("chave do orquestrador novo: desligada por padrão, push ligado junto com ela, salva no projetos.json", async () => {
-  const { api, sessoes, fechar } = await montar();
-  try {
-    await api("POST", "/api/perfis", { nome: "Claude Orq", pasta: join(DADOS, "contas", "claude-orq") });
-    const pasta = mkdtempSync(join(tmpdir(), "projeto-orq-"));
-    assert.equal((await api("POST", "/api/projetos", { nome: "Feira", pasta, perfil: "claude-orq" })).status, 200);
-    const caminho = "/api/projetos/feira/orquestrador";
-    const salvo = () => JSON.parse(readFileSync(join(DADOS, "config", "projetos.json"), "utf8")).find((p: Projeto) => p.id === "feira");
-
-    // Sem nada ligado: tudo como antes, e o push nunca vale sem o orquestrador novo.
-    assert.deepEqual((await api("POST", caminho, {})).corpo, { orquestradorNovo: false, pushAutomatico: false });
-    assert.equal(salvo().orquestradorNovo, undefined);
-    assert.deepEqual((await api("POST", caminho, { pushAutomatico: true })).corpo, { orquestradorNovo: false, pushAutomatico: false });
-
-    assert.deepEqual((await api("POST", caminho, { orquestradorNovo: true })).corpo, { orquestradorNovo: true, pushAutomatico: true });
-    assert.deepEqual((await api("POST", caminho, { pushAutomatico: false })).corpo, { orquestradorNovo: true, pushAutomatico: false });
-    assert.equal(salvo().orquestradorNovo, true);
-    assert.equal(salvo().pushAutomatico, false);
-    assert.equal(sessoes.get("feira")!.projeto.orquestradorNovo, true);
-
-    assert.equal((await api("POST", caminho, { orquestradorNovo: "sim" })).status, 400);
-    assert.equal((await api("POST", "/api/projetos/nada/orquestrador", { orquestradorNovo: true })).status, 404);
-  } finally {
-    await fechar();
-  }
-});
-
-test("mapa do projeto: com o orquestrador novo desligado responde 409; ligado, lê", async () => {
-  const { api, fechar } = await montar();
-  try {
-    await api("POST", "/api/perfis", { nome: "Claude Mapa", pasta: join(DADOS, "contas", "claude-mapa") });
-    const pasta = mkdtempSync(join(tmpdir(), "projeto-mapa-"));
-    assert.equal((await api("POST", "/api/projetos", { nome: "Padaria", pasta, perfil: "claude-mapa" })).status, 200);
-    for (const metodo of ["GET", "POST"]) {
-      const r = await api(metodo, "/api/projetos/padaria/mapa");
-      assert.equal(r.status, 409);
-      assert.match(r.corpo.erro, /orquestrador novo/);
-    }
-    assert.equal((await api("GET", "/api/projetos/nada/mapa")).status, 404);
-    await api("POST", "/api/projetos/padaria/orquestrador", { orquestradorNovo: true });
-    assert.deepEqual((await api("GET", "/api/projetos/padaria/mapa")).corpo, { mapa: null });
-  } finally {
-    await fechar();
-  }
-});
-
-test("P9: mapa feito pela tela entra no gasto do projeto com o custo que o mapa devolve", async () => {
-  const mapa = {
-    ler: () => undefined,
-    gerar: async () => ({ texto: "# Mapa do projeto", geradoEm: 1, custo: { tokens: 5000, usd: 0.12 } }),
-    atualizar: async () => undefined,
-  };
-  const { api, fechar } = await montar({ mapa });
-  try {
-    await api("POST", "/api/perfis", { nome: "Claude Gasto", pasta: join(DADOS, "contas", "claude-gasto") });
-    const pasta = mkdtempSync(join(tmpdir(), "projeto-gasto-"));
-    assert.equal((await api("POST", "/api/projetos", { nome: "Confeitaria", pasta, perfil: "claude-gasto" })).status, 200);
-    await api("POST", "/api/projetos/confeitaria/orquestrador", { orquestradorNovo: true });
-    assert.equal((await api("POST", "/api/projetos/confeitaria/mapa")).status, 200);
-    const g = (await api("GET", "/api/projetos/confeitaria/gasto")).corpo;
-    assert.equal(g.total.usd, 0.12);
-    assert.equal(g.total.tokens, 5000);
-  } finally {
-    await fechar();
-  }
-});

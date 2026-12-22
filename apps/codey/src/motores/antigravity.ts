@@ -4,11 +4,10 @@ import { IDIOMA } from "./idioma.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
-import { NOME_MCP, NOME_MCP_GRAFO, type AcessoMcp, type ContaMotor, type Motor, type OpcoesTurno, type ResultadoTurno } from "./contrato.js";
+import { NOME_MCP, type AcessoMcp, type ContaMotor, type Motor, type OpcoesTurno, type ResultadoTurno } from "./contrato.js";
 import { ClienteAcp, ErroRpc, metodoInexistente } from "./acp.js";
 import { ambienteLimpo } from "../perfis.js";
 import { edicaoLivre } from "./edicao.js";
-import type { ConfigMcp } from "../orquestra/contratos.js";
 
 export const MSG_SEM_LOGIN = "Conta Google do Antigravity sem login. Clique em Entrar na conta.";
 export const MSG_CHAVE_RECUSADA = "Chave da API do Gemini recusada pelo Antigravity.";
@@ -38,11 +37,11 @@ export function ambienteAntigravity(chaveApi?: string): NodeJS.ProcessEnv {
 const argsConta = (conta: ContaMotor) => ["acp", "--gemini-dir", conta.pasta];
 
 /**
- * MCP do codey e o grafo de código em <pasta da conta>\config\mcp_config.json (o agy lê dali com --gemini-dir),
- * mantendo os outros servidores do arquivo. Sem mcp (ou sem grafo), tira só a entrada dele.
+ * MCP do codey em <pasta da conta>\config\mcp_config.json (o agy lê dali com --gemini-dir),
+ * mantendo os outros servidores do arquivo. Sem mcp, tira só a entrada dele.
  * shortcut: a chave fica no arquivo enquanto o servidor roda (o agy não lê MCP do session/new); some no próximo turno sem MCP.
  */
-export function gravarMcpAntigravity(conta: ContaMotor, mcp?: AcessoMcp, grafo?: ConfigMcp): void {
+export function gravarMcpAntigravity(conta: ContaMotor, mcp?: AcessoMcp): void {
   const arquivo = join(conta.pasta, "config", "mcp_config.json");
   const texto = existsSync(arquivo) ? readFileSync(arquivo, "utf8").replace(/^﻿/, "") : "";
   let atual: any;
@@ -55,8 +54,6 @@ export function gravarMcpAntigravity(conta: ContaMotor, mcp?: AcessoMcp, grafo?:
   const antes = JSON.stringify(servidores);
   if (mcp) servidores[NOME_MCP] = { serverUrl: mcp.url, headers: { Authorization: `Bearer ${mcp.chave}` } };
   else delete servidores[NOME_MCP];
-  if (grafo) servidores[NOME_MCP_GRAFO] = { command: grafo.command, args: grafo.args, env: grafo.env ?? {} };
-  else delete servidores[NOME_MCP_GRAFO];
   if (JSON.stringify(servidores) === antes) return;
   mkdirSync(join(conta.pasta, "config"), { recursive: true });
   writeFileSync(arquivo, JSON.stringify({ ...atual, mcpServers: servidores }, null, 2));
@@ -96,9 +93,9 @@ export function criarMotorAntigravity(comando: () => ComandoBase = () => ({ exe:
     if (op.sinal.aborted) return { ok: false, erro: "Interrompido." };
     const base = comando();
     try {
-      gravarMcpAntigravity(op.conta, op.mcp, op.grafo);
+      gravarMcpAntigravity(op.conta, op.mcp);
     } catch {
-      // sem gravar o MCP o turno segue, só sem gerar_imagem, gerar_video e o grafo
+      // sem gravar o MCP o turno segue, só sem gerar_imagem e gerar_video
     }
     const fim = new AbortController(); // cancela pedidos de permissão abertos
     const ferramentas = new Map<string, any>(); // toolCallId -> último estado conhecido

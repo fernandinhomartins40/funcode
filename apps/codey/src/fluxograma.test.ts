@@ -31,9 +31,3 @@ test("plano: nós e rótulos não se encavalam, no computador e no celular", () 
     }
 });
 
-test("o texto da espera do conflito na tela é o mesmo que o coordenador grava", async () => {
-  const { ESPERA_CONFLITO } = (await import(new URL("../web/src/lib/fluxograma.ts", import.meta.url).href)) as any;
-  process.env.CODEY_DADOS ??= (await import("node:fs")).mkdtempSync((await import("node:path")).join((await import("node:os")).tmpdir(), "fluxo-"));
-  const servidor = await import("./orquestra/coordenador-novo.js");
-  assert.equal(ESPERA_CONFLITO, servidor.ESPERA_CONFLITO);
-});

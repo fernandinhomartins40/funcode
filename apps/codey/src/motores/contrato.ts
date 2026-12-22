@@ -53,8 +53,6 @@ export interface AcessoMcp {
   chave: string; // vai como Authorization: Bearer <chave>
 }
 export const NOME_MCP = "codey";
-/** Grafo de código local (src/orquestra/grafo.ts), servidor MCP por stdio. Ferramentas: mcp__grafo__search_graph etc. */
-export const NOME_MCP_GRAFO = "grafo";
 
 export interface OpcoesTurno {
   texto: string;
@@ -68,7 +66,6 @@ export interface OpcoesTurno {
   esforco?: string;
   semPedir?: boolean; // o dono liberou tudo: o motor não deve segurar nada numa caixa de areia
   mcp?: AcessoMcp; // sem ele, o turno roda sem as ferramentas do codey (turnos de mídia e testes)
-  grafo?: import("../orquestra/contratos.js").ConfigMcp; // só com o orquestrador novo e o grafo pronto; se falhar, a IA segue sem ele
 }
 
 export interface ResultadoTurno {

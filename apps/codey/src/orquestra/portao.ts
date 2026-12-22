@@ -1,7 +1,7 @@
-// Portão: lint, tipos, testes e build rodados pelo próprio Fuseco, fora da IA, com limite de tempo por etapa (contrato
+// Portão: lint, tipos, testes e build rodados pelo próprio app, fora da IA, com limite de tempo por etapa (contrato
 // em contratos.ts). Só roda o que veio do mapa do projeto ou dos scripts dele; nunca instala nada.
 //
-// Formato lido em .codey/mapa.md (o agente do mapa escreve assim):
+// Formato lido em .codey/mapa.md (escrito à mão ou por uma IA):
 //
 //   ## Comandos
 //   - lint: `pnpm run lint`
