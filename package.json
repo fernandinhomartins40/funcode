@@ -1,0 +1,9 @@
+{
+  "name": "funcode",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "check": "node --test apps/site/testes/site.test.mjs && pnpm -r --if-present run check"
+  }
+}

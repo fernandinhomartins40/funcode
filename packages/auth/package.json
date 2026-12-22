@@ -1,0 +1,7 @@
+{
+  "name": "@funcode/auth",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Login. Vazio até a tarefa P1.",
+  "type": "module"
+}

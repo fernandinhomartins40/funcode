@@ -1,0 +1,7 @@
+{
+  "name": "@funcode/ponte",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ligação segura entre o Codey e a nuvem. Vazio até a tarefa L1.",
+  "type": "module"
+}

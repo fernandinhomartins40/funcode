@@ -1,0 +1,19 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  apps/ponte: {}
+
+  apps/portal: {}
+
+  packages/auth: {}
+
+  packages/contratos: {}
+
+  packages/db: {}

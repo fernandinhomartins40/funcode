@@ -1,0 +1,7 @@
+{
+  "name": "@funcode/portal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Site do aluno, professor, admin e família. Vazio até a tarefa P1.",
+  "type": "module"
+}

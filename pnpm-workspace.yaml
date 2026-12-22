@@ -1,0 +1,5 @@
+# apps/codey fica de fora de propósito (npm e lockfile próprios); apps/site é estático.
+packages:
+  - apps/portal
+  - apps/ponte
+  - packages/*

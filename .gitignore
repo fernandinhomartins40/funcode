@@ -5,3 +5,5 @@ dist/
 !.env.example
 *.key
 *.pem
+.next/
+*.tsbuildinfo
