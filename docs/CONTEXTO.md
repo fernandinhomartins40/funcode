@@ -182,5 +182,23 @@ Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, se
 - `mandar-mensagem` recusa texto que começa com `/` ou `!`, que no CLI são comandos (trocar conta, rodar no terminal).
 - `passo-feito` pode chegar repetido ou atrasado: o servidor grava uma vez só por aluno, projeto, missão, versão e passo.
 - `abrir-missao` não diz quem pediu; o Codey pergunta ao aluno antes de abrir.
-- Escolhas onde o plano era omisso: `abriu` diz onde (`projeto`, `painel`, `codigo`, `historico`); `arquivo-contem` procura texto literal e nunca olha `.env`; pergunta de conceito das semanas entra como `preveja-o-resultado` com `codigo: null`; `complete` tem uma lacuna `____` com opções; `ordene` guarda os itens na ordem certa.
-- **Fora da lista, a decidir:** pareamento e revogação, resposta de exercício (E3), links do GitHub e da publicação, pedido de ajuda pelo Codey (A2) e confirmação de recebimento do `passo-feito`. A sugestão é usar rotas HTTP próprias no portal, sem aumentar a lista da ponte.
+- Escolhas onde o plano era omisso: `abriu` diz onde (`projeto`, `painel`, `codigo`, `historico`); `arquivo-contem` procura texto literal e nunca olha arquivo conhecido de segredo (`.env`, `.git`, chaves); pergunta de conceito das semanas entra como `preveja-o-resultado` com `codigo: null`; `complete` tem uma lacuna `____` com opções; `ordene` guarda os itens na ordem certa.
+- **Fora da lista:** ver a seção 18.
+
+## 18. Revisão dos contratos (B3): o que cada tarefa precisa saber
+
+A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta nela não é erro da B2, é assunto das tarefas abaixo.
+
+- **O que a rede de proteção não pega:** código solto ou em HTML na frase, caminho relativo, `//servidor/pasta` e pastas do Linux fora das mais comuns. Rota de site como `/home/` ou `/a/b`, fora de um endereço completo, vira `[caminho no PC]`. Depois de um caminho, o resto da linha some, porque nome de pasta tem espaço.
+- **P1 (banco):** não existem nos contratos, de propósito: tudo de `Dispositivo`, `Votacao`, `Voto`, `PedidoAjuda`, `PaginaFamilia`, `Inscricao` e `ModuloExtra`; em `ProjetoAluno`, tipo, links e visível para a família; em `ProgressoMissao`, ajuda pedida e data de início. `semana` e `ordem` da `Missao` saem do `id` (`s07-m1`). `ProgressoMissao` precisa de chave única por aluno, projeto, missão, versão e passo.
+- **P3:** exercício das semanas com resposta aberta precisa virar um dos quatro tipos. Incluir `conteudo/**` em `checagem.yml`.
+- **L1:** repassar a mensagem já validada, nunca o texto bruto (chave repetida no JSON é lida de outro jeito por outro programa). `passo-feito` repetido grava uma vez só; `feitoEm` vem do PC, então recusar data no futuro. Pareamento e revogação: rota HTTP própria do portal, com limite de tentativas no código de 8 letras.
+- **L2:** `passo-feito` não tem confirmação. O Codey guarda até confirmar por rota HTTP (ou consulta do progresso) e reenvia sem medo de repetir. No texto de `mandar-mensagem`, `@arquivo` no CLI anexa arquivo ao pedido: entregar como texto puro ou neutralizar o `@`, e testar com `@.env`. Quem lê a mensagem não pode remover o começo do texto depois de validar.
+- **L1 e L2, decisão do dono:** `mandar-mensagem` e `parar` não dizem a qual projeto se referem. Se o aluno trocar de projeto no PC, a ordem cai no errado. Recomendação: campo `projeto` obrigatório nas duas, e o Codey recusa se não for o aberto. É campo, não mensagem nova; antes de L1 não exige subir `VERSAO_PONTE`.
+- **L3:** nada avisa que um `pedido` foi respondido no PC. Tirar da tela quando a `situacao` sair de `esperando-permissao`, e o Codey ignora resposta a pedido que já acabou.
+- **L4:** repetir os ataques de `packages/contratos/testes/revisao.test.mjs` com o Codey de verdade.
+- **E1:** missão só de origem confiável: a que vem no instalador ou pacote assinado, conferido no PC. Missão solta vinda da nuvem com `arquivo-contem`, somada ao `passo-feito`, revelaria conteúdo de arquivo por tentativa. `abrir-missao` leva só `id` e `versao`. Conferir o caminho real do arquivo (links que saem do projeto). `nomeProjeto` serve para a nuvem; para criar a pasta, aplicar também as regras do Windows (`CON`, ponto no fim).
+- **E2:** o contrato descreve o controle, não o valor. Ao gravar `ajustes.js`: texto e opção com `JSON.stringify`, cor só `#rrggbb`, número finito dentro dos limites, opção só da lista. `constructor` e `toString` são chaves válidas: usar `Object.hasOwn`.
+- **E3:** resposta de exercício por rota HTTP do portal, com `id`, `versao` e resposta curta.
+- **E4 e E5:** links do GitHub e da publicação por rota HTTP, aceitando só `https` e os servidores esperados.
+- **A2:** pedido de ajuda por rota HTTP: missão e passo, sem texto da conversa.
