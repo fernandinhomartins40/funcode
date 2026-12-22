@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: C2.**
+**Próxima tarefa: C3.**
 
 ## 1. Como lançar sem estourar o limite
 
@@ -256,7 +256,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 2 | B2 | pronta | `2226bdd` | não medido | A lista fechada não cobre pareamento, resposta de exercício, links do projeto, pedido de ajuda nem confirmação de recebimento: decidir antes de L1, L2, E3 e A2 (CONTEXTO, seção 17) |
 | 3 | B3 | pronta | `02f3c30` | não medido | Contratos corrigidos. Pontos em aberto separados por tarefa (P1, P3, L1 a L4, E1 a E4, A2) em CONTEXTO, seção 18: ler antes de começar cada uma. O dono decide se `mandar-mensagem` e `parar` levam o nome do projeto, antes de L1 |
 | 4 | C1 | pronta | `42a8d42` | não medido | `npm ci`, `check` e `test` passam (321 de 328; 7 de voz pulados por falta do modelo). Só o Codey foi aberto, com dados de teste: o Fuseco não estava aberto, e a convivência foi provada por nomes, porta, pasta e cofre. Falta o dono abrir os dois juntos. Ícone, textos das telas e a palavra de ativação ainda dizem Fuseco (CONTEXTO, seção 19) |
-| 5 | C2 | a fazer | | | |
+| 5 | C2 | pronta | `57e782f` | não medido | `check`, `test` (222 de 229; 7 de voz pulados) e builds passam. A busca só acha um falso positivo: um hash `integrity` do `package-lock.json`. Conversa livre e plano automático ficam indisponíveis até a C3 (CONTEXTO, seção 20). Ícone, nome "Fuseco" nas telas e palavra de ativação seguem para C3 e C5 |
 | 6 | C3 | a fazer | | | |
 | 7 | C4 | a fazer | | | |
 | 8 | C5 | a fazer | | | |

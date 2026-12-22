@@ -210,7 +210,14 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - A tela "Contas" do Codey só oferece pastas `.codey-*`. Um login do Claude ou do Codex que o aluno já tenha em `.claude` ou `.codex` não aparece: decidir na C4 se o primeiro uso deve oferecer.
 - O login do Antigravity é um só por usuário do Windows (cofre, nome fixo do `agy`): não dá para separar.
 - Ainda com o nome ou a cara do Fuseco: ícone da janela e da bandeja, rótulo do topo, textos das telas, persona e palavra de ativação "Fuseco" (C3 e C5). Com os dois apps ouvindo, a mesma palavra chama os dois.
-- `apps/codey/docs/`, `README.md` e quase todo o `CLAUDE.md` de lá descrevem o Fuseco: limpar na C2.
-- `npm ci` avisa que os scripts de instalação de `electron-winstaller`, `esbuild` e `uiohook-napi` não foram aprovados; `check`, testes, build e app funcionam. Conferir na C6, ao gerar o instalador.
+- `npm ci` avisa que os scripts de instalação de `electron-winstaller`, `esbuild` e `uiohook-napi` (este removido na C2, sem uso) não foram aprovados; `check`, testes, build e app funcionam. Conferir na C6, ao gerar o instalador.
 - O teste "comando travado é morto no limite junto com os filhos" (`portao.test.ts`) falhou uma vez com o PC carregado e passou nas duas seguintes.
 - `npm test` do Fuseco de origem não deve ser rodado neste PC como comparação: usa o cofre real do dono.
+
+## 20. Codey sem o que não é do curso (C2)
+
+- **Cérebro:** o contrato `Cerebro` não mudou. `criarCerebro()` em `apps/codey/src/jarvis/cerebro.ts` só responde "ainda não disponível" (`AINDA_SEM_CONVERSA`) e é criado em `jarvis/montagem.ts`. `estado().cerebro` é `false` e mostra um aviso em Ajustes > Voz: ligar os dois na C3.
+- **Prontos para a C3, no mesmo arquivo:** `FERRAMENTAS`, `rodarFerramenta`, `retrato` e a trava de aprovar só com pedido (`falaPede`). Seguem `persona.ts`, `frases.ts` e o histórico em `config.ts` (`lerHistoricoJarvis`), hoje sem uso. A ligação antiga do histórico e do contexto está em `montagem.ts` no commit `a318cf2`.
+- **IA auxiliar:** plano automático, memória e correção de fala recebem `pensar`, que hoje devolve `undefined` (`servidor.ts`). Sem ela, o pedido sem `@` vai direto para a IA principal; dá para incluir tarefa à mão no plano.
+- **Saiu:** orquestrador com push (ficou `orquestra/portao.ts`), mapa de código, chaves extras, crédito, vozes e transcrição pela internet, migração, `docs/` do app e `uiohook-napi`.
+- Para conferir o app por DevTools: os comandos que dependem de desenho ficaram sem resposta uma vez, com a janela aberta há vários minutos; reabrir resolveu. Causa não identificada.
