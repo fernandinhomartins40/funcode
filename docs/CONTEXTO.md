@@ -221,3 +221,31 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **IA auxiliar:** plano automático, memória e correção de fala recebem `pensar`, que hoje devolve `undefined` (`servidor.ts`). Sem ela, o pedido sem `@` vai direto para a IA principal; dá para incluir tarefa à mão no plano.
 - **Saiu:** orquestrador com push (ficou `orquestra/portao.ts`), mapa de código, chaves extras, crédito, vozes e transcrição pela internet, migração, `docs/` do app e `uiohook-napi`.
 - Para conferir o app por DevTools: os comandos que dependem de desenho ficaram sem resposta uma vez, com a janela aberta há vários minutos; reabrir resolveu. Causa não identificada.
+
+## 21. Esfera com a IA do aluno (C3)
+
+- **Cérebro:** o contrato `Cerebro` não mudou. `jarvis/cerebro.ts` faz uma pergunta por vez pelo CLI (`pergunta.ts`), com a conta que o aluno escolheu. Uma conta pronta: usa essa. Duas ou mais: a esfera pergunta uma vez e guarda em `voz.json` (`iaConversa`); muda em Ajustes > Voz > "IA que conversa". Nunca troca de conta ou de motor sozinha.
+- **Turno só de conversa** (`OpcoesTurno.conversa`): Claude com `tools: []`, sem MCP, skill, hook nem CLAUDE.md, um pedido e nada salvo. Codex efêmero, só leitura, sem ambiente, ferramentas e MCPs do aluno desligados; se mesmo assim aparecer uma ferramenta, o turno é encerrado. O Antigravity não conversa: não há como fechar as ferramentas dele.
+- **Ações:** a IA escreve `@acao-<código da mensagem> {json}` e o Codey executa só as ferramentas previstas. Aprovar pedido exige que o aluno peça na própria frase (`falaPede`, que entende "não aprova"). Texto de projeto ou de comando vai marcado como dado.
+- **Contexto curto:** até 12 mensagens dos últimos 30 minutos, até 3 idas à IA e 4 ações por fala. Erro não é repetido pelo Codey. Cancelar encerra o processo do CLI.
+- **Sem gastar IA:** abrir, parar, status, próximo passo, ajuda, cancelar, relatório e responder permissão com frase clara. "Próximo passo" diz que não há missão aberta até a E1.
+- **Quando gasta IA:** conversa livre, pedido sem `@` que vira plano (IA principal do projeto) e o trabalho das IAs. `pensar` foi ligado só para o plano. Resumo ao abrir, memória que aprende sozinha e correção de cada fala ficaram sem IA, porque o aluno não os pediu.
+- **Edição e comando são coisas diferentes:** com "Trabalhar sem pedir permissão" desligado, edição dentro da pasta do projeto passa sozinha nos três motores; comando abre Permitir/Negar. No Claude, `echo texto > arquivo` conta como edição e não abre o cartão.
+- **Decisão do dono em aberto:** "Trabalhar sem pedir permissão" (Ajustes > IAs) vem ligado, herança do Fuseco. Assim o aluno não vê o cartão Permitir/Negar. Recomendação: vir desligado no Codey (`src/ias.ts`).
+- **Provado só com modelo falso:** Claude e Codex de verdade, versões instaladas, ligados a um servidor local que imita a resposta. Nenhuma conta foi usada. A palavra de ativação "Codey" também não foi medida com voz real (`ativacao.ts`).
+- **Teste intermitente:** "comando travado é morto no limite" (`portao.test.ts`) falha às vezes com o PC carregado. O `taskkill` não encerra a árvore e `matarArvore` (`orquestra/portao.ts`) ignora o resultado, então o comando segue vivo. O motivo da falha do `taskkill` não foi capturado. Correção sugerida: conferir o código de saída e tentar de novo. Não foi mexido na C3.
+- **Para a C4:** o texto de como entrar está em `jarvis/ia-da-esfera.ts` (`comoEntrar`). Se os botões de Contas mudarem, mudar junto.
+- **Para a C5:** o cartão do plano na Central cobre a fala; sem a voz baixada, cada fala gera um 409 inofensivo em `/api/jarvis/falar` no console; o aviso "Falta baixar a voz" fica fixo sobre a legenda.
+
+### Roteiro do teste com contas de verdade (dono, cerca de 10 pedidos curtos)
+
+1. Em `apps/codey`, no PowerShell: `$env:CODEY_DADOS="$env:TEMP\codey-teste"; npm run app`. Os dados ficam separados.
+2. Escrever na esfera "o que é uma variável?". Ela deve explicar como entrar.
+3. Em Ajustes > Contas, criar e entrar numa conta do Claude e numa do Codex. Em Ajustes > IAs, desligar "Trabalhar sem pedir permissão".
+4. Criar um projeto de teste vazio com o Claude.
+5. Na Central, perguntar "o que é uma variável?", escolher Claude e conferir a resposta. Dizer "status" e "próximo passo": resposta na hora.
+6. Pedir "quero uma página com um quiz de três perguntas". O plano aparece e nada começa antes de Começar.
+7. No projeto, escrever `@claude rode node -e "console.log(1)"` (com o Codex, `@codex`). Deve abrir Permitir/Negar: negar, pedir de novo e permitir. Se o comando rodar sem cartão, anotar.
+8. Fazer uma pergunta longa e apertar Esc: a resposta para.
+9. Em Ajustes > Voz, trocar "IA que conversa" para o Codex e repetir 5 a 8 num projeto com o Codex.
+10. Apagar a pasta `%TEMP%\codey-teste` no fim. O login das contas novas fica em pastas `.codey-*` do usuário.
