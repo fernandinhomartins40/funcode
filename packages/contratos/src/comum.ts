@@ -7,16 +7,24 @@ const TODOS_INVISIVEIS = new RegExp(`[${INVISIVEIS}]`, "g");
 
 export const semInvisiveis = (texto: string): string => texto.replace(TODOS_INVISIVEIS, "");
 
+/**
+ * Não aparecem na tela, mas são aceitos: emoji composto usa alguns, e texto colado da internet traz outros.
+ * Por isso quem procura algo proibido precisa olhar também o texto sem eles.
+ */
+const IGNORAVEIS = /[\p{Default_Ignorable_Code_Point}\p{Cf}\u2800]/gu;
+export const semIgnoraveis = (texto: string): string => texto.replace(IGNORAVEIS, "");
+const VISIVEL = /[^\s\p{Default_Ignorable_Code_Point}\p{Cf}\u2800]/u;
+
 /** Texto com quebras de linha, nunca vazio, com tamanho máximo em caracteres (unidades UTF-16). */
 export const texto = (maximo: number) =>
   z
     .string()
     .max(maximo)
-    .regex(/\S/, "Texto vazio")
+    .regex(VISIVEL, "Texto vazio")
     .regex(SEM_INVISIVEIS, "Caractere de controle não permitido");
 
 /** Texto de uma linha só: títulos, rótulos e nomes. */
-export const linha = (maximo: number) => texto(maximo).regex(/^[^\r\n\t]*$/, "Use uma linha só");
+export const linha = (maximo: number) => texto(maximo).regex(/^[^\r\n\t\u2028\u2029]*$/, "Use uma linha só");
 
 /** Contador que começa em 1: versões, passos e linhas de código. */
 export const contador = (maximo: number) => z.int().min(1).max(maximo);

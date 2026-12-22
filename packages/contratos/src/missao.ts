@@ -3,8 +3,16 @@ import { chaveAjuste, idExercicio, idMissao, linha, MAXIMO_PASSOS, semRepetir, t
 
 export const modelo = z.enum(["pagina", "quiz", "app-tarefas", "jogo-nave", "mundo-3d", "api-postgres"]);
 
+const EXEMPLOS_DE_ENV = /^\.env\.(example|exemplo)$/;
+/** Pastas e arquivos que costumam guardar senha ou chave. O .git/config pode ter a senha no endereço do repositório. */
+const SEGREDOS =
+  /^(\.env.*|.*\.env|\.dev\.vars.*|\.git|\.ssh|\.aws|\.npmrc|[._]netrc|\.pgpass|\.git-credentials|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|pfx|p12|ppk))$/i;
+/** No Windows estes nomes abrem um dispositivo, com qualquer extensão: ler "CON" trava à espera do teclado. */
+const DISPOSITIVOS = /^(con|prn|aux|nul|(com|lpt)[0-9¹²³]) *(\.|$)/i;
+
 /**
- * Arquivo dentro do projeto, com "/" entre as pastas. Recusa caminho absoluto, "..", unidade do Windows e .env.
+ * Arquivo dentro do projeto, com "/" entre as pastas. Recusa caminho absoluto, "..", unidade e dispositivo do Windows
+ * e arquivos conhecidos de segredo.
  * Quem abre o arquivo ainda precisa conferir atalhos (links) que saiam do projeto.
  */
 export const arquivoDoProjeto = z
@@ -13,9 +21,10 @@ export const arquivoDoProjeto = z
   .regex(/^[\p{L}\p{N}_.\-@()[\] ]+(\/[\p{L}\p{N}_.\-@()[\] ]+)*$/u, "Use um caminho dentro do projeto")
   .refine((caminho) => caminho.split("/").every((parte) => !/^ |[. ]$/.test(parte)), "Pasta ou arquivo inválido")
   .refine(
-    (caminho) => caminho.split("/").every((parte) => !/^\.env/i.test(parte) || parte === ".env.example"),
+    (caminho) => caminho.split("/").every((parte) => !SEGREDOS.test(parte) || EXEMPLOS_DE_ENV.test(parte)),
     "Arquivo de segredos não pode ser prova",
-  );
+  )
+  .refine((caminho) => caminho.split("/").every((parte) => !DISPOSITIVOS.test(parte)), "Nome reservado do Windows");
 
 /** Como o Codey sabe que o passo foi feito. */
 export const prova = z.discriminatedUnion("tipo", [

@@ -39,7 +39,7 @@ export const prevejaOResultado = z
 export const complete = z
   .strictObject({ ...comum, tipo: z.literal("complete"), codigo, opcoes, correta: texto(300) })
   .refine((e) => e.opcoes.includes(e.correta), { path: ["correta"], message: "A correta precisa estar nas opções" })
-  .refine((e) => e.codigo.split(LACUNA).length === 2, {
+  .refine((e) => (e.codigo.match(/_{4,}/g) ?? []).join(" ") === LACUNA, {
     path: ["codigo"],
     message: `O código precisa de uma lacuna ${LACUNA}, e só uma`,
   });
