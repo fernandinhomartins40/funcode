@@ -173,3 +173,14 @@ Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, se
 - `pnpm check` roda o teste da landing e o script `check` de cada pacote que tiver um. Pacote novo com código precisa declarar o seu `check`, senão nada é conferido.
 - O Aprender IA usa Turborepo; aqui não foi adotado na B1 porque não há o que montar. Reavaliar na P1.
 - `checagem.yml` lista os caminhos do workspace. `docs/` e `conteudo/` não disparam nada; quando o conteúdo passar a ser validado (B2 ou P3), incluir `conteudo/**`.
+
+## 17. Contratos (B2)
+
+- `packages/contratos` compila para `dist/` (fora do Git). No workspace, `pnpm check` monta os contratos antes de quem depende deles. O Codey copia `dist/` para uma pasta com outro nome (o `.gitignore` ignora `dist/`) e instala o Zod.
+- **Ponte:** `lerDoCodey` no servidor e `lerDaNuvem` no Codey são os únicos jeitos de ler mensagem. Até 16 KB em bytes, antes do JSON; o motivo da recusa não traz conteúdo e pode ir ao log. No WebSocket, limitar também o tamanho do quadro (`maxPayload`) com `MAXIMO_BYTES_MENSAGEM`.
+- `fala` e `pedido` recusam bloco de código e caminho absoluto. É rede de proteção: código solto na frase passa. Usar `limparParaNuvem` antes de mandar.
+- `mandar-mensagem` recusa texto que começa com `/` ou `!`, que no CLI são comandos (trocar conta, rodar no terminal).
+- `passo-feito` pode chegar repetido ou atrasado: o servidor grava uma vez só por aluno, projeto, missão, versão e passo.
+- `abrir-missao` não diz quem pediu; o Codey pergunta ao aluno antes de abrir.
+- Escolhas onde o plano era omisso: `abriu` diz onde (`projeto`, `painel`, `codigo`, `historico`); `arquivo-contem` procura texto literal e nunca olha `.env`; pergunta de conceito das semanas entra como `preveja-o-resultado` com `codigo: null`; `complete` tem uma lacuna `____` com opções; `ordene` guarda os itens na ordem certa.
+- **Fora da lista, a decidir:** pareamento e revogação, resposta de exercício (E3), links do GitHub e da publicação, pedido de ajuda pelo Codey (A2) e confirmação de recebimento do `passo-feito`. A sugestão é usar rotas HTTP próprias no portal, sem aumentar a lista da ponte.
