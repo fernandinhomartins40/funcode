@@ -1,0 +1,45 @@
+# Checagem do workspace pnpm. Só roda quando o código dele muda: docs/ e conteudo/ não disparam.
+# A landing tem o teste dela no deploy-site.yml; o Codey (npm) terá o próprio workflow.
+name: Checagem
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/portal/**"
+      - "apps/ponte/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/checagem.yml"
+  pull_request:
+    paths:
+      - "apps/portal/**"
+      - "apps/ponte/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/checagem.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checagem-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
