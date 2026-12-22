@@ -10,7 +10,7 @@ import type { AjusteIa, AjustesIas, ModeloIa } from "./tipos.js";
 const ARQUIVO = () => join(DADOS, "config", "ias.json");
 const VALIDO = /^[\w.:[\]/-]{1,80}$/;
 
-/** Sem pedir permissão é o padrão, a pedido do dono (13/12/2026): as IAs editam e rodam comandos sozinhas. */
+/** Pedir permissão é o padrão no Codey: o aluno precisa ver e decidir (PLANO 4.1 e aula 1). Ligar é escolha dele, em Ajustes. */
 export function lerIas(): AjustesIas {
   let salvo: Partial<AjustesIas> = {};
   try {
@@ -20,7 +20,7 @@ export function lerIas(): AjustesIas {
   }
   const ias = {} as AjustesIas["ias"];
   for (const p of PROVEDORES) ias[p] = limpar(salvo.ias?.[p]);
-  return { semPedir: salvo.semPedir !== false, ias };
+  return { semPedir: salvo.semPedir === true, ias };
 }
 
 function limpar(a: AjusteIa | undefined): AjusteIa {

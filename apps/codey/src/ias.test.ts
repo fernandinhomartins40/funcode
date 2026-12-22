@@ -10,14 +10,14 @@ process.env.CODEY_DADOS = DADOS;
 const { criarListaDeModelos, lerIas, salvarIas } = await import("./ias.js");
 const { definirComoTrabalha, Sessao } = await import("./sessoes.js");
 
-test("sem pedir permissão é o padrão; modelo e esforço ficam guardados por IA", () => {
-  assert.deepEqual(lerIas(), { semPedir: true, ias: { claude: {}, codex: {}, antigravity: {} } });
+test("pedir permissão é o padrão; modelo e esforço ficam guardados por IA", () => {
+  assert.deepEqual(lerIas(), { semPedir: false, ias: { claude: {}, codex: {}, antigravity: {} } });
   salvarIas({ ias: { claude: { modelo: "claude-fable-5-1[1m]", esforco: "low" } } });
-  salvarIas({ semPedir: false, ias: { codex: { modelo: 'x" --perigo', esforco: "low" } } });
-  assert.deepEqual(lerIas(), { semPedir: false, ias: { claude: { modelo: "claude-fable-5-1[1m]", esforco: "low" }, codex: { esforco: "low" }, antigravity: {} } });
+  salvarIas({ semPedir: true, ias: { codex: { modelo: 'x" --perigo', esforco: "low" } } });
+  assert.deepEqual(lerIas(), { semPedir: true, ias: { claude: { modelo: "claude-fable-5-1[1m]", esforco: "low" }, codex: { esforco: "low" }, antigravity: {} } });
   mkdirSync(join(DADOS, "config"), { recursive: true });
   writeFileSync(join(DADOS, "config", "ias.json"), "{quebrado");
-  assert.equal(lerIas().semPedir, true);
+  assert.equal(lerIas().semPedir, false); // arquivo estragado volta ao seguro
 });
 
 test("liberado, o pedido é aceito na hora e o modelo vai no turno; desligado, volta a perguntar", async () => {

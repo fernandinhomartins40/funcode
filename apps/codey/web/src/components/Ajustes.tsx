@@ -263,6 +263,7 @@ const ESFORCO: Record<string, string> = { low: "Baixo, gasta menos", medium: "M�
 
 function AjustesDasIas() {
   const [ajustes, setAjustes] = useState<AjustesIas | null>(null);
+  const [confirmar, setConfirmar] = useState(false); // ligar pede uma segunda confirmação
   useEffect(() => {
     void api<AjustesIas>("GET", "/ias").then((r) => (r.ok ? setAjustes(r.dados) : mostrarErro(r.erro)));
   }, []);
@@ -274,8 +275,30 @@ function AjustesDasIas() {
   if (!ajustes) return <p className="nota mt-6">Carregando.</p>;
   return (
     <section className="ajustes">
-      <Ajuste titulo="Trabalhar sem pedir permissão" texto="As três IAs editam arquivos e rodam qualquer comando sozinhas, inclusive apagar e publicar. Tudo o que fazem fica nos passos. Desligue para aprovar um por um.">
-        <Chaveta ligada={ajustes.semPedir} nome="Trabalhar sem pedir permissão" onMudar={(semPedir) => void salvar({ semPedir })} />
+      <Ajuste
+        titulo="Trabalhar sem pedir permissão"
+        texto={
+          ajustes.semPedir
+            ? "Ligado: as IAs rodam qualquer comando sozinhas, inclusive apagar arquivos e publicar. Desligue para aprovar um por um."
+            : "Desligado: a IA muda arquivos da pasta do projeto e mostra Permitir ou Negar antes de rodar um comando."
+        }
+        embaixo={
+          confirmar && (
+            <div role="alert" className="rounded-2xl bg-white/5 px-4 py-3.5 text-[13.5px] text-fg-2">
+              Ligado, a IA pode apagar arquivos, instalar programas e publicar sem mostrar nada antes. Um erro dela só aparece depois de feito.
+              <div className="mt-3 flex gap-2">
+                <button type="button" className="botao claro" autoFocus onClick={() => setConfirmar(false)}>
+                  Manter desligado
+                </button>
+                <button type="button" className="botao" onClick={() => void salvar({ semPedir: true }).then(() => setConfirmar(false))}>
+                  Ligar mesmo assim
+                </button>
+              </div>
+            </div>
+          )
+        }
+      >
+        <Chaveta ligada={ajustes.semPedir} nome="Trabalhar sem pedir permissão" onMudar={(semPedir) => (semPedir ? setConfirmar(true) : void salvar({ semPedir }))} />
       </Ajuste>
       {PROVEDORES.map((ia) => (
         <ModeloDaIa key={ia} ia={ia} ajuste={ajustes.ias[ia]} onMudar={(a) => void salvar({ ias: { [ia]: a } })} />
