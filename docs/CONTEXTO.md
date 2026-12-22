@@ -167,3 +167,9 @@ Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, se
 - Artefato "Plano de aula Fun Code": https://claude.ai/artifact/JHyfrXvQTtteW9kqTZXWTC (slug `8c0a2e7d-a454-4abd-9024-2d998ceced73`). Gerado por `python docs/plano-aula/gerar.py` (precisa de `pip install markdown`), que lê as semanas e a ementa e escreve `docs/plano-aula/publico/`. Para atualizar: mudar o MD, rodar o gerador e republicar os arquivos de `publico/` no mesmo slug.
 - Artefato "Proposta Fun Code": https://claude.ai/artifact/Ndc8wKtyxAd3C3cgfAFnMF.
 - O servidor de artefatos não torna nada público: o dono abre cada artefato no claude.ai e ativa o link público em Compartilhar.
+
+## 16. Base do repositório (B1)
+
+- `pnpm check` roda o teste da landing e o script `check` de cada pacote que tiver um. Pacote novo com código precisa declarar o seu `check`, senão nada é conferido.
+- O Aprender IA usa Turborepo; aqui não foi adotado na B1 porque não há o que montar. Reavaliar na P1.
+- `checagem.yml` lista os caminhos do workspace. `docs/` e `conteudo/` não disparam nada; quando o conteúdo passar a ser validado (B2 ou P3), incluir `conteudo/**`.

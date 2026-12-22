@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: B1.**
+**Próxima tarefa: B2.**
 
 ## 1. Como lançar sem estourar o limite
 
@@ -252,7 +252,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | Ordem | Tarefa | Estado | Commit | Uso da janela, antes e depois | Onde parou ou o que faltou |
 |---:|---|---|---|---|---|
 | 0 | Landing | pronta | `3636266` | | Aguarda o olhar do dono |
-| 1 | B1 | a fazer | | | |
+| 1 | B1 | pronta | `d04657f` | não medido | Pacotes vazios até B2, P1 e L1; `pnpm check` só testa a landing por enquanto; Turbo fica para quando houver o que montar |
 | 2 | B2 | a fazer | | | |
 | 3 | B3 | a fazer | | | |
 | 4 | C1 | a fazer | | | |
