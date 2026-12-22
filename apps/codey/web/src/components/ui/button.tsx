@@ -2,7 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-// Só um botão "solido" por vez na área principal (regra do PRD).
+// Só um botão "solido" por vez na área principal.
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 rounded-full border px-4 py-1.5 font-medium text-[13px] leading-5 whitespace-nowrap transition-opacity max-md:min-h-11",
   {

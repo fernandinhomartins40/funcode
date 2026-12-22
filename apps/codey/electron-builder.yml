@@ -23,7 +23,6 @@ asarUnpack:
   - node_modules/@openai/**
   - node_modules/sherpa-onnx-*/**
   - node_modules/@napi-rs/**
-  - node_modules/uiohook-napi/**
 # Só as traduções do Chromium que o painel usa (as demais somam ~40 MB).
 electronLanguages: [pt-BR, en-US]
 # Todos são N-API: o mesmo binário serve ao Node e ao Electron.

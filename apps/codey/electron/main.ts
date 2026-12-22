@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
-import { pastaDeDados } from "./migracao.js";
+import { pastaDeDados } from "./dados.js";
 
 const PORTA = Number(process.env.CODEY_PORTA ?? 4780);
 const ORIGEM = `http://127.0.0.1:${PORTA}`;

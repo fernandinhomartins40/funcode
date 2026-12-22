@@ -171,7 +171,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [erro]);
 
-  // Atalhos do PRD. Lidos via ref para não religar o listener a cada evento do servidor.
+  // Atalhos de teclado. Lidos via ref para não religar o listener a cada evento do servidor.
   // Enter e Esc respondem só ao pedido que está na tela: na Central é o da pílula (o primeiro); em Contas, nenhum.
   const emTela = aba === "projetos" ? aberto : aba === "central" ? projetos.find((p) => p.permissoes.length) : undefined;
   const abasEmTela = aba === "projetos" ? abas : {};
