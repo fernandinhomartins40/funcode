@@ -1,0 +1,7 @@
+[
+  {
+    "id": "pessoal",
+    "nome": "Pessoal",
+    "pasta": "%USERPROFILE%\\.claude-pessoal"
+  }
+]

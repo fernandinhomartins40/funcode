@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+@import "@fontsource/sora/300.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "./central.css" layer(components);
+
+/* Tokens do PRD (seção Interface). Escuro é o padrão; sempre. */
+:root {
+  --bg: #0e1013; --panel: #15181d; --raised: #1b1f25; --line: #262b33; --line-strong: #353b45;
+  --fg: #e8eaed; --fg-2: #a3a9b3; --fg-3: #838a95; /* proposta: #6e7581, clareado para AA (4.5:1) sobre --raised */
+  --accent: #8ea2ff; --accent-bg: rgba(142, 162, 255, 0.12);
+  --need: #f2b04b; --need-bg: rgba(242, 176, 75, 0.12);
+  --work: #8ea2ff; --done: #5fcb8f; --done-bg: rgba(95, 203, 143, 0.12);
+  --err: #f07a72; --err-bg: rgba(240, 122, 114, 0.12); --paused: #7d8490;
+  /* Cor de cada IA e do coordenador na conversa e no quadro Equipe agora. */
+  --ia-claude: #e8a07a; --ia-codex: #5fcbb8; --ia-antigravity: #7fb0ff; --ia-coordenador: #c9a2ff;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-bg: var(--accent-bg);
+  --color-need: var(--need);
+  --color-need-bg: var(--need-bg);
+  --color-work: var(--work);
+  --color-done: var(--done);
+  --color-err: var(--err);
+  --color-err-bg: var(--err-bg);
+  --color-paused: var(--paused);
+  --color-ia-claude: var(--ia-claude);
+  --color-ia-codex: var(--ia-codex);
+  --color-ia-antigravity: var(--ia-antigravity);
+  --color-ia-coordenador: var(--ia-coordenador);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+@layer base {
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font-sans); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; opacity: 0.55; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+}
+
+/* Peças da proposta visual (docs/design/proposta-visual.html). */
+@layer components {
+.kbd { font: 500 11px var(--font-mono); white-space: nowrap; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; color: var(--fg-3); }
+.rotulo { font: 500 12.5px var(--font-sans); color: var(--fg-3); }
+.dica { font-size: 12px; color: var(--fg-3); }
+.iconbtn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg-2); }
+.iconbtn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.meter { width: 46px; height: 4px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--fg-2); }
+.meter.hot i { background: var(--need); }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; }
+.s-aguardando_permissao { background: var(--need); }
+.s-erro { background: var(--err); }
+.s-trabalhando { background: var(--work); }
+.s-pronto { background: var(--done); }
+.s-pausado_limite, .s-em_espera { background: transparent; border: 1.5px solid var(--paused); }
+.s-parado { background: var(--fg-3); }
+@media (prefers-reduced-motion: no-preference) {
+  .s-trabalhando { animation: respira 1.6s ease-in-out infinite; }
+  @keyframes respira { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+}
+
+/* RF-18: faixa de voz acima do campo, como .listening da proposta. */
+.listening { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-radius: 20px; background: rgba(142, 162, 255, .14); font-size: 13.5px; color: var(--accent); }
+.listening.erro { background: var(--err-bg); color: var(--err); }
+.wave { display: flex; gap: 3px; align-items: center; height: 16px; }
+.wave i { width: 3px; border-radius: 2px; background: var(--accent); height: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .wave i { animation: onda 1s ease-in-out infinite; }
+  .wave i:nth-child(2) { animation-delay: 0.15s; }
+  .wave i:nth-child(3) { animation-delay: 0.3s; }
+  .wave i:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes onda { 0%, 100% { height: 5px; } 50% { height: 16px; } }
+}
+.campo { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 9px 14px; font-size: 14px; }
+.campo.liso { border-color: transparent; background: transparent; }
+.campo.liso:hover { background: rgba(255, 255, 255, .05); }
+/* Assistente de voz: faixa expansível acima do campo, no tom da .listening. Na camada para os utilitários poderem sobrescrever. */
+.assistente { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--raised); }
+/* Celular: alvos de toque de 44 px. */
+@media (max-width: 767px) {
+  .iconbtn { width: 44px; height: 44px; }
+  .campo { min-height: 44px; }
+  /* Menu da barra superior: textos em linha cheia, botões de ícone lado a lado. */
+  .menu-barra > :not(.iconbtn) { flex-basis: 100%; }
+  .menu-barra button { min-height: 44px; }
+}
+}
