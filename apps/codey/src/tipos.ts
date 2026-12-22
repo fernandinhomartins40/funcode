@@ -165,7 +165,7 @@ export interface PerfilResumo {
   padrao?: boolean; // conta que o dono marcou para projetos novos desta IA
 }
 
-// ---------- Cartões do Fuseco ----------
+// ---------- Cartões do Codey ----------
 
 export interface OpcaoCartao {
   id: string;
@@ -176,7 +176,7 @@ export interface OpcaoCartao {
   desligada?: boolean;
 }
 
-/** Uma escolha que o Fuseco põe na tela. Responde-se com um toque ou falando o nome da opção. */
+/** Uma escolha que o Codey põe na tela. Responde-se com um toque ou falando o nome da opção. */
 export interface Cartao {
   id: string;
   titulo: string;
@@ -252,7 +252,7 @@ export interface AjustesIas {
   ias: Record<Provedor, AjusteIa>;
 }
 
-/** O que o Fuseco aprendeu de um projeto (data/memoria.json). Cabe em uns 150 tokens. */
+/** O que o Codey aprendeu de um projeto (data/memoria.json). Cabe em uns 150 tokens. */
 export interface MemoriaProjeto {
   sobre: string; // o que é, numa linha
   fatos: string[]; // "[dono] ..." quando foi o dono que mandou lembrar: nunca some sozinho
@@ -266,7 +266,7 @@ export interface PreferenciasAssistente {
   voz: Voz;
   velocidade: number; // 0.5 a 2; 1 = normal
   sempreOuvindo: boolean; // microfone ligado ao abrir o painel, esperando a palavra de ativação; padrão true
-  palavraAtivacao: string; // padrão "Fuseco"
+  palavraAtivacao: string; // padrão "Codey"
   janelaConversaS: number; // segundos aceitando a próxima fala sem a palavra; padrão 10
 }
 
@@ -329,7 +329,7 @@ export type MensagemVozServidor =
  * POST /api/projetos/:id/midia              { imagem?: Provedor, video?: Provedor } -> ProjetoResumo  IA de mídia do projeto
  * POST /mcp                                 MCP local (gerar_imagem, gerar_video), Authorization: Bearer <chave do agente>
  * GET  /api/projetos/:id/linha              -> { entradas: EntradaLinha[] }  linha do tempo do projeto (404 sem projeto)
- * GET  /api/projetos/:id/memoria            -> MemoriaProjeto  o que o Fuseco sabe do projeto
+ * GET  /api/projetos/:id/memoria            -> MemoriaProjeto  o que o Codey sabe do projeto
  * POST /api/projetos/:id/memoria            { sobre?, fatos? } -> MemoriaProjeto; { aprender: true } lê a apresentação de novo
  * GET  /api/ias                             -> AjustesIas   POST: muda semPedir ou o modelo e o esforço de uma IA
  * GET  /api/ias/:provedor/modelos           -> { modelos: ModeloIa[] }  perguntados à própria IA

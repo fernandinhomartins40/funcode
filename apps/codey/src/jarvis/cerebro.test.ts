@@ -82,7 +82,7 @@ test("ferramentas com agente: pergunta qual quando há mais de um, repassa o pro
     ["parar", "loja"],
     ["liberar", "loja", "codex"],
   ]);
-  assert.match(PERSONA, /SEMPRE pedir_ao_coordenador[\s\S]*Se o Luiz disse qual IA quer, escreva isso no pedido/);
+  assert.match(PERSONA, /SEMPRE pedir_ao_coordenador[\s\S]*Se o aluno disse qual IA quer, escreva isso no pedido/);
 });
 
 test("handlers das ferramentas chamam o painel e validam ids", () => {
@@ -108,7 +108,7 @@ test("nenhuma ferramenta troca ou escolhe conta", () => {
 test("R1-01: aprovar só com pedido na fala do usuário", () => {
   const { f, acoes } = painelFalso();
   const aprovar = '{"projetoId":"loja","permissaoId":"p1","permitir":true}';
-  assert.match(executarFerramenta("responder_permissao", aprovar, f, ["aprova", "o que diz o log?"]), /^Não fiz: o Luiz não pediu para aprovar/);
+  assert.match(executarFerramenta("responder_permissao", aprovar, f, ["aprova", "o que diz o log?"]), /^Não fiz: o aluno não pediu para aprovar/);
   assert.equal(executarFerramenta("responder_permissao", aprovar.replace("true", "false"), f, ["o que diz o log?"]), "Negado.", "negar não precisa de confirmação");
   assert.deepEqual(acoes, [["permissao", "loja", "p1", false]]);
   assert.ok(falaPede("aprovar", ["Sim."]) && falaPede("aprovar", ["pode"]) && !falaPede("aprovar", ["como está?"]));

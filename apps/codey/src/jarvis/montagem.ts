@@ -10,7 +10,7 @@ import { criarVad } from "../voz/vad.js";
 import { criarLocutor, rotasDoLocutor } from "../voz/locutor.js";
 import type { Coordenador } from "../coordenador.js";
 import { criarCerebro } from "./cerebro.js";
-import { criarComandos, criarFuseco } from "./comandos.js";
+import { criarComandos, criarCodey } from "./comandos.js";
 import { relatorio } from "./relatorio.js";
 import { criarFerramentas, type SessaoFerramentas } from "./ferramentas.js";
 import { criarFluxos } from "./fluxos.js";
@@ -38,7 +38,7 @@ function preferencias(): PreferenciasAssistente {
   const voz = VOZES.includes(c.voz as Voz) ? (c.voz as Voz) : VOZ_PADRAO;
   const velocidade = typeof c.velocidade === "number" && c.velocidade >= 0.5 && c.velocidade <= 2 ? c.velocidade : 1;
   const sempreOuvindo = c.sempreOuvindo !== false;
-  const palavraAtivacao = palavraValida(c.palavraAtivacao) ? c.palavraAtivacao.trim() : "Fuseco";
+  const palavraAtivacao = palavraValida(c.palavraAtivacao) ? c.palavraAtivacao.trim() : "Codey";
   const janelaConversaS = janelaValida(c.janelaConversaS) ? c.janelaConversaS : 10;
   return { voz, velocidade, sempreOuvindo, palavraAtivacao, janelaConversaS };
 }
@@ -54,7 +54,7 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
   const vad = criarVad();
 
   const ferramentas = criarFerramentas({ sessoes: d.sessoes, perfis: d.resumoPerfis, liberar: d.liberar, coordenador: d.coordenador });
-  // Pedido feito pelo Fuseco: quando o plano ficar pronto, ele avisa com um cartão (o da tela do projeto já tem os botões dela).
+  // Pedido feito pelo Codey: quando o plano ficar pronto, ele avisa com um cartão (o da tela do projeto já tem os botões dela).
   const esperandoPlano = new Set<string>();
   const pedirAoCoordenador = ferramentas.pedirAoCoordenador!;
   ferramentas.pedirAoCoordenador = (id, texto) => {
@@ -89,7 +89,7 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
 
   const cerebro = criarCerebro();
   // Comandos conhecidos se resolvem aqui, sem IA; só o resto chega ao cérebro.
-  const { fuseco } = criarFuseco(
+  const { codey } = criarCodey(
     () => cerebro,
     criarComandos({
       projetos: ferramentas.projetos,
@@ -170,7 +170,7 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
   app.post("/api/jarvis/falar", async (req, res) => {
     const texto = req.body?.texto;
     if (typeof texto !== "string" || !texto.trim() || texto.length > MAX_FALAR) return void res.status(400).json({ erro: "Texto inválido." });
-    if (fala.estado().estado !== "pronto") return void res.status(409).json({ erro: "A voz do Fuseco não está pronta." });
+    if (fala.estado().estado !== "pronto") return void res.status(409).json({ erro: "A voz do Codey não está pronta." });
     try {
       const audio = await fala.sintetizar(texto, preferencias().velocidade);
       res.type("application/octet-stream").send(Buffer.from(quadroDeAudio(0, 0, audio)));
@@ -181,7 +181,7 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
   });
 
   /** Nomes que a transcrição precisa acertar: os projetos do painel e as pastas do computador. */
-  const vocabulario = () => ["Fuseco", "Claude", "Codex", "Antigravity", ...ferramentas.projetos().map((p) => p.nome), ...d.memoria.termos(), ...fluxos.nomesDePastas()];
+  const vocabulario = () => ["Codey", "Claude", "Codex", "Antigravity", ...ferramentas.projetos().map((p) => p.nome), ...d.memoria.termos(), ...fluxos.nomesDePastas()];
   const corretor = criarCorretor({ nomes: () => [...ferramentas.projetos().map((p) => p.nome), ...d.memoria.termos(), ...fluxos.nomesDePastas()], pensar: () => undefined });
 
   // R5-02: cada conexão com microfone custa memória e CPU no laço principal; o uso real é 1 ou 2 (app e navegador).
@@ -196,7 +196,7 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
       },
       vad: () => vad,
       fala: () => fala,
-      cerebro: () => fuseco,
+      cerebro: () => codey,
       transcrever: async (a) => (await d.transcritor.transcrever(a, 16000)).texto,
       corrigirNomes: corretor.nomes,
       corrigir: corretor.tudo,

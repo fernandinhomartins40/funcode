@@ -10,7 +10,7 @@ export interface Grupo {
   tarefas: Tarefa[];
 }
 
-/** As tarefas antigas não dizem de que pedido são: o Fuseco cria o plano todo de uma vez, então vizinhas no tempo são do mesmo. */
+/** As tarefas antigas não dizem de que pedido são: o Codey cria o plano todo de uma vez, então vizinhas no tempo são do mesmo. */
 const MESMO_INSTANTE = 2000;
 
 export function grupos(tarefas: Tarefa[]): Grupo[] {
@@ -52,7 +52,7 @@ export interface Lugar {
 export interface Desenho {
   centro: Lugar;
   nos: (Lugar & { id: string; etapa: number })[];
-  arestas: { de: string | null; para: string }[]; // null: sai do Fuseco
+  arestas: { de: string | null; para: string }[]; // null: sai do Codey
   largura: number;
   altura: number;
   texto: number; // largura do rótulo
@@ -83,7 +83,7 @@ export function desenhar(tarefas: Tarefa[], W: number, H: number): Desenho {
     return { centro, nos, arestas, largura: W, altura: Math.max(H, y - 30), texto: W - 58 - 23 * 1.5 - 30, vertical: true };
   }
 
-  // Tudo pode começar junto: o Fuseco no meio e as tarefas dos dois lados. Com etapas, da esquerda para a direita.
+  // Tudo pode começar junto: o Codey no meio e as tarefas dos dois lados. Com etapas, da esquerda para a direita.
   const juntas = porEtapa.length === 1 && tarefas.length > 2;
   const colunas = juntas ? [tarefas.filter((_, i) => i % 2 === 0), tarefas.filter((_, i) => i % 2)] : porEtapa;
   const linhas = Math.max(1, ...colunas.map((c) => c.length));

@@ -13,7 +13,7 @@ const { writeWave } = createRequire(import.meta.url)("sherpa-onnx-node") as {
 
 const saida = process.argv[2] ?? "vozes";
 const frase =
-  process.argv[3] ?? "Oi, Luiz. O Financeiro terminou os testes e a Loja está esperando sua permissão para rodar npm install.";
+  process.argv[3] ?? "Oi. O Financeiro terminou os testes e a Loja está esperando sua permissão para rodar npm install.";
 mkdirSync(saida, { recursive: true });
 
 const transcritor = criarTranscritor();

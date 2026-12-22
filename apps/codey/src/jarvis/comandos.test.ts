@@ -6,9 +6,9 @@ import { join } from "node:path";
 import type { AgenteResumo, ProjetoResumo, Tarefa } from "../tipos.js";
 import type { Cerebro } from "./contratos.js";
 
-const DADOS = mkdtempSync(join(tmpdir(), "codey-fuseco-"));
+const DADOS = mkdtempSync(join(tmpdir(), "codey-esfera-"));
 process.env.CODEY_DADOS = DADOS;
-const { criarComandos, criarFuseco } = await import("./comandos.js");
+const { criarComandos, criarCodey } = await import("./comandos.js");
 const { lerConfigVoz, lerHistoricoJarvis, migrarVoz, salvarConfigVoz, salvarHistoricoJarvis } = await import("../config.js");
 
 const agente = (provedor: AgenteResumo["provedor"], status: AgenteResumo["status"], extra: Partial<AgenteResumo> = {}) =>
@@ -41,7 +41,7 @@ function montar(o: { semPedido?: boolean; doisPedidos?: boolean; aguardando?: bo
     esquecer() {},
     encerrar: async () => {},
   };
-  const { fuseco } = criarFuseco(() => cerebro, resolver);
+  const { codey } = criarCodey(() => cerebro, resolver);
   return {
     acoes,
     ia,
@@ -49,7 +49,7 @@ function montar(o: { semPedido?: boolean; doisPedidos?: boolean; aguardando?: bo
     dizer: async (t: string) => {
       const frases: string[] = [];
       let abriu = "";
-      await fuseco.conversar(t, { frase: (f) => frases.push(f), fim() {}, erro: assert.fail, abrir: (id) => (abriu = id) });
+      await codey.conversar(t, { frase: (f) => frases.push(f), fim() {}, erro: assert.fail, abrir: (id) => (abriu = id) });
       return { fala: frases.join(" "), abriu };
     },
   };
@@ -60,7 +60,7 @@ test("comandos conhecidos, com e sem acento: zero chamadas de IA", async () => {
     ["status", /Fuse Aprova precisa de você\. Trabalhando agora: Loja/],
     ["Como estão os projetos?", /Loja/],
     ["como estao os projetos", /Loja/],
-    ["Fuseco, quem precisa de mim?", /Fuse Aprova/],
+    ["Codey, quem precisa de mim?", /Fuse Aprova/],
     ["como está o Fuse Aprova?", /Claude espera você para rodar npm install/],
     ["como ta o condifai", /Kondify está parado/],
     ["a loja está como?", /Codex está trabalhando: rodando testes/],
@@ -132,12 +132,12 @@ test("dados antigos: conversa do jarvis.json continua, e a voz salva passa uma v
   writeFileSync(join(DADOS, "config", "voz.json"), JSON.stringify({ voz: "miro-high", velocidade: 1.2, palavraAtivacao: "Jarvis" }));
   assert.equal(migrarVoz(), true);
   const c = lerConfigVoz() as Record<string, unknown>;
-  assert.deepEqual([c.voz, c.velocidade, c.palavraAtivacao], ["super-3", 1.2, "Fuseco"]);
+  assert.deepEqual([c.voz, c.velocidade, c.palavraAtivacao], ["super-3", 1.2, "Codey"]);
   salvarConfigVoz({ voz: "faber-medium" });
   assert.equal(migrarVoz(), false);
   assert.equal(lerConfigVoz().voz, "faber-medium", "a escolha feita depois fica");
   // Quem estava na Rafael desde a 1.1 passa uma vez; voltar a ela depois é escolha.
-  writeFileSync(join(DADOS, "config", "voz.json"), JSON.stringify({ voz: "canora-rafael", fuseco: true }));
+  writeFileSync(join(DADOS, "config", "voz.json"), JSON.stringify({ voz: "canora-rafael", codey: true }));
   assert.deepEqual([migrarVoz(), lerConfigVoz().voz], [true, "super-3"]);
   salvarConfigVoz({ voz: "canora-rafael" });
   assert.deepEqual([migrarVoz(), lerConfigVoz().voz], [false, "canora-rafael"]);

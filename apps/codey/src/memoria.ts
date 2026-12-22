@@ -1,4 +1,4 @@
-// O que o Fuseco sabe de cada projeto, em poucas linhas: o que é, onde ficam as coisas, como roda, o que o dono decidiu.
+// O que o Codey sabe de cada projeto, em poucas linhas: o que é, onde ficam as coisas, como roda, o que o dono decidiu.
 // Aprende sozinho e barato: lê os arquivos de apresentação uma vez e, depois de cada trabalho, só o que aconteceu de novo.
 // Quem usa lê este cartão (uns 150 tokens), nunca o projeto inteiro nem a conversa toda.
 import { existsSync, readdirSync, readFileSync } from "node:fs";

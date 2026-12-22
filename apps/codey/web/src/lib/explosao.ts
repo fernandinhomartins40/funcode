@@ -1,4 +1,4 @@
-// O plano em partículas: a esfera do Fuseco explode e cada pedaço dela vira uma tarefa. Todas as partículas têm uma casa
+// O plano em partículas: a esfera do Codey explode e cada pedaço dela vira uma tarefa. Todas as partículas têm uma casa
 // (um nó ou um caminho) e uma mola que as leva até lá; mudar de plano ou de estado só muda a casa.
 import type { Provedor } from "../../../src/tipos";
 import { COR_IA, oculta } from "./nucleo";
@@ -26,19 +26,19 @@ interface Particula {
   uz: number;
   s: number;
   k: number;
-  no: string; // "" é o Fuseco; "~n" é o caminho n
+  no: string; // "" é o Codey; "~n" é o caminho n
   u: number; // posição no caminho
   espera: number; // quanto voa solta antes de a mola puxar
 }
 interface Bola {
   cor: Cor;
   luz: number;
-  estado: EstadoVisual | "fuseco";
+  estado: EstadoVisual | "codey";
   mudou: number;
 }
 
 const N = 1900;
-const NO_CENTRO = 440; // o Fuseco, maior que as tarefas
+const NO_CENTRO = 440; // o Codey, maior que as tarefas
 const NO_CAMINHO = 16;
 const BRANCO: Cor = [240, 244, 255];
 const AVISO: Cor = [255, 174, 66];
@@ -127,7 +127,7 @@ export function criarExplosao(canvas: HTMLCanvasElement, origem: Origem, rolagem
 
     for (const [id] of lugares) {
       const tar = tarefas.get(id);
-      const estado = id ? (tar?.estado ?? "falta") : "fuseco";
+      const estado = id ? (tar?.estado ?? "falta") : "codey";
       const alvo = fim ? (viajando ? rgbDe(origem.tom) : ([...(bolas.get(id)?.cor ?? BRANCO)] as Cor)) : id ? corDo(estado as EstadoVisual, tar?.ia) : BRANCO;
       const luz = !aceso || aceso.has(id) ? 1 : 0.16;
       const b = bolas.get(id);
@@ -185,7 +185,7 @@ export function criarExplosao(canvas: HTMLCanvasElement, origem: Origem, rolagem
         for (let k = 0; k < 3; k++) arco(t * 1.5 + k * 2.094, t * 1.5 + k * 2.094 + 0.95, 0.95, 2.4);
       } else if (b.estado === "bloqueado") for (let k = 0; k < 5; k++) arco(k * 1.256 + 0.2, k * 1.256 + 0.75, 0.75);
       else if (b.estado === "parou") arco(1.57, 4.71, 0.5);
-      else if (b.estado === "fuseco") {
+      else if (b.estado === "codey") {
         arco(0, 6.283, 0.14, 1);
         for (let k = 0; k < 3; k++) arco(t * 0.22 + k * 2.094, t * 0.22 + k * 2.094 + 0.6, 0.4);
       } else {
@@ -257,8 +257,8 @@ export function criarExplosao(canvas: HTMLCanvasElement, origem: Origem, rolagem
         const z2 = p.uy * incha * tls + z1 * tl;
         const f = Math.min(1.7, 2.2 / Math.max(1, 2.2 + z2));
         [hx, hy] = [l.x + x1 * l.r * f, l.y + y1 * l.r * f];
-        a = Math.max(0.08, (1 - z2) / 2) * { feito: 0.95, fazendo: 1, falta: 0.6, bloqueado: 0.75, parou: 0.55, fuseco: 0.7 }[e];
-        tam = { feito: 1.05, fazendo: 1.25, falta: 0.9, bloqueado: 0.95, parou: 0.85, fuseco: 0.9 }[e] * f;
+        a = Math.max(0.08, (1 - z2) / 2) * { feito: 0.95, fazendo: 1, falta: 0.6, bloqueado: 0.75, parou: 0.55, codey: 0.7 }[e];
+        tam = { feito: 1.05, fazendo: 1.25, falta: 0.9, bloqueado: 0.95, parou: 0.85, codey: 0.9 }[e] * f;
         dono = p.no;
       }
       if (parado) [p.x, p.y] = [hx, hy];

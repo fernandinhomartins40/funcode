@@ -222,7 +222,7 @@ export function criarLocutor(opcoes: OpcoesLocutor = {}) {
 
   /**
    * Fala que com certeza é do dono (a conversa que ele começou): a impressão da voz chega um pouco mais perto dela
-   * e a parecença entra na conta do limiar. Assim o Fuseco aprende a voz dele no microfone e no cômodo de todo dia.
+   * e a parecença entra na conta do limiar. Assim o Codey aprende a voz dele no microfone e no cômodo de todo dia.
    */
   function aprender(audio: Float32Array): void {
     if (!salvo.vetor?.length || audio.length < TAXA || estadoModelo().estado !== "pronto") return;

@@ -132,7 +132,7 @@ export function criarGestao(d: DepsGestao) {
   }
   function exigirMotor(provedor: unknown): Provedor {
     if (!ehProvedor(provedor)) throw new ErroGestao(400, `IA desconhecida: ${String(provedor ?? "")}. Use ${PROVEDORES.join(", ")}.`);
-    if (!d.motor(provedor)) throw new ErroGestao(400, `O ${NOME_PROVEDOR[provedor]} não está disponível nesta versão do Fuseco.`);
+    if (!d.motor(provedor)) throw new ErroGestao(400, `O ${NOME_PROVEDOR[provedor]} não está disponível nesta versão do Codey.`);
     return provedor;
   }
   /** Conta escolhida pelo usuário, do provedor do agente. */
@@ -380,7 +380,7 @@ export function criarGestao(d: DepsGestao) {
   function login(id: string, simular = false): { exe: string; comando: Omit<ComandoLogin, "env"> } {
     const p = perfil(id);
     const motor = d.motor(p.provedor);
-    if (!motor) throw new ErroGestao(400, `O ${NOME_PROVEDOR[p.provedor]} não está disponível nesta versão do Fuseco.`);
+    if (!motor) throw new ErroGestao(400, `O ${NOME_PROVEDOR[p.provedor]} não está disponível nesta versão do Codey.`);
     let doMotor;
     try {
       doMotor = motor.comandoLogin(p);

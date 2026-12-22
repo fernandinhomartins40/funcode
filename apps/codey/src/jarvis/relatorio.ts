@@ -1,4 +1,4 @@
-// "Fuseco, relatório": resumo falado de todos os projetos, montado só com dados locais (plano e painel), sem IA.
+// "Codey, relatório": resumo falado de todos os projetos, montado só com dados locais (plano e painel), sem IA.
 // O coordenador pode chamar relatorio(...) no fim de cada plano; a hora do último relatório fica em data/relatorio.json.
 import { join } from "node:path";
 import { DADOS, gravarAtomico, lerJsonDeDados } from "../config.js";
@@ -63,7 +63,7 @@ export function relatorio(projetos: ProjetoResumo[], agora = Date.now()): string
   try {
     gravarAtomico(ARQUIVO(), JSON.stringify({ quando: agora }));
   } catch (e) {
-    console.error(`[fuseco] relatório: ${(e as Error).message}`);
+    console.error(`[codey] relatório: ${(e as Error).message}`);
   }
   return texto;
 }

@@ -1,4 +1,4 @@
-// Camada local do Fuseco: comandos conhecidos resolvidos aqui, sem nenhuma chamada de IA.
+// Camada local do Codey: comandos conhecidos resolvidos aqui, sem nenhuma chamada de IA.
 // O que não casa devolve undefined e segue para o cérebro. Permitir só acontece com a palavra do dono, num pedido claro.
 import { NOME_PROVEDOR } from "../motores/contrato.js";
 import type { ProjetoResumo, Tarefa } from "../tipos.js";
@@ -17,7 +17,7 @@ export interface DepsComandos {
   lembrar?(projetoId: string, fato: string): void;
   naTela?(): string | undefined;
   fluxos?: Fluxos; // abrir, criar, incluir IA, trocar conta: com cartão na tela
-  relatorio?(): string; // "Fuseco, relatório": todos os projetos (relatorio.ts)
+  relatorio?(): string; // "Codey, relatório": todos os projetos (relatorio.ts)
 }
 
 export interface RespostaLocal {
@@ -44,10 +44,10 @@ const ABRIR_PROJETO = new RegExp(`^${PEDIDO}(?:abr\\w+|abrir) (.+)$`);
 const CRIAR = new RegExp(`^${PEDIDO}(?:cri[ae]\\w*|criasse|faz\\w*|adicion\\w+|cadastr\\w+|novo|nova|comec\\w+)(?: (?:um|uma|o|a|outro|outra|novo|nova))* ?(?:projeto|pasta|app|aplicativo)(?: novo| nova)?(?: (?:chamad[oa](?: de)?|com o nome(?: de)?|de nome|para (?:o|a)|do|da|de))?(?: (.+))?$`);
 const INCLUIR_IA = new RegExp(`^${PEDIDO}(?:adicion|coloc|poe|por|bot|inclu)\\w* (?:o |a |uma ia|outra ia)?(.*?) ?(?:(?:no|na|em|ao|pro|pra)(?: projeto)? (.+))?$`);
 const TROCAR_CONTA = new RegExp(`^${PEDIDO}(?:troc|mud)\\w* (?:a |de |minha )?conta(?: (.+))?$`);
-const TIRAR = new RegExp(`^${PEDIDO}(?:tir|remov|exclu)\\w* (?:o |a )?(?:projeto )?(.+?) (?:do painel|da lista|do fuseco|do app)$`);
-const AJUDA = /^(?:ajuda|menu|opcoes|o que (?:voce|vc) (?:faz|sabe fazer|consegue fazer|pode fazer)|(?:me conta |me explica )?como (?:que )?(?:isso |voce |vc )?(?:funciona|usa|uso)(?: (?:aqui|isso|o app|o fuseco))?)$/;
+const TIRAR = new RegExp(`^${PEDIDO}(?:tir|remov|exclu)\\w* (?:o |a )?(?:projeto )?(.+?) (?:do painel|da lista|do codey|do app)$`);
+const AJUDA = /^(?:ajuda|menu|opcoes|o que (?:voce|vc) (?:faz|sabe fazer|consegue fazer|pode fazer)|(?:me conta |me explica )?como (?:que )?(?:isso |voce |vc )?(?:funciona|usa|uso)(?: (?:aqui|isso|o app|o codey))?)$/;
 const poucas = (s: string, n = 5) => s.split(" ").filter(Boolean).length <= n;
-/** Respostas que também respondem a uma pergunta do Fuseco: logo depois de uma pergunta dele, vão para o cérebro. */
+/** Respostas que também respondem a uma pergunta do Codey: logo depois de uma pergunta dele, vão para o cérebro. */
 const SOLTAS = /^(?:sim|pode|nao|nao pode|para|pare)$/;
 
 /** Estado de um projeto numa ou duas frases curtas. */
@@ -95,10 +95,10 @@ function comoFoiDito(original: string, fim = ""): string {
 }
 
 export function criarComandos(d: DepsComandos) {
-  /** `esperaResposta`: a última fala do Fuseco foi uma pergunta; "sim" e "não" soltos são a resposta dela. */
+  /** `esperaResposta`: a última fala do Codey foi uma pergunta; "sim" e "não" soltos são a resposta dela. */
   return function resolver(texto: string, esperaResposta = false): RespostaLocal | undefined {
     const ps = d.projetos();
-    const original = texto.trim().replace(/^fuseco\s*[,:.]?\s*/i, "");
+    const original = texto.trim().replace(/^codey\s*[,:.]?\s*/i, "");
     const t = normalizar(original).replace(/[.,!?;:…"“”]+/g, " ").replace(/\s+/g, " ").trim().replace(/ por favor$/, "");
     if (!t) return undefined;
     const projeto = (nome: string) => {
@@ -217,8 +217,8 @@ export function criarComandos(d: DepsComandos) {
   };
 }
 
-/** O Fuseco inteiro: primeiro a camada local; só o que sobra vai ao cérebro (modelo de IA). */
-export function criarFuseco(cerebro: () => Cerebro, resolver: ReturnType<typeof criarComandos>, fluxos?: Fluxos) {
+/** O Codey inteiro: primeiro a camada local; só o que sobra vai ao cérebro (modelo de IA). */
+export function criarCodey(cerebro: () => Cerebro, resolver: ReturnType<typeof criarComandos>, fluxos?: Fluxos) {
   let perguntou = false; // a última fala dele terminou com uma pergunta
   let locais: string[] = []; // últimas falas resolvidas aqui, que o cérebro não viu
   /** Executa aqui, sem IA. O que a ação recusar vira a própria resposta. */
@@ -232,13 +232,13 @@ export function criarFuseco(cerebro: () => Cerebro, resolver: ReturnType<typeof 
   function entregar(r: RespostaLocal, texto: string, eventos: EventosResposta): void {
     cerebro().interromper(); // uma resposta antiga não continua por cima do comando
     perguntou = false;
-    locais = [...locais, `Luiz: ${texto.trim()} / Fuseco: ${r.fala}`].slice(-3);
+    locais = [...locais, `Aluno: ${texto.trim()} / Codey: ${r.fala}`].slice(-3);
     eventos.cartao?.(fluxos?.atual() ?? null); // antes da fala: o cartão aparece enquanto a voz sintetiza
     if (r.abrir) eventos.abrir?.(r.abrir);
     eventos.frase(r.fala);
     eventos.fim();
   }
-  const fuseco: Cerebro = {
+  const codey: Cerebro = {
     async conversar(texto, eventos) {
       // A resposta de um cartão na tela vem antes dos comandos: "sim" é dele, não de uma permissão.
       const r = local(() => fluxos?.ouvir(texto) ?? resolver(texto, perguntou));
@@ -259,5 +259,5 @@ export function criarFuseco(cerebro: () => Cerebro, resolver: ReturnType<typeof 
     esquecer: () => ((perguntou = false), (locais = []), cerebro().esquecer()),
     encerrar: () => cerebro().encerrar(),
   };
-  return { fuseco, ultimasLocais: () => locais };
+  return { codey, ultimasLocais: () => locais };
 }

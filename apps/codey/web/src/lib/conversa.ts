@@ -7,7 +7,7 @@ export type Parte = { tipo: "texto"; e: EntradaLinha } | { tipo: "passos"; itens
 
 export type Bloco =
   | { tipo: "voce"; e: EntradaLinha; para?: Provedor }
-  | { tipo: "fuseco"; e: EntradaLinha; plano?: string[] } // plano: títulos das tarefas propostas, na ordem
+  | { tipo: "codey"; e: EntradaLinha; plano?: string[] } // plano: títulos das tarefas propostas, na ordem
   | { tipo: "aviso"; e: EntradaLinha }
   | { tipo: "trabalho"; ia: Provedor; tarefa?: EntradaLinha; partes: Parte[]; inicio: number; fim: number };
 
@@ -30,7 +30,7 @@ export function montarConversa(linha: EntradaLinha[]): Bloco[] {
   const abertos = new Map<Provedor, Extract<Bloco, { tipo: "trabalho" }>>();
   const cartao = (e: EntradaLinha, tarefa?: EntradaLinha) => {
     let b = abertos.get(e.agente);
-    // Outra coisa aconteceu no meio (outra IA, o Fuseco, você): o que esta IA faz agora vira um cartão novo, na ordem.
+    // Outra coisa aconteceu no meio (outra IA, o Codey, você): o que esta IA faz agora vira um cartão novo, na ordem.
     if (!b || tarefa || blocos.at(-1) !== b) {
       b = { tipo: "trabalho", ia: e.agente, tarefa, partes: [], inicio: e.quando, fim: e.quando };
       abertos.set(e.agente, b);
@@ -44,13 +44,13 @@ export function montarConversa(linha: EntradaLinha[]): Bloco[] {
       continue;
     }
     if (e.tipo === "voce") {
-      // Mensagem para uma IA fecha o cartão dela. A do Fuseco não mexe no trabalho que já está andando.
+      // Mensagem para uma IA fecha o cartão dela. A do Codey não mexe no trabalho que já está andando.
       if (e.para !== "coordenador") abertos.delete(e.agente);
       blocos.push({ tipo: "voce", e, para: e.para === "coordenador" ? undefined : e.agente });
       continue;
     }
     if (e.autor === "coordenador") {
-      blocos.push({ tipo: "fuseco", e, plano: separarPlano(e.texto).titulos });
+      blocos.push({ tipo: "codey", e, plano: separarPlano(e.texto).titulos });
       continue;
     }
     if (e.tipo === "sistema" && !abertos.has(e.agente)) {

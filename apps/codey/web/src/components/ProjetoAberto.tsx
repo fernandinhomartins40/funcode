@@ -18,8 +18,8 @@ import { nivelMicrofone, nivelVoz } from "@/lib/nivel";
 import { api, mostrarErro, post, responder, useLinha, useParciais } from "@/lib/socket";
 import { agenteOcupado, naMesmaPasta, NOME_PROVEDOR, ocupado, primeiroPedido, PROVEDORES, rotaAgente } from "@/lib/projetos";
 
-/** @claude, @codex, @antigravity ou @fuseco em qualquer ponto; no começo, a menção sai do texto. */
-const MENCAO = /(^|\s)@(claude|codex|antigravity|fuseco)\b/i;
+/** @claude, @codex, @antigravity ou @codey em qualquer ponto; no começo, a menção sai do texto. */
+const MENCAO = /(^|\s)@(claude|codex|antigravity|codey)\b/i;
 const MENCAO_PARCIAL = /(^|\s)@(\w*)$/;
 
 export const NOME_STATUS: Record<Status, string> = {
@@ -193,7 +193,7 @@ export function ProjetoAberto({
     });
   });
 
-  // Tarefa saindo do Fuseco (ou sua) para a IA, e o resultado voltando: um pulso na linha dela.
+  // Tarefa saindo do Codey (ou sua) para a IA, e o resultado voltando: um pulso na linha dela.
   const vistoN = useRef<number | null>(null);
   useEffect(() => {
     const ultimo = linha.at(-1)?.n ?? 0;
@@ -226,7 +226,7 @@ export function ProjetoAberto({
   }, []);
 
   const parcial = texto.match(MENCAO_PARCIAL);
-  const sugestoes = parcial ? [...p.agentes.map((x) => x.provedor as string), "fuseco"].filter((x) => x.startsWith(parcial[2].toLowerCase())) : [];
+  const sugestoes = parcial ? [...p.agentes.map((x) => x.provedor as string), "codey"].filter((x) => x.startsWith(parcial[2].toLowerCase())) : [];
   const completar = (nome: string) => {
     setTexto(texto.replace(MENCAO_PARCIAL, `$1@${nome} `));
     campoRef.current?.focus();
@@ -240,7 +240,7 @@ export function ProjetoAberto({
     const alvo = m?.[2].toLowerCase();
     const corpo = m && m.index === 0 ? t.replace(MENCAO, "").trim() : t;
     if (!corpo) return;
-    if (alvo === "fuseco") {
+    if (alvo === "codey") {
       assistente.enviarTexto(corpo);
       return setTexto("");
     }
@@ -369,7 +369,7 @@ export function ProjetoAberto({
             <Ellipsis size={17} aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setGaveta("memoria")}>O que o Fuseco sabe</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setGaveta("memoria")}>O que o Codey sabe</DropdownMenuItem>
             {p.agentes.length < PROVEDORES.length && <DropdownMenuItem onSelect={() => setGaveta("adicionar")}>Incluir uma IA</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => setGaveta("midia")}>IA de imagem e vídeo</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setLogCompleto(!logCompleto)}>{logCompleto ? "Ocultar avisos longos" : "Ver log completo"}</DropdownMenuItem>
@@ -476,8 +476,8 @@ export function ProjetoAberto({
             <div role="listbox" aria-label="Falar direto com" className="sugestoes">
               {sugestoes.map((x, i) => (
                 <button key={x} type="button" role="option" aria-selected={i === 0} onClick={() => completar(x)}>
-                  {x !== "fuseco" && <PontoIa ia={x as Provedor} />}
-                  {x === "fuseco" ? "Fuseco" : NOME_PROVEDOR[x as Provedor]}
+                  {x !== "codey" && <PontoIa ia={x as Provedor} />}
+                  {x === "codey" ? "Codey" : NOME_PROVEDOR[x as Provedor]}
                 </button>
               ))}
             </div>
@@ -530,7 +530,7 @@ export function ProjetoAberto({
 
       <Gaveta
         aberta={naGaveta ? naGaveta.provedor : typeof gaveta === "string" ? gaveta : undefined}
-        titulo={naGaveta ? NOME_PROVEDOR[naGaveta.provedor] : ({ adicionar: "Incluir uma IA", midia: "Imagem e vídeo", memoria: "O que o Fuseco sabe", editar: "Editar projeto", remover: "Tirar do painel" }[gaveta as string] ?? "")}
+        titulo={naGaveta ? NOME_PROVEDOR[naGaveta.provedor] : ({ adicionar: "Incluir uma IA", midia: "Imagem e vídeo", memoria: "O que o Codey sabe", editar: "Editar projeto", remover: "Tirar do painel" }[gaveta as string] ?? "")}
         marca={naGaveta && <PontoIa ia={naGaveta.provedor} ativa={agenteOcupado(naGaveta)} />}
         onFechar={() => setGaveta(null)}
       >

@@ -47,7 +47,7 @@ export interface DepsCoordenador {
   pensar: () => Pensar | undefined;
   /** gerar_imagem / gerar_video do projeto (midia.ts), com a conta que o projeto já usa para a IA de mídia. */
   gerarMidia: (pedido: PedidoMidia, projeto: ProjetoSessoes) => Promise<string[]>;
-  /** O que o Fuseco já aprendeu do projeto (memoria.ts). */
+  /** O que o Codey já aprendeu do projeto (memoria.ts). */
   memoria?: { cartao(id: string): string };
 }
 
@@ -55,7 +55,7 @@ const ARQUIVO = () => join(DADOS, "data", "coordenador.json");
 const MAX_PASSOS = 8;
 
 // A escolha da IA é de quem planeja; o código só confere se ela existe no projeto e está livre.
-const SISTEMA_PLANO = `Você é o coordenador de um projeto no Fuseco. Antes de mandar qualquer coisa às IAs, você entende o pedido, planeja e conversa com o dono.
+const SISTEMA_PLANO = `Você é o coordenador de um projeto no Codey. Antes de mandar qualquer coisa às IAs, você entende o pedido, planeja e conversa com o dono.
 Responda só com JSON:
 {"resposta": "uma ou duas frases para o dono", "perguntas": [], "tarefas": [{"titulo": "até 60 letras", "tipo": "codigo", "instrucao": "o que fazer e o resultado esperado, em até 3 frases", "depende": [], "ia": "claude", "porque": "até 8 palavras"}]}
 
@@ -131,7 +131,7 @@ export function textoDoPlano(nome: string, pedido: string | undefined, tarefas: 
   const marca: Record<EstadoTarefa, string> = { falta: "[ ]", fazendo: "[~]", feito: "[x]", bloqueado: "[!]" };
   return [
     `# Plano do ${nome}`,
-    "Escrito pelo Fuseco, o coordenador. Cada IA recebe uma tarefa por vez; leia aqui o que as outras já fizeram. Não edite: o Fuseco reescreve a cada mudança.",
+    "Escrito pelo Codey, o coordenador. Cada IA recebe uma tarefa por vez; leia aqui o que as outras já fizeram. Não edite: o Codey reescreve a cada mudança.",
     pedido ? `Pedido do dono: ${pedido}` : "",
     ...tarefas.map((x) => `- ${marca[x.estado]} ${x.titulo}${x.provedor ? ` (${NOME_PROVEDOR[x.provedor]})` : ""} [id ${x.id.slice(0, 8)}]${x.resultado ? `\n  Feito: ${x.resultado}` : ""}${x.motivo ? `\n  Parado: ${x.motivo}` : ""}`),
   ]
@@ -339,7 +339,7 @@ export function criarCoordenador(d: DepsCoordenador) {
   /** Código: manda pela fila do agente (ocupado, a tarefa espera a vez) e acompanha pelo status e pela linha do tempo. */
   function despacharCodigo(p: ProjetoSessoes, prop: Proposta, passo: Passo, s: Sessao, extra = "") {
     const n = prop.passos.indexOf(passo) + 1;
-    const cabeca = `Tarefa ${n} de ${prop.passos.length} do plano do Fuseco. O plano inteiro, com o que as outras IAs já fizeram, está em ${join(p.projeto.pasta, ".codey", "plano.md")} (fora do git: abra pelo caminho, se precisar).\n\n`;
+    const cabeca = `Tarefa ${n} de ${prop.passos.length} do plano do Codey. O plano inteiro, com o que as outras IAs já fizeram, está em ${join(p.projeto.pasta, ".codey", "plano.md")} (fora do git: abra pelo caminho, se precisar).\n\n`;
     const texto = `${cabeca}${extra}${passo.instrucao}${anexos(prop, passo, { p, s })}${PEDIDO_DE_RELATO}`;
     passo.tentou = [...new Set([...(passo.tentou ?? []), s.provedor])];
     let final = "";

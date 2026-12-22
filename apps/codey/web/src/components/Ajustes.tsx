@@ -236,7 +236,7 @@ function Conta({
           {c.logado === false ? "Entrar nesta conta" : "Entrar de novo"} <ChevronRight size={16} aria-hidden="true" />
         </button>
         <button type="button" disabled={projetos.length > 0} title={projetos.length ? "Troque a conta desses projetos antes" : undefined} onClick={() => setRemovendo(true)}>
-          Tirar do Fuseco <ChevronRight size={16} aria-hidden="true" />
+          Tirar do Codey <ChevronRight size={16} aria-hidden="true" />
         </button>
         {removendo && (
           <div className="rounded-2xl bg-white/5 px-4 py-3.5 text-[13.5px] text-fg-2">
@@ -343,10 +343,10 @@ function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onA
       {pendencias(a, transcricao).faltaModelo && <PainelAssistente a={a} transcricao={transcricao} baixarTranscricao={baixarTranscricao} />}
       {!e.cerebro && <p className="nota">A conversa livre ainda não está disponível. Por voz, funcionam os comandos prontos, como abrir um projeto, status e parar.</p>}
       <Ajuste
-        titulo="Voz do Fuseco"
+        titulo="Voz do Codey"
         texto="Toque para usar e ouvir."
         embaixo={
-          <div className="vozes" role="radiogroup" aria-label="Voz do Fuseco">
+          <div className="vozes" role="radiogroup" aria-label="Voz do Codey">
             {(Object.keys(NOMES_VOZ) as Voz[]).map((v) => (
               <button key={v} type="button" role="radio" aria-checked={f.voz === v} onClick={() => void a.salvarPreferencias({ voz: v }).then(() => setTimeout(a.amostra, 300))}>
                 <Volume2 size={14} aria-hidden="true" /> {NOMES_VOZ[v]}

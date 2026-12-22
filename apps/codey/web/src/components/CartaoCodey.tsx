@@ -4,8 +4,8 @@ import type { Cartao } from "../../../src/tipos";
 import { COR_IA } from "@/lib/nucleo";
 import { NavegadorPastas } from "@/components/Gestao";
 
-/** A escolha que o Fuseco pede, em qualquer aba: toque numa opção ou diga o nome dela. */
-export function CartaoFuseco({
+/** A escolha que o Codey pede, em qualquer aba: toque numa opção ou diga o nome dela. */
+export function CartaoCodey({
   cartao: c,
   onEscolher,
   onFechar,

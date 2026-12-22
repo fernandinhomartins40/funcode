@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { Assistente } from "@/lib/assistente";
 import { MessageCircle } from "lucide-react";
 
-const palavraDe = (a: Assistente) => a.estado?.preferencias.palavraAtivacao ?? "Fuseco";
+const palavraDe = (a: Assistente) => a.estado?.preferencias.palavraAtivacao ?? "Codey";
 
 const IconeConversa = () => <MessageCircle size={16} aria-hidden="true" />;
 
@@ -82,14 +82,14 @@ export function pendencias(a: Assistente, transcricao: EstadoModeloVoz | null) {
   return { faltaModelo, alguma: faltaModelo };
 }
 
-/** O que falta para o Fuseco funcionar, com o botão que resolve. Sem pendência nem erro, nada. */
+/** O que falta para o Codey funcionar, com o botão que resolve. Sem pendência nem erro, nada. */
 export function PainelAssistente({ a, transcricao, baixarTranscricao }: { a: Assistente; transcricao: EstadoModeloVoz | null; baixarTranscricao: () => void }) {
   const e = a.estado;
   const { faltaModelo } = pendencias(a, transcricao);
   const baixando = e?.modelos.fala.estado === "baixando" || e?.modelos.vad.estado === "baixando" || transcricao?.estado === "baixando";
   if (!a.erro && !faltaModelo) return null;
   return (
-    <section className="o-que-falta" aria-label="O que falta para o Fuseco">
+    <section className="o-que-falta" aria-label="O que falta para o Codey">
       {a.erro && <p role="alert">{a.erro}</p>}
       {faltaModelo && (
         <div>
@@ -137,8 +137,8 @@ export function CampoAssistente({
     >
       <input
         className="campo min-w-0 flex-1"
-        aria-label="Mensagem para o Fuseco"
-        placeholder="Mensagem para o Fuseco"
+        aria-label="Mensagem para o Codey"
+        placeholder="Mensagem para o Codey"
         autoComplete="off"
         value={texto}
         onChange={(e) => setTexto(e.target.value)}

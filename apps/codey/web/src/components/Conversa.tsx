@@ -39,7 +39,7 @@ function useAgora(ligado: boolean) {
 
 const primeira = (partes: Parte[]) => (partes[0]?.tipo === "passos" ? partes[0].itens[0] : partes[0]?.e);
 
-/** Conversa única do projeto: você, o Fuseco e um cartão por trabalho de cada IA, ao vivo. */
+/** Conversa única do projeto: você, o Codey e um cartão por trabalho de cada IA, ao vivo. */
 export function Conversa({
   linha,
   parciais,
@@ -60,7 +60,7 @@ export function Conversa({
   onAjustar: () => void;
 }) {
   const blocos = useMemo(() => montarConversa(linha), [linha]);
-  const ultimoPlano = blocos.reduce((u, b, i) => (b.tipo === "fuseco" && b.plano ? i : u), -1);
+  const ultimoPlano = blocos.reduce((u, b, i) => (b.tipo === "codey" && b.plano ? i : u), -1);
   const ultimoDaIa = new Map<Provedor, number>();
   blocos.forEach((b, i) => b.tipo === "trabalho" && ultimoDaIa.set(b.ia, i));
   // Começou agora e ainda não fez nada (a mensagem foi direto para ela): o cartão já aparece, pensando.
@@ -76,7 +76,7 @@ export function Conversa({
       {blocos.map((b, i) => {
         if (b.tipo === "voce") return <Voce key={b.e.n} e={b.e} para={agentes.length > 1 ? b.para : undefined} />;
         if (b.tipo === "aviso") return <Aviso key={b.e.n} e={b.e} inteiro={logCompleto} />;
-        if (b.tipo === "fuseco") return <Fuseco key={b.e.n} e={b.e} titulos={b.plano} plano={i === ultimoPlano ? plano : null} onComecar={onComecar} onAjustar={onAjustar} />;
+        if (b.tipo === "codey") return <Codey key={b.e.n} e={b.e} titulos={b.plano} plano={i === ultimoPlano ? plano : null} onComecar={onComecar} onAjustar={onAjustar} />;
         const atual = ultimoDaIa.get(b.ia) === i && !comecando.some((x) => x.provedor === b.ia);
         return (
           <Trabalho
@@ -122,7 +122,7 @@ const Aviso = ({ e, inteiro }: { e: EntradaLinha; inteiro: boolean }) => (
   </p>
 );
 
-// ---------- Fuseco e o plano ----------
+// ---------- Codey e o plano ----------
 
 const ESTADO_TAREFA: Record<Tarefa["estado"], { nome: string; Icone: LucideIcon }> = {
   falta: { nome: "Na vez", Icone: Circle },
@@ -131,7 +131,7 @@ const ESTADO_TAREFA: Record<Tarefa["estado"], { nome: string; Icone: LucideIcon 
   bloqueado: { nome: "Parada", Icone: Ban },
 };
 
-function Fuseco({ e, titulos, plano, onComecar, onAjustar }: { e: EntradaLinha; titulos?: string[]; plano: Plano | null; onComecar: () => void; onAjustar: () => void }) {
+function Codey({ e, titulos, plano, onComecar, onAjustar }: { e: EntradaLinha; titulos?: string[]; plano: Plano | null; onComecar: () => void; onAjustar: () => void }) {
   const { texto } = separarPlano(e.texto);
   // Relatório do fim do plano (coordenador novo): a primeira linha é o resultado e fica em destaque.
   const relatorio = /^Plano (?:pronto|fechado):/.test(texto);
@@ -141,10 +141,10 @@ function Fuseco({ e, titulos, plano, onComecar, onAjustar }: { e: EntradaLinha; 
   const feitas = tarefas?.filter((t) => t.estado === "feito").length ?? 0;
   const andando = !!plano && !plano.aguardando;
   return (
-    <div className="fala-fuseco">
+    <div className="fala-codey">
       <header>
         <i aria-hidden="true" />
-        <b>Fuseco</b>
+        <b>Codey</b>
         <time>{hora(e.quando)}</time>
       </header>
       {relatorio ? (
@@ -251,8 +251,8 @@ function Trabalho({ bloco: b, agente: a, parcial, inteiro, projetoId }: { bloco:
 
       {b.tarefa && (
         <button type="button" className="tarefa" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
-          <small>O Fuseco pediu</small>
-          <span className={aberta ? undefined : "line-clamp-2"}>{b.tarefa.texto.replace(/^Tarefa \d+ de \d+ do plano do Fuseco\.[^\n]*\n+/, "").replace(/\n+Quando terminar, feche a resposta[\s\S]*$/, "")}</span>
+          <small>O Codey pediu</small>
+          <span className={aberta ? undefined : "line-clamp-2"}>{b.tarefa.texto.replace(/^Tarefa \d+ de \d+ do plano do Codey\.[^\n]*\n+/, "").replace(/\n+Quando terminar, feche a resposta[\s\S]*$/, "")}</span>
         </button>
       )}
 

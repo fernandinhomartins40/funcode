@@ -1,7 +1,7 @@
 // Protocolo do WebSocket /ws-voz, uma instância por conexão: microfone -> detecção de fala -> transcrição
 // -> cérebro -> frases em texto e áudio, na ordem.
 // Com o microfone ligado a conexão fica em "espera": cada trecho é transcrito aqui mesmo e só segue se começar
-// pela palavra de ativação ("Fuseco"). Ativada, fica em "conversa" por alguns segundos depois de cada resposta,
+// pela palavra de ativação ("Codey"). Ativada, fica em "conversa" por alguns segundos depois de cada resposta,
 // aceitando falas sem a palavra; só nesse modo a pessoa falando por cima interrompe (barge-in).
 import type { Cartao, FaseAssistente, MensagemVozPainel, MensagemVozServidor } from "../tipos.js";
 import type { Audio, Cerebro, EventosResposta, Fala, Segmentador, Vad } from "./contratos.js";
@@ -62,7 +62,7 @@ interface Trecho {
   audio: Float32Array;
   emConversa: boolean; // o trecho começou com o modo conversa ativo
   duranteFala: boolean; // o trecho começou com a voz do assistente tocando (pode ser eco)
-  forcado: boolean; // o dono tocou em "terminei": é ele, e é para o Fuseco
+  forcado: boolean; // o dono tocou em "terminei": é ele, e é para o Codey
 }
 const MAX_FILA = 3; // trechos esperando a transcrição; o mais velho sai se passar disso
 
@@ -77,7 +77,7 @@ export function atenderVoz(d: DepsVoz) {
   let tocaAte = 0; // quando o painel termina de tocar o áudio já enviado (estimativa)
   let fase: FaseAssistente = "parado";
   // Um trecho transcrito por vez; enquanto isso, guarda só o mais novo e descarta os outros.
-  // Um trecho transcrito por vez; os outros esperam na fila (até 3). Guardar só o mais novo perdia o "Fuseco" quando
+  // Um trecho transcrito por vez; os outros esperam na fila (até 3). Guardar só o mais novo perdia o "Codey" quando
   // um barulho chegava logo depois dele.
   let transcrevendo = false;
   let fila: Trecho[] = [];
@@ -172,7 +172,7 @@ export function atenderVoz(d: DepsVoz) {
     const cerebro = d.cerebro();
     if (pronta) falar(pronta);
     else if (impedimento || !cerebro) {
-      falar(impedimento ?? "O Fuseco não está disponível neste painel.", true);
+      falar(impedimento ?? "O Codey não está disponível neste painel.", true);
     } else {
       const eventos: EventosResposta = {
         frase: (t) => falar(t),
@@ -188,7 +188,7 @@ export function atenderVoz(d: DepsVoz) {
         if (pedido !== texto) json({ tipo: "voce", texto: pedido, corrige: true });
       }
       await (acao ? acao(eventos) : cerebro.conversar(pedido, eventos))
-        .catch((e: Error) => falar(`O Fuseco falhou: ${e.message}`, true));
+        .catch((e: Error) => falar(`O Codey falhou: ${e.message}`, true));
     }
     await audios;
     if (viva()) {
@@ -271,7 +271,7 @@ export function atenderVoz(d: DepsVoz) {
     const chamado = detectarAtivacao(texto, palavra);
     // Fora da conversa, ou com a voz do assistente tocando (pode ser o eco dela), só vale com a palavra.
     if (!chamado && (!emConversa || duranteFala)) return descartar(emConversa);
-    if (!duranteFala) setImmediate(() => d.aprenderVoz?.(audio)); // é o dono falando com o Fuseco: a voz dele ensina
+    if (!duranteFala) setImmediate(() => d.aprenderVoz?.(audio)); // é o dono falando com o Codey: a voz dele ensina
     const pedido = chamado ? chamado.resto : texto;
     if (ativa) interromper(); // fala nova vale mais que a resposta anterior
     json({ tipo: "voce", texto });
@@ -307,7 +307,7 @@ export function atenderVoz(d: DepsVoz) {
       await vad.carregar();
     } catch (e) {
       console.error(`[jarvis] vad: ${(e as Error).message}`);
-      return json({ tipo: "erro", texto: "Não consegui carregar a detecção de fala. Baixe os modelos do Fuseco." });
+      return json({ tipo: "erro", texto: "Não consegui carregar a detecção de fala. Baixe os modelos do Codey." });
     }
     if (!ligado || seg) return;
     d.aquecer?.();
@@ -339,7 +339,7 @@ export function atenderVoz(d: DepsVoz) {
         entrarEmConversa();
         break;
       case "fimFala": // segundo toque no microfone: "terminei de falar", nunca desliga o microfone
-        if (!seg?.encerrar?.() && !ativa && !transcrevendo && !rascunho) voltarParaEspera(); // não havia fala: só volta a esperar o "Fuseco"
+        if (!seg?.encerrar?.() && !ativa && !transcrevendo && !rascunho) voltarParaEspera(); // não havia fala: só volta a esperar o "Codey"
         break;
       case "texto": {
         const texto = typeof m.texto === "string" ? m.texto.trim() : "";

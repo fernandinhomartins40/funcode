@@ -61,7 +61,7 @@ test("gatilhos por voz do relatório, sem IA", () => {
     parar: assert.fail,
     relatorio: () => "RELATORIO",
   });
-  for (const f of ["Fuseco, relatório.", "relatório", "me dá o relatório", "Me dê um relatório geral", "Como estão os projetos?", "como andam meus projetos"]) {
+  for (const f of ["Codey, relatório.", "relatório", "me dá o relatório", "Me dê um relatório geral", "Como estão os projetos?", "como andam meus projetos"]) {
     assert.equal(resolver(f)?.fala, "RELATORIO", f);
   }
   assert.notEqual(resolver("status")?.fala, "RELATORIO");

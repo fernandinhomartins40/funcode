@@ -1,7 +1,7 @@
 // Verificação manual da espera pela palavra: npx tsx src/voz/verificar-espera.ts [minutos]
 // Gera áudio ambiente de TV/conversa com as vozes Piper e ruído, passa pelo mesmo caminho do microfone em espera
 // (realce GTCRN -> VAD -> transcrição local do começo -> detecção da palavra) e mede: ativações falsas, CPU por
-// segundo de áudio (% de um núcleo), silêncio puro e acerto de 10 frases com "Fuseco" ditas pela Canora com ruído.
+// segundo de áudio (% de um núcleo), silêncio puro e acerto de 10 frases com "Codey" ditas pela Canora com ruído.
 import { createRequire } from "node:module";
 import type { Voz } from "../jarvis/contratos.js";
 import { detectarAtivacao } from "../jarvis/ativacao.js";
@@ -36,11 +36,11 @@ const AMBIENTE = [
   "A fita do filme estragou, então vamos ver outra coisa.",
 ];
 const PEDIDOS = [
-  "Fuseco, como estão os projetos?",
-  "Fuseco, abre o financeiro.",
-  "Fuseco, o que o Claude está fazendo agora?",
-  "Fuseco, roda os testes da loja.",
-  "Fuseco.",
+  "Codey, como estão os projetos?",
+  "Codey, abre o financeiro.",
+  "Codey, o que o Claude está fazendo agora?",
+  "Codey, roda os testes da loja.",
+  "Codey.",
 ];
 const LEVES: Voz[] = ["faber-medium", "cadu-medium", "miro-high", "dii-high"];
 
@@ -93,7 +93,7 @@ async function escutar(audio: Float32Array): Promise<{ textos: string[]; ativaco
   for (const t of trechos) {
     if (t.length < TAXA * 0.25) continue;
     let { texto } = await transcritor.transcrever(t.length > PREFIXO * 1.5 ? t.slice(0, PREFIXO) : t);
-    const achou = detectarAtivacao(texto, "Fuseco");
+    const achou = detectarAtivacao(texto, "Codey");
     if (achou && t.length > PREFIXO * 1.5) ({ texto } = await transcritor.transcrever(t));
     textos.push(texto);
     if (achou) ativacoes.push(texto);
@@ -124,7 +124,7 @@ for (const [nome, rms] of [["sala quieta (-60 dBFS)", 0.001], ["ventilador ligad
   console.log(`${nome}: ${s.textos.length} trechos; CPU ${((100 * s.cpuMs) / 60_000).toFixed(1)}% de um núcleo.`);
 }
 
-// 3. Acerto: "Fuseco" dito pela Canora (Rafael e Beatriz) a ~15 dB do ruído; depois, também com a TV falando por baixo.
+// 3. Acerto: "Codey" dito pela Canora (Rafael e Beatriz) a ~15 dB do ruído; depois, também com a TV falando por baixo.
 for (const comTv of [false, true]) {
   let acertos = 0;
   let feitos = 0;
@@ -142,7 +142,7 @@ for (const comTv of [false, true]) {
       detalhes.push(`${ok ? "ok " : "NÃO"} ${voz}: "${p}" -> ${JSON.stringify(e.textos)}`);
     }
   }
-  console.log(`Acerto do "Fuseco" com ruído${comTv ? " e TV ao fundo" : ""}: ${acertos} de ${feitos}.`);
+  console.log(`Acerto do "Codey" com ruído${comTv ? " e TV ao fundo" : ""}: ${acertos} de ${feitos}.`);
   console.log(detalhes.join("\n"));
 }
 await Promise.all([fala.descarregar(), transcritor.descarregar()]);

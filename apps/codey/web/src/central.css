@@ -1,4 +1,4 @@
-/* Tela nova do Fuseco (proposta aprovada em 13/12/2026): fundo, vidro, topo, Central e gaveta.
+/* Tela nova do Codey (proposta aprovada em 13/12/2026): fundo, vidro, topo, Central e gaveta.
    O app é sempre escuro. */
 .casca {
   --c-ink: #f4f6ff; --c-ink2: rgba(226, 232, 255, .7); --c-ink3: rgba(226, 232, 255, .55); --c-line: rgba(255, 255, 255, .1);
@@ -147,7 +147,7 @@
 .pendencia:empty { display: none; }
 .pendencia .assistente { padding: 12px 18px 16px; }
 
-/* Cartão de escolha do Fuseco: acima da barra, em qualquer aba. Fundo quase opaco para ler bem sobre as partículas. */
+/* Cartão de escolha do Codey: acima da barra, em qualquer aba. Fundo quase opaco para ler bem sobre as partículas. */
 .cartao { position: fixed; z-index: 28; left: 50%; bottom: 96px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 14px; width: min(520px, calc(100% - 24px)); max-height: calc(100% - 180px); overflow-y: auto; padding: 18px; border-radius: 26px; background: rgba(20, 21, 32, .88); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); color: #f3f4f8; box-shadow: 0 30px 80px -20px #000, inset 0 0 0 .5px rgba(255, 255, 255, .22), inset 0 1px 1px rgba(255, 255, 255, .18); animation: cartao-sobe .32s cubic-bezier(.2, .9, .3, 1); }
 .casca .cartao:focus-visible { outline: none; }
 @keyframes cartao-sobe { from { opacity: 0; transform: translate(-50%, 18px); } }
@@ -327,7 +327,7 @@ a.botao.claro { color: #000; }
   .secoes button { flex: 1; padding: 9px 11px; }
 }
 
-/* Conversa do projeto: a sua fala, o Fuseco com o plano e um cartão por trabalho de cada IA, na cor dela (--ia). */
+/* Conversa do projeto: a sua fala, o Codey com o plano e um cartão por trabalho de cada IA, na cor dela (--ia). */
 .fala-voce { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; max-width: min(52ch, 88%); }
 .fala-voce > span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c-ink3); }
 .fala-voce p { margin: 0; padding: 11px 17px; border-radius: 24px 24px 7px 24px; background: rgba(255, 255, 255, .11); font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -336,10 +336,10 @@ a.botao.claro { color: #000; }
 .mais { color: #5fdca0; }
 .menos { color: #ff9a92; }
 
-.fala-fuseco { display: flex; flex-direction: column; gap: 8px; padding: 0 6px; }
-.fala-fuseco > header { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--c-ink3); }
-.fala-fuseco > header i { width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; }
-.fala-fuseco > header b { font: 600 14.5px "Sora", sans-serif; color: var(--c-ink); }
+.fala-codey { display: flex; flex-direction: column; gap: 8px; padding: 0 6px; }
+.fala-codey > header { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--c-ink3); }
+.fala-codey > header i { width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; }
+.fala-codey > header b { font: 600 14.5px "Sora", sans-serif; color: var(--c-ink); }
 .cartao-plano { margin: 4px -6px 0; padding: 18px 20px; border-radius: 26px; background: rgba(16, 17, 27, .72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
 .cabeca-plano { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; color: var(--c-ink2); }
 .cabeca-plano b { font: 600 15.5px "Sora", sans-serif; color: var(--c-ink); }
@@ -513,8 +513,8 @@ button.no:hover .rotulo b, .no[aria-expanded="true"] .rotulo b { color: #fff; te
 .mapa:not([data-vertical="true"]) .no { touch-action: none; cursor: grab; }
 .no.solto { z-index: 2; cursor: grabbing; }
 .no.solto, .no.solto * { animation: none !important; }
-.no.fuseco .rotulo b { font-size: 18px; }
-.no.fuseco .rotulo small { font-size: 13.5px; }
+.no.codey .rotulo b { font-size: 18px; }
+.no.codey .rotulo small { font-size: 13.5px; }
 .ficha .resolver { display: flex; flex-wrap: wrap; gap: 8px; }
 .ficha .resolver .botao { flex: 1 1 auto; min-height: 44px; }
 
@@ -522,5 +522,5 @@ button.no:hover .rotulo b, .no[aria-expanded="true"] .rotulo b { color: #fff; te
 .chaveta[data-ligada="true"] i { transform: translateX(21px); }
 @media (prefers-reduced-motion: reduce) { .chaveta, .chaveta i { transition: none; } }
 
-.fala-fuseco .manchete { margin: 0; font: 500 16px/1.5 "Sora", sans-serif; letter-spacing: -.01em; color: #fff; overflow-wrap: anywhere; }
+.fala-codey .manchete { margin: 0; font: 500 16px/1.5 "Sora", sans-serif; letter-spacing: -.01em; color: #fff; overflow-wrap: anywhere; }
 .cabeca-projeto .botao[aria-pressed="true"] { background: rgba(255, 255, 255, .2); }

@@ -1,4 +1,4 @@
-// Núcleo do Fuseco em canvas: nuvem de partículas, anel com marcações e as linhas até os projetos com os dados correndo.
+// Núcleo do Codey em canvas: nuvem de partículas, anel com marcações e as linhas até os projetos com os dados correndo.
 // Partículas brancas e lentas em espera; vermelhas ouvindo, roxas pensando e verdes falando, movidas pelo nível do som.
 import type { Provedor } from "../../../src/tipos";
 
@@ -227,7 +227,7 @@ export function criarNucleo(canvas: HTMLCanvasElement, nivel: (estado: EstadoNuc
   document.addEventListener("visibilitychange", aoVoltar);
 
   return {
-    /** Tarefa saindo do Fuseco para a IA da linha k (sai), ou o resultado dela voltando. */
+    /** Tarefa saindo do Codey para a IA da linha k (sai), ou o resultado dela voltando. */
     pulsar(k: number, ia: Provedor, sai: boolean) {
       if (parado.matches) return;
       pulsos.push({ k, ia, sai, ini: agoraMs || performance.now() });

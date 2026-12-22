@@ -15,7 +15,7 @@ import { BotaoConversa, CampoAssistente, IndicadorEscuta, PainelAssistente, pend
 import { BoasVindas, useLogin } from "@/components/Gestao";
 import { Ajustes, SECOES, type Secao } from "@/components/Ajustes";
 import { Central } from "@/components/Central";
-import { CartaoFuseco } from "@/components/CartaoFuseco";
+import { CartaoCodey } from "@/components/CartaoCodey";
 import { Fundo } from "@/components/Fundo";
 import { Topo, type Aba } from "@/components/Topo";
 import { iniciarVidro } from "@/lib/vidro";
@@ -119,7 +119,7 @@ export default function App() {
     if (a === "projetos") setSelecionado(undefined); // a aba é a lista; o projeto abre por cima dela
   };
   abrirRef.current = (id) => abrir(id);
-  const novoProjeto = () => assistente.enviarTexto("cria um projeto novo"); // o cartão do Fuseco pergunta o nome ou a pasta
+  const novoProjeto = () => assistente.enviarTexto("cria um projeto novo"); // o cartão do Codey pergunta o nome ou a pasta
   const irParaSecao = (s: Secao) => {
     setSecao(s);
     setAba("contas");
@@ -261,7 +261,7 @@ export default function App() {
         voz={voz}
         onVoz={() => setVoz(!voz)}
         onBusca={() => setBusca(true)}
-        onFuseco={() => irParaSecao("voz")}
+        onCodey={() => irParaSecao("voz")}
         escuta={
           aba !== "central" && (
             <>
@@ -304,8 +304,8 @@ export default function App() {
             ultimoAberto.current = id;
             setAgora(Date.now()); // redesenha com o novo em amarelo
           }}
-          // Primeiro toque: fala com o Fuseco. Segundo toque, ouvindo: "terminei", ele responde na hora. Nunca desliga o
-          // microfone (isso é o indicador "Ouvindo" no topo): desligado aqui, o "Fuseco" falado parava de funcionar.
+          // Primeiro toque: fala com o Codey. Segundo toque, ouvindo: "terminei", ele responde na hora. Nunca desliga o
+          // microfone (isso é o indicador "Ouvindo" no topo): desligado aqui, o "Codey" falado parava de funcionar.
           onMic={() => (assistente.fase === "ouvindo" ? assistente.terminarFala() : void assistente.ativarConversa(transcricaoPronta))}
           onAbrir={abrir}
           onNovo={novoProjeto}
@@ -385,7 +385,7 @@ export default function App() {
         </div>
       )}
 
-      {assistente.cartao && <CartaoFuseco key={assistente.cartao.id} cartao={assistente.cartao} onEscolher={assistente.escolher} onFechar={assistente.fecharCartao} />}
+      {assistente.cartao && <CartaoCodey key={assistente.cartao.id} cartao={assistente.cartao} onEscolher={assistente.escolher} onFechar={assistente.fecharCartao} />}
       <CommandDialog open={busca} onOpenChange={setBusca}>
         <CommandInput placeholder="Buscar projeto" aria-label="Buscar projeto" />
         <CommandList>

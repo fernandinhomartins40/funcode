@@ -1,6 +1,6 @@
 // Divide o texto que chega em pedaços em frases completas, prontas para falar.
 
-// Abreviações que terminam em ponto sem fechar a frase ("Sr. Luiz", "ex. o app").
+// Abreviações que terminam em ponto sem fechar a frase ("Sr. João", "ex. o app").
 const ABREVIACOES = new Set(["sr", "sra", "srta", "dr", "dra", "prof", "profa", "ex", "obs", "pág", "pag", "p", "nº", "n", "vs", "aprox", "av", "tel", "fig"]);
 const MARCADOR_LISTA = /^\s*(?:[-*+•]|\d+[.)])\s+/;
 

@@ -40,7 +40,7 @@ test("siglas soletradas e pronúncias conhecidas", () => {
   assert.equal(normalizarFala("Abri 3 PRs"), "Abri três pê érres");
   assert.equal(normalizarFala("Tudo OK com o JSON"), "Tudo okei com o jêisson");
   assert.equal(normalizarFala("O Claude terminou"), "O Clóde terminou");
-  assert.equal(normalizarFala("Oi, eu sou o Fuseco."), "Oi, eu sou o Fuseco.");
+  assert.equal(normalizarFala("Oi, eu sou o Codey."), "Oi, eu sou o Codey.");
 });
 
 test("frase longa vira pedaços nas vírgulas; frase curta fica inteira", () => {

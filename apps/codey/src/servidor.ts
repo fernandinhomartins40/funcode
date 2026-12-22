@@ -145,7 +145,7 @@ function resumoPerfis(): PerfilResumo[] {
     plano: identidades.de(p)?.plano,
     padrao: p.padrao,
   }));
-  // A tela mostra a conta que o Fuseco vai mesmo usar, marcada pelo dono ou não.
+  // A tela mostra a conta que o Codey vai mesmo usar, marcada pelo dono ou não.
   const usadas = PROVEDORES.map((x) => contaPadrao(lista, x)?.id);
   return lista.map((p) => ({ ...p, padrao: usadas.includes(p.id) }));
 }
@@ -187,7 +187,7 @@ const gestao = criarGestao({
 registrarGestao(gestao);
 // Plano, memória e correção de fala pedem uma IA para pensar. Ainda não há: a conversa com a IA do aluno é a C3.
 const pensar = () => undefined;
-// O que o Fuseco sabe de cada projeto: guarda o que o dono mandou lembrar e serve ao coordenador, ao assistente e à correção da fala.
+// O que o Codey sabe de cada projeto: guarda o que o dono mandou lembrar e serve ao coordenador, ao assistente e à correção da fala.
 const memoria = criarMemoria({ sessoes, pensar });
 const transmitirPlano = (e: EventoWs) => {
   transmitir(e);

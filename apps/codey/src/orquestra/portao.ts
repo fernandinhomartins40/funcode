@@ -174,7 +174,7 @@ function rodarEtapa(pasta: string, c: ComandoPortao, limiteMs: number): Promise<
       if (comeco.length < MAX_GUARDADO) comeco += s.slice(0, MAX_GUARDADO - comeco.length);
       else fim = (fim + s).slice(-MAX_GUARDADO);
     };
-    // npm_* do Fuseco (rodando via npm) faria o npm do projeto usar a pasta do Fuseco (npm_config_local_prefix)
+    // npm_* do Codey (rodando via npm) faria o npm do projeto usar a pasta do Codey (npm_config_local_prefix)
     const herdado = Object.entries(process.env).filter(([k]) => !/^npm_/i.test(k) && k !== "NODE_TEST_CONTEXT");
     const env = { ...Object.fromEntries(herdado), CI: "1", FORCE_COLOR: "0", NO_COLOR: "1" };
     const proc = spawn(c.comando, { cwd: pasta, env, shell: true, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
@@ -213,7 +213,7 @@ function faltaInstalar(pasta: string): boolean {
 }
 
 /**
- * Cópia isolada do Fuseco (git worktree: ".git" é arquivo) nasce sem node_modules: instala pelo lockfile, só nela.
+ * Cópia isolada do Codey (git worktree: ".git" é arquivo) nasce sem node_modules: instala pelo lockfile, só nela.
  * A pasta do dono nunca é instalada. shortcut: só na raiz da cópia; projeto em subpasta de monorepo segue pedindo a instalação.
  */
 function instalarNaCopia(pasta: string): ComandoPortao | undefined {

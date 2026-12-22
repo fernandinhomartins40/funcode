@@ -1,4 +1,4 @@
-// Nível de som (0 a 1) que move as partículas da Central: o microfone quando ouvindo e a voz do Fuseco quando falando.
+// Nível de som (0 a 1) que move as partículas da Central: o microfone quando ouvindo e a voz do Codey quando falando.
 // Sai das próprias amostras que vão ao servidor e ao alto-falante, sem abrir outro microfone nem outro contexto de áudio.
 
 const rms = (x: Float32Array, ini = 0, fim = x.length) => {
@@ -27,7 +27,7 @@ interface Trecho {
 let voz: Trecho[] = [];
 let fimVoz = 0;
 /**
- * Voz do Fuseco: espelha a fila do reprodutor (cada frase emendada na anterior, com 30 ms de folga) e guarda o
+ * Voz do Codey: espelha a fila do reprodutor (cada frase emendada na anterior, com 30 ms de folga) e guarda o
  * volume de cada janela. shortcut: se o navegador atrasar o áudio (contexto suspenso), o movimento adianta junto.
  */
 export function agendarVoz(amostras: Float32Array, taxa: number): void {

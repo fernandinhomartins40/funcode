@@ -196,7 +196,7 @@ test("eco: em conversa, trecho que começou com a voz do assistente tocando só 
   assert.deepEqual(m.pedidos, ["conta uma história", "e a loja?"]);
 });
 
-test("fila curta: com um trecho em transcrição, guarda os 3 mais novos (o \"Fuseco\" não se perde por um barulho depois dele)", async () => {
+test("fila curta: com um trecho em transcrição, guarda os 3 mais novos (o \"Codey\" não se perde por um barulho depois dele)", async () => {
   const m = montar({ ouvido: ["um", "dois", "três"], transcricaoMs: 40 });
   await m.ligar();
   for (let i = 0; i < 5; i++) m.seg().fimFala(new Float32Array(16000)); // pessoa colada no microfone

@@ -2,7 +2,7 @@
 
 App do curso Fun Code: um painel local para Windows que controla vários projetos numa tela só, com três IAs (Claude, Codex e Antigravity). Cada projeto pode ter uma equipe de IAs, cada uma com a conta que você escolher, numa conversa só. A origem do código está em [ORIGEM.md](ORIGEM.md).
 
-Em construção: várias telas ainda usam o nome "Fuseco" e o ícone antigo. A conversa livre e o plano automático ainda não estão disponíveis.
+Em construção: o ícone ainda é o antigo. A conversa livre e o plano automático ainda não estão disponíveis.
 
 ## Requisitos
 

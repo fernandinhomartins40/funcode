@@ -232,9 +232,9 @@ export function PaginaPlano({
         <div className="mapa" ref={mapa} key={g?.id} data-vertical={desenho.vertical} data-trocou={trocou} style={{ width: desenho.largura, height: desenho.altura }}>
           {g && tamanho.w > 0 && (
             <>
-              <div className={`no fuseco${arrastando === "" ? " solto" : ""}`} style={lugar(desenho.centro, desenho.texto, desenho.vertical, 0)} {...arrastavel("", desenho.centro)} onClick={foiArrasto}>
+              <div className={`no codey${arrastando === "" ? " solto" : ""}`} style={lugar(desenho.centro, desenho.texto, desenho.vertical, 0)} {...arrastavel("", desenho.centro)} onClick={foiArrasto}>
                 <span className="rotulo">
-                  <b>Fuseco</b>
+                  <b>Codey</b>
                   <small>{tarefas.length === 1 ? "Pediu 1 tarefa" : `Dividiu em ${tarefas.length} tarefas`}</small>
                 </span>
               </div>

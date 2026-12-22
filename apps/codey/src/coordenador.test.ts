@@ -185,7 +185,7 @@ test("IA ocupada recebe a tarefa na fila; erro bloqueia e a dependente espera; p
   await c.receber(id, "ok");
   assert.equal(listarTarefas(id)[0].estado, "fazendo");
   assert.equal(claude.filaAtual.length, 1); // na fila dela, sem furar
-  assert.match(claude.filaAtual[0], /^Tarefa 1 de 2 do plano do Fuseco[\s\S]*faça o código[\s\S]*Feito: [\s\S]*Falta: /); // com o plano e o pedido de relato
+  assert.match(claude.filaAtual[0], /^Tarefa 1 de 2 do plano do Codey[\s\S]*faça o código[\s\S]*Feito: [\s\S]*Falta: /); // com o plano e o pedido de relato
   motores.claude.resultado = { ok: false, erro: "Falhou o build." };
   motores.claude.liberar(); // o trabalho do dono termina com erro: a Sessao segura a fila
   await esperar(() => !claude.ocupado);

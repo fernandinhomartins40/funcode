@@ -55,15 +55,14 @@ test("despedidas encerram; pedidos com despedida junto não", () => {
   for (const t of ["Obrigado, agora roda os testes.", "Para o financeiro.", "Como está a loja?"]) assert.ok(!ehDespedida(t), t);
 });
 
-test("Fuseco: grafias que a transcrição devolve ativam; palavras parecidas não", () => {
-  for (const t of ["Fuseco.", "Fuzeco, abre a loja", "Fuseko", "Fusé co.", "Fuse eco", "Fuzego.", "No Fuseco, como estão os projetos?", "Eu fuseco, abre a loja"]) assert.ok(detectarAtivacao(t, "Fuseco"), t);
-  for (const t of ["Fusca azul.", "O fusca azul.", "Francisco chegou.", "Foco no trabalho.", "O Zeco abre o financeiro.", "O Zeca saiu.", "O Fuseco disse isso.", "Fazer o quê?", "Fica aqui."]) {
-    assert.equal(detectarAtivacao(t, "Fuseco"), null, t);
+test("Codey: grafias parecidas pelo som ativam; palavras comuns não", () => {
+  for (const t of ["Codey.", "Codei, abre a loja", "Cody, abre a loja", "Kodey", "Codi, status", "Coudey, me ajuda", "Co dey, status", "No Codey, como estão os projetos?", "Ei Codey, abre a loja"]) assert.ok(detectarAtivacao(t, "Codey"), t);
+  assert.equal(detectarAtivacao("Codey, me conta aí", "Codey")?.resto, "me conta aí");
+  for (const t of ["Coder bom esse.", "Code review pronto.", "Código novo.", "Cadê o projeto?", "Pode deixar.", "Quando dá, me avisa", "Como dei conta disso?", "O Codey disse isso.", "Comi bem.", "Cor dele é azul.", "Conde da Boa Vista.", "Com dez minutos termina"]) {
+    assert.equal(detectarAtivacao(t, "Codey"), null, t);
   }
 });
 
-test("Fuseco como a transcrição já ouviu na voz do dono", () => {
-  for (const t of ["Zé Cun, me conta aí", "The Zekoon, me conta aí", "Fuzé co me conta aí", "Zeco, me conta aí", "Foséco me conta aí", "Fusé com me conta aí", "Fuse com me conta aí", "Fusei com me conta aí", "Fujeku, me conta aí", "Em fuseco, me conta aí"]) assert.equal(detectarAtivacao(t, "Fuseco")?.resto, "me conta aí", t);
-  for (const t of ["Se conseguir, me avisa", "Cinco horas", "Se com isso der certo", "Zé, vem cá", "Você viu o jogo?", "Eu sei como faz", "Sei, com certeza", "Fuse Aprova está pronto", "Fuse à prova, abre", "Em casa eu vejo"]) assert.equal(detectarAtivacao(t, "Fuseco"), null, t);
-  assert.equal(detectarAtivacao("Fuzé.", "Fuseco")?.resto, ""); // a fala inteira é o chamado
+test("falar com o Codex não acorda o Codey", () => {
+  for (const t of ["Codex, roda os testes", "Codex.", "O Codex terminou", "Codecs, roda os testes", "Code x, roda os testes", "Codis, roda os testes"]) assert.equal(detectarAtivacao(t, "Codey"), null, t);
 });

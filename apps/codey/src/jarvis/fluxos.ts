@@ -1,4 +1,4 @@
-// O que dá para fazer no app pelo Fuseco, como fluxos prontos: abrir, criar, incluir IA, trocar conta, tirar do painel.
+// O que dá para fazer no app pelo Codey, como fluxos prontos: abrir, criar, incluir IA, trocar conta, tirar do painel.
 // Cada fluxo acha sozinho o que pode (pasta, conta padrão) e, quando falta uma escolha, põe um cartão na tela.
 // Nada aqui chama IA: o cérebro só diz qual fluxo, e os pedidos comuns nem passam por ele (comandos.ts).
 import { existsSync, mkdirSync, statSync } from "node:fs";
@@ -309,9 +309,9 @@ export function criarFluxos(d: DepsFluxos) {
   }
 
   const ACOES: { id: string; rotulo: string; detalhe: string; fazer(): Passo }[] = [
-    { id: "abrir", rotulo: "Abrir um projeto", detalhe: "“Abre o Fuse Aprova”", fazer: qualAbrir },
+    { id: "abrir", rotulo: "Abrir um projeto", detalhe: "“Abre o Meu quiz”", fazer: qualAbrir },
     { id: "criar", rotulo: "Criar um projeto", detalhe: "“Cria o projeto Agenda”", fazer: () => criar() },
-    { id: "ia", rotulo: "Incluir uma IA", detalhe: "“Põe o Codex no Kondify”", fazer: () => adicionarIa() },
+    { id: "ia", rotulo: "Incluir uma IA", detalhe: "“Põe o Codex no Meu quiz”", fazer: () => adicionarIa() },
     { id: "conta", rotulo: "Trocar uma conta", detalhe: "“Troca a conta do Claude”", fazer: () => trocarConta() },
     { id: "tirar", rotulo: "Tirar um projeto", detalhe: "A pasta continua no computador", fazer: () => tirar() },
   ];
@@ -346,7 +346,7 @@ export function criarFluxos(d: DepsFluxos) {
   /** A fala responde ao cartão da tela? undefined: é outro assunto e segue o caminho normal. */
   function ouvir(fala: string): Passo | undefined {
     const c = atual();
-    const t = limpo(fala).replace(/^fuseco /, "");
+    const t = limpo(fala).replace(/^codey /, "");
     if (!c || !t) return undefined;
     if (CANCELA.test(t)) {
       aberto = undefined;

@@ -185,7 +185,7 @@ export function Central({
         : ultima && (estado === "falando" || recente)
           ? ultima
           : resumoLocal(projetos);
-  const palavra = a.estado?.preferencias.palavraAtivacao ?? "Fuseco";
+  const palavra = a.estado?.preferencias.palavraAtivacao ?? "Codey";
   const rotulo = !conectado
     ? "Sem conexão. Tentando de novo."
     : estado !== "espera"
@@ -202,8 +202,8 @@ export function Central({
 
   return (
     <main className="central" data-estado={estado}>
-      <section className="palco" ref={palco} aria-label="Fuseco e os projetos">
-        <canvas ref={tela} className="nucleo" role="img" aria-label={`Fuseco: ${ROTULO[estado].toLowerCase()}`} />
+      <section className="palco" ref={palco} aria-label="Codey e os projetos">
+        <canvas ref={tela} className="nucleo" role="img" aria-label={`Codey: ${ROTULO[estado].toLowerCase()}`} />
         {tamanho.w > 0 &&
           orbita.map((p, i) => {
             const ativas = trabalhando(p);
@@ -331,14 +331,14 @@ export function Central({
             type="button"
             className={`redondo ${a.fase === "ouvindo" ? "gravando" : "claro"}`}
             aria-pressed={a.fase === "ouvindo"}
-            aria-label={a.fase === "ouvindo" ? "Terminei de falar" : a.escuta ? "Falar com o Fuseco" : "Ligar o microfone"}
+            aria-label={a.fase === "ouvindo" ? "Terminei de falar" : a.escuta ? "Falar com o Codey" : "Ligar o microfone"}
             title={a.fase === "ouvindo" ? "Toque quando terminar de falar" : "Toque e fale"}
             onClick={onMic}
           >
             {a.fase === "ouvindo" ? <Square size={16} aria-hidden="true" /> : a.escuta ? <Mic size={20} aria-hidden="true" /> : <MicOff size={20} aria-hidden="true" />}
           </button>
         )}
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Diga “${palavra}” ou escreva`} aria-label="Mensagem para o Fuseco" autoComplete="off" enterKeyHint="send" />
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Diga “${palavra}” ou escreva`} aria-label="Mensagem para o Codey" autoComplete="off" enterKeyHint="send" />
         <button type="button" className="redondo" aria-label="Ver os passos das IAs" aria-expanded={!!alvoGaveta} disabled={!padraoGaveta} onClick={() => setGaveta(gaveta ? null : padraoGaveta!.id)}>
           <ListTree size={18} aria-hidden="true" />
         </button>

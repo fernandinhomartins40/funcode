@@ -5,9 +5,9 @@ import { Ajuste, Chaveta } from "@/components/Ajuste";
 import { iniciarGravacao } from "@/lib/gravador";
 
 const FRASES = [
-  "Fuseco, como estão os meus projetos hoje?",
-  "Fuseco, abre o projeto financeiro e roda os testes.",
-  "Fuseco, me avisa quando a tela ficar pronta.",
+  "Codey, como estão os meus projetos hoje?",
+  "Codey, abre o projeto financeiro e roda os testes.",
+  "Codey, me avisa quando a tela ficar pronta.",
 ];
 
 /** Preferências: ensina a voz do dono (3 frases) para o assistente ignorar a TV e as outras pessoas. */
@@ -100,7 +100,7 @@ export function MinhaVoz({ locutor }: { locutor: EstadoAssistente["locutor"] }) 
             )}
             {locutor.ensinado && passo === null && locutor.ultimas.length > 0 && (
               <p className="m-0 text-[13px] text-fg-3">
-                Últimas falas ouvidas na espera do “Fuseco”:{" "}
+                Últimas falas ouvidas na espera do “Codey”:{" "}
                 {locutor.ultimas
                   .slice(-6)
                   .map((u) => `${Math.round(u.s * 100)}% ${u.ok ? "aceita" : "recusada"}`)

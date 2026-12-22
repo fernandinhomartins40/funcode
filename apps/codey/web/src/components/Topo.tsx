@@ -17,15 +17,15 @@ export function Topo(p: {
   voz: boolean;
   onVoz: () => void;
   onBusca: () => void;
-  onFuseco: () => void; // ajustes de voz e da palavra de ativação
+  onCodey: () => void; // ajustes de voz e da palavra de ativação
   escuta?: ReactNode; // microfone sempre à vista (privacidade); na Central quem mostra é a barra de comando
 }) {
   const [menu, setMenu] = useState(false);
   return (
     <header className="topo">
-      <button type="button" className="marca" onClick={() => p.onAba("central")} aria-label="Fuseco, ir para a Central">
+      <button type="button" className="marca" onClick={() => p.onAba("central")} aria-label="Codey, ir para a Central">
         <i aria-hidden="true" />
-        Fuseco
+        Codey
       </button>
       <nav className="abas vidro" aria-label="Telas">
         {ABAS.map(([id, nome]) => (
@@ -69,7 +69,7 @@ export function Topo(p: {
           <button type="button" onClick={p.onBusca}>
             <Search size={16} aria-hidden="true" /> Buscar projeto <span className="kbd ml-auto max-md:hidden">Ctrl K</span>
           </button>
-          <button type="button" onClick={p.onFuseco}>
+          <button type="button" onClick={p.onCodey}>
             <SlidersHorizontal size={16} aria-hidden="true" /> Ajustes de voz
           </button>
           <button type="button" aria-pressed={p.voz} onClick={p.onVoz}>

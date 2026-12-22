@@ -224,35 +224,35 @@ export function salvarConfigVoz(mudanca: Partial<ConfigVoz>): void {
   gravarAtomico(ARQUIVO_VOZ(), JSON.stringify({ ...lerConfigVoz(), ...mudanca }, null, 2) + "\n");
 }
 
-/** Histórico da conversa com o Fuseco, em data/fuseco.json. O data/jarvis.json da versão antiga é lido enquanto o novo não existe. */
-const ARQUIVO_FUSECO = () => join(DADOS, "data", "fuseco.json");
+/** Histórico da conversa com o Codey, em data/codey.json. O data/jarvis.json do formato antigo é lido enquanto o novo não existe. */
+const ARQUIVO_CONVERSA = () => join(DADOS, "data", "codey.json");
 const ARQUIVO_ANTIGO = () => join(DADOS, "data", "jarvis.json");
 
 export function lerHistoricoJarvis<T>(): T[] {
-  const arquivo = existsSync(ARQUIVO_FUSECO()) ? ARQUIVO_FUSECO() : ARQUIVO_ANTIGO();
+  const arquivo = existsSync(ARQUIVO_CONVERSA()) ? ARQUIVO_CONVERSA() : ARQUIVO_ANTIGO();
   const h = (lerJsonDeDados(arquivo) as { historico?: unknown } | null | undefined)?.historico;
   return Array.isArray(h) ? h : [];
 }
 
 /**
  * Devolve true se havia preferências de uma versão anterior.
- * Primeira abertura desta versão: a voz salva antes passa para a padrão e "Jarvis", se estava salvo, para "Fuseco".
+ * Primeira abertura desta versão: a voz salva antes passa para a padrão e "Jarvis", se estava salvo, para "Codey".
  * Só uma vez (marca em voz.json): a escolha feita depois disso fica.
  */
 export function migrarVoz(): boolean {
-  const c = lerConfigVoz() as ConfigVoz & { fuseco?: boolean; supertonic?: boolean; palavraAtivacao?: unknown };
+  const c = lerConfigVoz() as ConfigVoz & { codey?: boolean; supertonic?: boolean; palavraAtivacao?: unknown };
   // 1.2: a Rafael soou arrastada para o dono; quem estava nela passa uma vez para a voz nova. Voltar a ela é escolha nas preferências.
-  if (c.fuseco) {
+  if (c.codey) {
     if (c.supertonic || c.voz !== "canora-rafael") return false;
     salvarConfigVoz({ voz: "super-3", supertonic: true } as Partial<ConfigVoz>);
     return true;
   }
   const havia = Object.keys(c).length > 0;
   const antiga = typeof c.palavraAtivacao === "string" && c.palavraAtivacao.trim().toLowerCase() === "jarvis";
-  salvarConfigVoz({ voz: "super-3", fuseco: true, supertonic: true, ...(antiga && { palavraAtivacao: "Fuseco" }) } as Partial<ConfigVoz>);
+  salvarConfigVoz({ voz: "super-3", codey: true, supertonic: true, ...(antiga && { palavraAtivacao: "Codey" }) } as Partial<ConfigVoz>);
   return havia;
 }
 
 export function salvarHistoricoJarvis(historico: unknown[]): void {
-  gravarAtomico(ARQUIVO_FUSECO(), JSON.stringify({ historico }, null, 2));
+  gravarAtomico(ARQUIVO_CONVERSA(), JSON.stringify({ historico }, null, 2));
 }

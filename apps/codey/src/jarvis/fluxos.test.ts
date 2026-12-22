@@ -7,14 +7,14 @@ import type { AgenteResumo, Cartao, PerfilResumo, ProjetoResumo } from "../tipos
 import type { Cerebro } from "./contratos.js";
 import type { Gestao } from "../gestao.js";
 import { contaPadrao, criarFluxos, iasDitas, nomeDito, pastasParecidas } from "./fluxos.js";
-import { criarComandos, criarFuseco } from "./comandos.js";
+import { criarComandos, criarCodey } from "./comandos.js";
 
 // As pastas de verdade do dono, com as parecidas que confundiam.
 const NOMES = ["fuseaprova", "fuse-aprova-1.2.2-aab", "pilot-fuseaprova", "fuse-control", "fuse-control-wt", "fuse-acesso", "lojinha", "fusemovie", "Kondify", "rapidinho-entrega", "garfeed", "garfeed-asaas", "velomail"];
 const perfil = (id: string, provedor: PerfilResumo["provedor"], extra: Partial<PerfilResumo> = {}): PerfilResumo => ({ id, nome: id, provedor, pasta: id, logado: true, ...extra });
 
 function montar(o: { perfis?: PerfilResumo[] } = {}) {
-  const raiz = mkdtempSync(join(tmpdir(), "fuseco-"));
+  const raiz = mkdtempSync(join(tmpdir(), "codey-"));
   for (const n of NOMES) mkdirSync(join(raiz, n));
   writeFileSync(join(raiz, "fuse-control-wt", ".git"), "gitdir: x");
   const projetos: ProjetoResumo[] = [];
@@ -40,7 +40,7 @@ function montar(o: { perfis?: PerfilResumo[] } = {}) {
   const fluxos = criarFluxos({ projetos: () => projetos, perfis: () => perfis, gestao: () => gestao, pedir, raizes: () => [raiz] });
   const ia: string[] = [];
   const cerebro: Cerebro = { conversar: async (t, ev) => (ia.push(t), ev.fim()), interromper() {}, esquecer() {}, encerrar: async () => {} };
-  const { fuseco } = criarFuseco(() => cerebro, criarComandos({ projetos: () => projetos, plano: () => ({ tarefas: [], resumo: "" }), pedir, responderPermissao() {}, parar() {}, fluxos }), fluxos);
+  const { codey } = criarCodey(() => cerebro, criarComandos({ projetos: () => projetos, plano: () => ({ tarefas: [], resumo: "" }), pedir, responderPermissao() {}, parar() {}, fluxos }), fluxos);
   const turno = async (f: (ev: Parameters<Cerebro["conversar"]>[1]) => Promise<void>) => {
     const r = { fala: "", abriu: "", cartao: undefined as Cartao | null | undefined };
     await f({ frase: (x) => (r.fala += x), fim() {}, erro: assert.fail, abrir: (id) => (r.abriu = id), cartao: (c) => (r.cartao = c) });
@@ -48,13 +48,13 @@ function montar(o: { perfis?: PerfilResumo[] } = {}) {
   };
   return {
     raiz, projetos, perfis, contas, acoes, ia, novo, fluxos,
-    dizer: (t: string) => turno((ev) => fuseco.conversar(t, ev)),
-    tocar: (c: Cartao, ids: string[], texto?: string) => turno((ev) => fuseco.escolher!(c.id, ids, texto, ev)),
+    dizer: (t: string) => turno((ev) => codey.conversar(t, ev)),
+    tocar: (c: Cartao, ids: string[], texto?: string) => turno((ev) => codey.escolher!(c.id, ids, texto, ev)),
   };
 }
 
 test("a conversa que travou em 13/12: abrir o Fuse Aprova em duas falas, sem IA e sem perguntar conta", async () => {
-  for (const fala of ["Fuseco, abra o meu projeto Fuse à prova.", "eu queria que você abrisse o Fuse Aprova aqui pra mim ver", "abre o projeto Fusia Prova", "abrir fuse aprova"]) {
+  for (const fala of ["Codey, abra o meu projeto Fuse à prova.", "eu queria que você abrisse o Fuse Aprova aqui pra mim ver", "abre o projeto Fusia Prova", "abrir fuse aprova"]) {
     const m = montar();
     const r = await m.dizer(fala);
     assert.equal(r.cartao?.titulo, "Abrir Fuseaprova com quais IAs?", fala);

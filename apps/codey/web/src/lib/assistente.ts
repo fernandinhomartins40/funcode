@@ -32,7 +32,7 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
   const [falas, setFalas] = useState<FalaAssistente[]>([]);
   const [erro, setErro] = useState<string>();
   const [aberto, setAberto] = useState(false);
-  const [cartao, setCartao] = useState<Cartao | null>(null); // escolha que o Fuseco pôs na tela
+  const [cartao, setCartao] = useState<Cartao | null>(null); // escolha que o Codey pôs na tela
   const ws = useRef<WebSocket | null>(null);
   const captura = useRef<(() => void) | null>(null);
   const escutaRef = useRef(false);
@@ -101,7 +101,7 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
           return;
         }
         if (m.tipo === "estado") {
-          // Ouviu "Fuseco": bipe curto de confirmação antes de escutar o pedido.
+          // Ouviu "Codey": bipe curto de confirmação antes de escutar o pedido.
           if (faseServidor.current === "em_espera" && (m.fase === "ouvindo" || m.fase === "pensando")) bipe();
           faseServidor.current = m.fase;
           setFase(m.fase);
@@ -152,7 +152,7 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
       if (falta || !navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
         if (peloUsuario) {
           setAberto(true);
-          setErro(falta ? "Baixe os modelos do Fuseco para conversar por voz." : "Este navegador não grava áudio.");
+          setErro(falta ? "Baixe os modelos do Codey para conversar por voz." : "Este navegador não grava áudio.");
         }
         return false;
       }
@@ -309,7 +309,7 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
 
 export type Assistente = ReturnType<typeof useAssistente>;
 
-/** A última resposta do Fuseco e a pergunta que a gerou. `recente`: dita há menos de 45 s; depois a tela volta ao resumo. */
+/** A última resposta do Codey e a pergunta que a gerou. `recente`: dita há menos de 45 s; depois a tela volta ao resumo. */
 export function useResposta(a: Assistente) {
   const resposta: string[] = [];
   for (let i = a.falas.length - 1; i >= 0 && a.falas[i].de === "assistente"; i--) resposta.unshift(a.falas[i].texto);

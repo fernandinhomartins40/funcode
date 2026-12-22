@@ -8,14 +8,14 @@ import type { Cerebro, EventosSegmentador, Vad } from "../jarvis/contratos.js";
 const TAXA = 16000;
 const tique = () => new Promise<void>((r) => setImmediate(r));
 
-// Falas de TV e de gente ao redor, inclusive citando "Fuseco" fora do começo e palavras parecidas.
+// Falas de TV e de gente ao redor, inclusive citando "Codey" fora do começo e palavras parecidas.
 const AMBIENTE = [
   "E agora o jogo está um a zero para o Corinthians.",
   "Você viu o que aconteceu ontem na novela?",
-  "O Fuseco disse que ia chover.",
+  "O Codey disse que ia chover.",
   "Amor, o jantar está pronto.",
   "Fusca azul estacionado na rua.",
-  "Eu falei para o Fuseco não fazer isso.",
+  "Eu falei para o Codey não fazer isso.",
   "Vamos ver a previsão do tempo para amanhã.",
   "Não, não, deixa isso aí.",
   "Focos de incêndio na região norte.",
@@ -57,7 +57,7 @@ function montar(ouvidos: () => string) {
     },
     velocidade: () => 1,
     impedimento: () => undefined,
-    ativacao: () => ({ palavra: "Fuseco", janelaMs: 10_000 }),
+    ativacao: () => ({ palavra: "Codey", janelaMs: 10_000 }),
   };
   const c = atenderVoz(deps);
   return {
@@ -91,7 +91,7 @@ test("8 horas de fala ambiente em espera: zero chamadas ao cérebro", async () =
 });
 
 test("depois da palavra, só o pedido vai à IA, uma vez", async () => {
-  const falas = ["O jogo acabou.", "Fuzeco, como estão os projetos?", "E a loja?"];
+  const falas = ["O jogo acabou.", "Codei, como estão os projetos?", "E a loja?"];
   let i = 0;
   const m = montar(() => falas[Math.min(i++, falas.length - 1)]);
   await m.ligar();
@@ -105,7 +105,7 @@ test("depois da palavra, só o pedido vai à IA, uma vez", async () => {
 });
 
 test("só a palavra: passa a ouvir sem chamar a IA (a volta à espera pelo prazo está em conversa.test.ts)", async () => {
-  const m = montar(() => "Fuseco.");
+  const m = montar(() => "Codey.");
   await m.ligar();
   await m.trecho(0.6);
   assert.equal(m.fases.at(-1), "ouvindo");

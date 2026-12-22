@@ -57,7 +57,7 @@ export function criarFerramentas(d: {
     ...(d.coordenador && {
       pedirAoCoordenador(projetoId: string, texto: string) {
         sessao(projetoId);
-        d.coordenador!.receber(projetoId, texto.trim()).catch((e: Error) => console.error(`[fuseco] coordenador: ${e.message}`));
+        d.coordenador!.receber(projetoId, texto.trim()).catch((e: Error) => console.error(`[codey] coordenador: ${e.message}`));
       },
       plano: (projetoId: string) => d.coordenador!.estadoPlano(projetoId),
     }),

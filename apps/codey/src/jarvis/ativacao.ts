@@ -1,7 +1,7 @@
-// Palavra de ativação ("Jarvis"): decide, só com o texto transcrito localmente, se a fala é para o assistente.
+// Palavra de ativação ("Codey", ou a que o aluno escolher): decide, só com o texto transcrito localmente, se a fala é para o assistente.
 // Nada sai do computador antes de passar por aqui.
 
-// "no" e "eu" não são vocativos: o Parakeet os inventa antes da palavra ("No Fuseco, como estão...").
+// "no" e "eu" não são vocativos: o Parakeet os inventa antes da palavra ("No Codey, como estão...").
 const VOCATIVOS = new Set(["no", "eu", "em", "ei", "eis", "ey", "hei", "hey", "oi", "ok", "okay", "ola", "alo", "e", "fala"]);
 const DESPEDIDAS = new Set([
   "obrigado", "obrigada", "muito obrigado", "muito obrigada", "valeu", "tchau", "pode parar", "para", "pare",
@@ -12,14 +12,14 @@ const DESPEDIDAS = new Set([
 export const normalizar = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-/** Aproxima grafias que o Parakeet troca entre si: "Djarvis", "Jarves", "Jarviz", "Yarvis"; "Fuzeco", "Fuseko". */
+/** Aproxima grafias que o Parakeet troca entre si: "Djarvis", "Jarves", "Jarviz", "Yarvis"; "Kodey". */
 const chave = (p: string) =>
   p.replace(/^(dj|dz|y)/, "j").replace(/w/g, "v").replace(/k/g, "c").replace(/z/g, "s").replace(/ss/g, "s").replace(/ee/g, "e").replace(/(?<=v)e/g, "i");
 
-// Medido em 306 trechos de 18 vozes (15/12/2026): o Parakeet também escreve "Fusé com", "Fusei com", "Foséca" e "Fujeku".
-const OUVIDO_FUSECO = /^(?:the)?(?:f[uo]?)?[sj][ei]{1,2}c[oa]{0,2}u?n?$/;
-// "Fuse com", "Fusé com", "Fusei com" em duas palavras: só com o "F" na frente, porque "se com" e "sei com" são fala comum.
-const OUVIDO_FUSE_COM = /^f[uo]?[sj][ei]{1,2}com$/;
+// "Codey" soa como "côudi": Codi, Cody, Codei, Coudey, Codie. "Codex" fica a uma letra e é o nome de uma IA; "code",
+// "coder" e "codo" também não chamam. Por isso a lista é fechada, sem a folga de uma letra das outras palavras.
+// shortcut: grafias previstas pelo som, ainda não medidas com vozes reais; medir com verificar-espera.ts.
+const OUVIDO_CODEY = /^cou?dd?(?:e[iy]|i|y|ie)$/;
 
 function distancia(a: string, b: string): number {
   let ant = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -46,15 +46,12 @@ export function detectarAtivacao(texto: string, palavra = "Jarvis"): { resto: st
   if (i === 1 && chave(norm[0]) === alvo) i = 0;
   const um = chave(norm[i] ?? "");
   let usados = 0;
-  if (um && distancia(um, alvo) <= limite) usados = 1;
+  if (alvo === "codey") {
+    // "Co dei", "Cou di": duas palavras só quando a primeira não é uma palavra comum.
+    usados = OUVIDO_CODEY.test(um) ? 1 : /^cou?$/.test(um) && OUVIDO_CODEY.test(um + chave(norm[i + 1] ?? "")) ? 2 : 0;
+  } else if (um && distancia(um, alvo) <= limite) usados = 1;
   // "Jar vis": duas palavras coladas só valem se formarem exatamente a palavra.
   else if (um && norm[i + 1] && chave(um + norm[i + 1]) === alvo) usados = 2;
-  // Como o Parakeet já ouviu "Fuseco" na voz do dono: "Zé Cun", "The Zekoon", "Fuzé co", "Zeco".
-  else if (alvo === "fuseco") {
-    usados = OUVIDO_FUSECO.test(um) ? 1 : [OUVIDO_FUSECO, OUVIDO_FUSE_COM].some((r) => r.test(um + chave(norm[i + 1] ?? ""))) ? 2 : 0;
-    // "Fuzé." sozinho é o chamado; "Fuse" no meio de frase é o projeto Fuse Aprova, então só vale como fala inteira.
-    if (!usados && um === "fuse" && !norm[i + 1]) usados = 1;
-  }
   if (!usados) return null;
   const resto = brutos.slice(i + usados).join(" ").replace(/^[\s,.;:!?…-]+/, "");
   return { resto };
