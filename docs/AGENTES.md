@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: C1.**
+**Próxima tarefa: C2.**
 
 ## 1. Como lançar sem estourar o limite
 
@@ -255,7 +255,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 1 | B1 | pronta | `d04657f` | não medido | Pacotes vazios até B2, P1 e L1; `pnpm check` só testa a landing por enquanto; Turbo fica para quando houver o que montar |
 | 2 | B2 | pronta | `2226bdd` | não medido | A lista fechada não cobre pareamento, resposta de exercício, links do projeto, pedido de ajuda nem confirmação de recebimento: decidir antes de L1, L2, E3 e A2 (CONTEXTO, seção 17) |
 | 3 | B3 | pronta | `02f3c30` | não medido | Contratos corrigidos. Pontos em aberto separados por tarefa (P1, P3, L1 a L4, E1 a E4, A2) em CONTEXTO, seção 18: ler antes de começar cada uma. O dono decide se `mandar-mensagem` e `parar` levam o nome do projeto, antes de L1 |
-| 4 | C1 | a fazer | | | |
+| 4 | C1 | pronta | `42a8d42` | não medido | `npm ci`, `check` e `test` passam (321 de 328; 7 de voz pulados por falta do modelo). Só o Codey foi aberto, com dados de teste: o Fuseco não estava aberto, e a convivência foi provada por nomes, porta, pasta e cofre. Falta o dono abrir os dois juntos. Ícone, textos das telas e a palavra de ativação ainda dizem Fuseco (CONTEXTO, seção 19) |
 | 5 | C2 | a fazer | | | |
 | 6 | C3 | a fazer | | | |
 | 7 | C4 | a fazer | | | |

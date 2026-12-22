@@ -202,3 +202,15 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **E3:** resposta de exercício por rota HTTP do portal, com `id`, `versao` e resposta curta.
 - **E4 e E5:** links do GitHub e da publicação por rota HTTP, aceitando só `https` e os servidores esperados.
 - **A2:** pedido de ajuda por rota HTTP: missão e passo, sem texto da conversa.
+
+## 19. Codey copiado (C1)
+
+- O que separa os dois apps está em `apps/codey/ORIGEM.md`. Nome novo de dado, variável, pasta ou branch no Codey nunca repete o do Fuseco.
+- O Fuseco passa as variáveis dele (`PAINEL_DADOS` e outras) aos programas que abre. Por isso o Codey usa `CODEY_*`.
+- A tela "Contas" do Codey só oferece pastas `.codey-*`. Um login do Claude ou do Codex que o aluno já tenha em `.claude` ou `.codex` não aparece: decidir na C4 se o primeiro uso deve oferecer.
+- O login do Antigravity é um só por usuário do Windows (cofre, nome fixo do `agy`): não dá para separar.
+- Ainda com o nome ou a cara do Fuseco: ícone da janela e da bandeja, rótulo do topo, textos das telas, persona e palavra de ativação "Fuseco" (C3 e C5). Com os dois apps ouvindo, a mesma palavra chama os dois.
+- `apps/codey/docs/`, `README.md` e quase todo o `CLAUDE.md` de lá descrevem o Fuseco: limpar na C2.
+- `npm ci` avisa que os scripts de instalação de `electron-winstaller`, `esbuild` e `uiohook-napi` não foram aprovados; `check`, testes, build e app funcionam. Conferir na C6, ao gerar o instalador.
+- O teste "comando travado é morto no limite junto com os filhos" (`portao.test.ts`) falhou uma vez com o PC carregado e passou nas duas seguintes.
+- `npm test` do Fuseco de origem não deve ser rodado neste PC como comparação: usa o cofre real do dono.
