@@ -386,3 +386,45 @@ export interface ListaPastas {
   pastas: string[]; // só nomes das subpastas
   unidades?: string[]; // no Windows, quando caminho vazio: C:\, D:\ ...
 }
+
+// ---------- Primeiro uso (C4) ----------
+
+/** config/aluno.json. */
+export interface AlunoSalvo {
+  concluidas?: boolean; // já passou pelas boas-vindas
+  passo?: number; // onde parou
+  pasta?: string; // onde moram os projetos
+  gitAdiado?: boolean;
+  nome?: string; // assina as versões, só nos repositórios do Codey
+  email?: string;
+  criadas?: string[]; // pastas de projeto que o Codey criou
+}
+
+export interface AvaliacaoPasta {
+  caminho: string;
+  existe: boolean;
+  ok: boolean;
+  erro?: string;
+  avisos: string[];
+  livreGB?: number;
+}
+
+/** GET /api/inicio. */
+export interface Inicio {
+  concluidas: boolean;
+  passo: number;
+  gitAdiado: boolean;
+  git: { instalado: boolean; versao?: string; identidade: "git" | "codey" | "falta"; nome?: string; email?: string };
+  pasta: AvaliacaoPasta & { escolhida: boolean };
+}
+
+/** GET /api/login. O link e o código só passam pela tela: nunca vão para log nem arquivo. */
+export interface EstadoLoginIa {
+  perfil: string;
+  provedor: Provedor;
+  status: "abrindo" | "esperando" | "conferindo" | "feito" | "erro";
+  url?: string;
+  pedeCodigo?: boolean;
+  erro?: string;
+  aviso?: string;
+}

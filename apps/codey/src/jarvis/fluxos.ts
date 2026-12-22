@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { anotarCriada, lerAluno } from "../aluno.js";
 import { gerarId, listarPastas, type Gestao } from "../gestao.js";
 import { NOME_PROVEDOR, PROVEDORES, type Provedor } from "../motores/contrato.js";
 import type { Cartao, OpcaoCartao, PerfilResumo, ProjetoResumo, Tarefa } from "../tipos.js";
@@ -56,7 +57,8 @@ export function raizesDoPc(projetos: ProjetoResumo[]): string[] {
   });
   const daCasa = ["Projetos", "Projects", "dev", join("source", "repos")].map((n) => join(homedir(), n));
   // A raiz de uma unidade (C:\) tem de tudo: não serve para procurar projeto.
-  const todas = [...projetos.map((p) => dirname(p.pasta)), ...dasUnidades, ...daCasa].filter((c) => dirname(c) !== c && existsSync(c));
+  const escolhida = lerAluno().pasta; // a pasta dos projetos do aluno vem primeiro
+  const todas = [...(escolhida ? [escolhida] : []), ...projetos.map((p) => dirname(p.pasta)), ...dasUnidades, ...daCasa].filter((c) => dirname(c) !== c && existsSync(c));
   return [...new Map(todas.map((c) => [resolve(c).toLowerCase(), resolve(c)])).values()];
 }
 
@@ -227,7 +229,9 @@ export function criarFluxos(d: DepsFluxos) {
       ([raiz], texto) => {
         if (texto) return comQuaisIas(texto);
         const pasta = join(raiz, nova);
+        const nasceu = !existsSync(pasta);
         mkdirSync(pasta, { recursive: true });
+        if (nasceu) anotarCriada(pasta);
         return comQuaisIas(pasta);
       },
     );

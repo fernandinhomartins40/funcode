@@ -37,9 +37,11 @@ export function enderecoPonte(url: string): string | undefined {
 
 /** O túnel não liga, desliga nem troca a chave ou o endereço dele mesmo: isso só no próprio computador. */
 function protegido(metodo: string, caminho: string): boolean {
-  if (metodo === "GET" || metodo === "HEAD") return false;
   try {
-    return decodeURIComponent(new URL(caminho, "http://x").pathname).toLowerCase().startsWith("/api/ponte");
+    const c = decodeURIComponent(new URL(caminho, "http://x").pathname).toLowerCase();
+    // O link e o código do login são só de quem está no computador, até para ler.
+    if (c.startsWith("/api/login")) return true;
+    return metodo !== "GET" && metodo !== "HEAD" && c.startsWith("/api/ponte");
   } catch {
     return true;
   }

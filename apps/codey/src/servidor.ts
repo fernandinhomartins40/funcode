@@ -34,6 +34,8 @@ import { criarCoordenador, type Pensar } from "./coordenador.js";
 import { apresentacao, criarMemoria } from "./memoria.js";
 import { criarListaDeModelos, lerIas, salvarIas } from "./ias.js";
 import { criarIdentidades } from "./identidade.js";
+import { criarLoginIa } from "./login-ia.js";
+import { prepararProjeto, registrarInicio } from "./inicio.js";
 import { nomeSugerido, procurarContas } from "./contas-locais.js";
 import type { ContaEncontrada } from "./contas-locais.js";
 import type { EntradaLinha, EstadoCompleto, EventoWs, MotivoAtencao, PerfilResumo } from "./tipos.js";
@@ -111,6 +113,7 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
   // O uso nunca decide a conta de um projeto: só exibe e segura a fila na mesma conta (RF-17).
   sessao.on("uso", registrarUso);
   sessoes.set(projeto.id, sessao);
+  void prepararProjeto(projeto.pasta).catch((e: Error) => console.error(`[git] ${e.message}`));
   return sessao;
 }
 
@@ -175,7 +178,10 @@ app.get("/api/estado", (_req, res) => {
   res.json(estadoCompleto());
 });
 
+// Login do Claude e do ChatGPT dentro da tela, pelo programa que vem com o app.
+const loginIa = criarLoginIa({ identidade: (p) => motorDe(p.provedor)?.identidade?.(p) ?? Promise.resolve(undefined) });
 const gestao = criarGestao({
+  loginNaTela: loginIa,
   perfis,
   sessoes,
   abrirSessao,
@@ -251,6 +257,7 @@ app.get("/api/ias/:provedor/modelos", async (req, res) => {
     res.status(502).json({ erro: "A IA não disse quais modelos tem. Confira o login da conta." });
   }
 });
+registrarInicio(app, { gestao, perfis: resumoPerfis, sessoes, loginIa });
 registrarMcp(app, { sessoes, porta: PORTA, contexto: { motor: motorDe, logado: contaLogada, lerChave } }); // gerar_imagem e gerar_video
 
 // Contas já logadas em pastas conhecidas deste PC, que o codey ainda não usa; o e-mail vem do programa da IA.
@@ -361,6 +368,7 @@ export async function encerrar(): Promise<void> {
   for (const cliente of wss.clients) cliente.terminate();
   for (const cliente of wssVoz.clients) cliente.terminate();
   ponte.encerrar();
+  loginIa.cancelar();
   coordenador.encerrar();
   await jarvis.encerrar();
   const fechado = new Promise((resolve) => servidorHttp.close(resolve));

@@ -8,6 +8,8 @@ import { MENSAGEM_RETOMADA, type ProjetoSessoes, type Sessao } from "./sessoes.j
 import { ErroCopia, descartarCopia as descartarNoGit, juntarCopia } from "./worktree.js";
 import { apagarChave } from "./chaves.js";
 import { NOME_PROVEDOR, PROVEDORES, type Motor, type Provedor } from "./motores/contrato.js";
+import { OFERTA } from "./ofertas.js";
+import type { LoginIa } from "./login-ia.js";
 import type { EventoWs, ListaPastas, NovoAgente, NovoPerfil, NovoProjeto, PerfilResumo, ProjetoResumo } from "./tipos.js";
 
 /** Erro com o status HTTP da resposta; a mensagem vai para a tela como está. arquivos: conflito ao juntar. */
@@ -34,6 +36,8 @@ export interface DepsGestao {
   persistir?(s: Sessao): void; // estado.json depois de trocar a conta ou descartar a cópia
   aoRemover?(id: string): void; // o projeto saiu do painel: quem guarda algo dele esquece
   abrirLogin?: typeof abrirLogin; // injeção para testes
+  /** Login dentro da tela (Claude e Codex). Sem ele, ou no Antigravity, abre a janela do PowerShell. */
+  loginNaTela?: Pick<LoginIa, "iniciar" | "cancelar">;
   apagarChave?: typeof apagarChave; // injeção para testes: sem tocar no cofre real
 }
 
@@ -323,6 +327,7 @@ export function criarGestao(d: DepsGestao) {
   function criarPerfil(novo: NovoPerfil): PerfilResumo {
     const nome = exigirNome(novo?.nome, "da conta");
     const provedor = novo.provedor === undefined ? "claude" : exigirMotor(novo.provedor);
+    if (!OFERTA[provedor].oferecida) throw new ErroGestao(400, `Esta versão do Codey não oferece conta nova do ${NOME_PROVEDOR[provedor]}.`);
     nomeLivre(nome, provedor);
     const lista = lerConfig<Perfil>("perfis.json");
     const id = escolherId(novo.id, nome, (x) => d.perfis.some((p) => p.id === x) || lista.some((p) => p.id === x), "uma conta");
@@ -390,7 +395,11 @@ export function criarGestao(d: DepsGestao) {
       throw new ErroGestao(500, (e as Error).message);
     }
     const c = comandoLogin(p, doMotor);
-    if (!simular) {
+    const fim = () => d.transmitir({ tipo: "login", perfil: id, fim: true });
+    if (!simular && d.loginNaTela && p.provedor !== "antigravity") {
+      cancelarLogin(id);
+      d.loginNaTela.iniciar(p, doMotor, () => (avisarPerfis(), fim()));
+    } else if (!simular) {
       cancelarLogin(id);
       const cancelar = (d.abrirLogin ?? abrirLogin)(
         p,
@@ -399,7 +408,7 @@ export function criarGestao(d: DepsGestao) {
         () => {
           if (logins.get(id) !== cancelar) return; // cancelado ou reaberto: não é o fim deste login
           logins.delete(id);
-          d.transmitir({ tipo: "login", perfil: id, fim: true });
+          fim();
         },
         () => d.logado(p),
       );
@@ -412,7 +421,8 @@ export function criarGestao(d: DepsGestao) {
     const cancelar = logins.get(id);
     logins.delete(id);
     cancelar?.();
-    return cancelar !== undefined;
+    const naTela = d.loginNaTela?.cancelar(id) ?? false;
+    return cancelar !== undefined || naTela;
   }
 
   return {
