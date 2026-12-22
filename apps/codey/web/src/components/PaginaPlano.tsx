@@ -267,7 +267,7 @@ export function PaginaPlano({
             </>
           )}
         </div>
-        {plano && !g && <p className="plano-vazio">Peça algo na conversa. O Fuseco divide o trabalho entre as IAs e o plano aparece aqui.</p>}
+        {plano && !g && <p className="plano-vazio">O plano automático ainda não está disponível. Você pode incluir tarefas à mão.</p>}
       </div>
 
       {tarefa ? (
