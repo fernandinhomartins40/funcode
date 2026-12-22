@@ -102,14 +102,14 @@ const ehLocal = (url: string) => {
   }
 };
 
-/** Microfone (só áudio) e notificações, e só para o próprio painel. */
+/** Microfone (só áudio), notificações e copiar texto (o link de login), e só para o próprio painel. */
 function permitirSoOrigemLocal(): void {
   const s = session.defaultSession;
   s.setPermissionRequestHandler((_wc, permissao, responder, detalhes) => {
     const audio = permissao === "media" && (detalhes as { mediaTypes?: string[] }).mediaTypes?.every((t) => t === "audio");
-    responder(ehLocal(detalhes.requestingUrl) && (audio === true || permissao === "notifications"));
+    responder(ehLocal(detalhes.requestingUrl) && (audio === true || permissao === "notifications" || permissao === "clipboard-sanitized-write"));
   });
-  s.setPermissionCheckHandler((_wc, permissao, origem) => ehLocal(origem) && (permissao === "media" || permissao === "notifications"));
+  s.setPermissionCheckHandler((_wc, permissao, origem) => ehLocal(origem) && (permissao === "media" || permissao === "notifications" || permissao === "clipboard-sanitized-write"));
 }
 
 // Tamanho e posição da janela entre aberturas.
