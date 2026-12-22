@@ -207,7 +207,6 @@ export function salvarLinhas(linhas: Record<string, EntradaLinha[]>): void {
 export interface ConfigVoz {
   voz?: string;
   velocidade?: number;
-  modeloAssistente?: string;
 }
 
 const ARQUIVO_VOZ = () => join(DADOS, "config", "voz.json");

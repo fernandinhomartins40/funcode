@@ -261,40 +261,21 @@ export interface MemoriaProjeto {
   em: number; // última vez que aprendeu; 0: ainda não conhece
 }
 
-/** Crédito do DeepSeek, a IA do Fuseco e do coordenador. Valores de gasto em US$. */
-export interface CreditoIa {
-  saldo?: number; // sem ele: sem chave ou ainda não lido
-  moeda?: string; // "USD" ou "CNY"
-  pouco: boolean; // hora de pôr crédito
-  hoje: number;
-  mes: number; // últimos 30 dias
-  chamadasHoje: number;
-}
-
 /** Preferências do assistente em config/voz.json. */
 export interface PreferenciasAssistente {
   voz: Voz;
   velocidade: number; // 0.5 a 2; 1 = normal
-  modeloAssistente?: string; // vazio: o padrão do cérebro
   sempreOuvindo: boolean; // microfone ligado ao abrir o painel, esperando a palavra de ativação; padrão true
   palavraAtivacao: string; // padrão "Fuseco"
   janelaConversaS: number; // segundos aceitando a próxima fala sem a palavra; padrão 10
 }
 
 export interface EstadoAssistente {
-  cerebro: boolean; // módulo do cérebro carregado
-  temChaveDeepSeek: boolean; // a chave fica no Gerenciador de Credenciais e nunca sai do servidor
-  temChaveFusai: boolean; // reserva paga: sem a chave do DeepSeek ou quando ele falha
-  chavesGratis: Record<"nvidia" | "groq" | "openrouter", boolean>; // reserva grátis da voz; nunca recebe código
-  temChaveTranscricao: boolean; // Groq ou OpenAI; sem ela a transcrição é a local
-  temChaveGoogle: boolean; // Google AI Studio, para as vozes Gemini; sem ela fala a voz local
+  cerebro: boolean; // conversa livre disponível
   modelos: { fala: EstadoModeloVoz; vad: EstadoModeloVoz }; // ~21 MB a voz, ~2 MB a detecção de fala
   preferencias: PreferenciasAssistente;
   /** Verificação de locutor ("Ensinar minha voz"): só a impressão da voz fica em data/locutor.json. */
   locutor: import("./voz/locutor.js").EstadoLocutor;
-  /** Pedidos à IA paga feitos pela voz hoje (cérebro e roteador). Em espera, zero. */
-  chamadasIaHoje: number;
-  credito: CreditoIa;
 }
 
 /** parado = microfone desligado; em_espera = escuta só local esperando a palavra; ouvindo = esperando o pedido. */
@@ -358,9 +339,6 @@ export type MensagemVozServidor =
  * POST /api/voz/comando                     { texto, aberto? } -> RespostaVoz
  * GET  /api/jarvis/estado                   -> EstadoAssistente
  * POST /api/jarvis/preferencias             Partial<PreferenciasAssistente> -> EstadoAssistente (a voz troca na hora)
- * POST /api/jarvis/chave                    { chave } ou { esquecer: true }   chave do DeepSeek, direto para o cofre
- * POST /api/jarvis/chave-fusai              { chave } ou { esquecer: true }   chave da Fusai (reserva), direto para o cofre
- * POST /api/jarvis/chave-transcricao        { chave } ou { esquecer: true }   Groq (gsk_) ou OpenAI (sk-); testa antes de guardar no cofre
  * POST /api/jarvis/baixar                   baixa a voz e a detecção de fala que faltarem; progresso no evento "assistente"
  * POST /api/jarvis/falar                    { texto } -> quadro de áudio (application/octet-stream); 409 se a voz não está pronta
  * WS   /ws-voz                              conversa por voz (MensagemVozPainel e MensagemVozServidor)

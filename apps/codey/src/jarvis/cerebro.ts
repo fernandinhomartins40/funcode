@@ -1,42 +1,34 @@
-// Cérebro do Fuseco: API do DeepSeek (compatível com OpenAI) com streaming e ferramentas do painel.
-// Não usa a assinatura do Claude, então conversar não gasta o limite das contas dos projetos.
-import type { Cerebro, EventosResposta, FerramentasPainel, MensagemSalva, OpcoesCerebro } from "./contratos.js";
-import { criarDivisor } from "./frases.js";
-import { PERSONA } from "./persona.js";
+// Cérebro da esfera: a conversa livre, que vai usar a IA e a conta do aluno (tarefa C3 do plano). Enquanto não existe,
+// criarCerebro devolve o contrato Cerebro avisando isso, sem fingir resposta. Os comandos prontos (comandos.ts) não passam
+// por aqui. O retrato do painel e as ferramentas, com as travas de segurança, já estão prontos para o cérebro novo.
+import type { Cerebro, FerramentasPainel } from "./contratos.js";
 import type { Passo } from "./fluxos.js";
 import { NOME_PROVEDOR, PROVEDORES, type Provedor } from "../motores/contrato.js";
 import type { ProjetoResumo, Tarefa } from "../tipos.js";
 import { projetoParecido } from "../voz/roteador.js";
-import { pedirEmCorrente, type IaPaga } from "../ia.js";
 
-export const MODELO_PADRAO = "deepseek-flash"; // modelo de chat atual da DeepSeek (nov/2026)
-export const URL_PADRAO = "https://api.deepseek.com";
-const MAX_TURNOS = 30; // guardados
-const TURNOS_ENVIADOS = 8; // mandados à IA: o estado atual vem no retrato, não do histórico
-const MAX_RODADAS = 8; // chamadas de ferramenta seguidas numa mesma fala
-const LIMITE_PRIMEIRA_MS = 12_000; // sem resposta nisso, tenta a próxima IA da corrente
+export const AINDA_SEM_CONVERSA = "A conversa livre ainda não está disponível. Os comandos prontos funcionam: abrir um projeto, status, parar.";
 
-export const SEM_CHAVE = "Falta a chave do DeepSeek. Cole a chave em Preferências do Fuseco.";
-
-interface ChamadaFerramenta {
-  id: string;
-  type: "function";
-  function: { name: string; arguments: string };
+export function criarCerebro(): Cerebro {
+  return {
+    async conversar(texto, eventos) {
+      if (texto.trim()) eventos.erro(AINDA_SEM_CONVERSA);
+      eventos.fim();
+    },
+    interromper() {},
+    esquecer() {},
+    async encerrar() {},
+  };
 }
 
-type Mensagem =
-  | { role: "system" | "user"; content: string }
-  | { role: "assistant"; content: string | null; tool_calls?: ChamadaFerramenta[] }
-  | { role: "tool"; tool_call_id: string; content: string };
-
-interface Ferramenta {
+export interface Ferramenta {
   nome: string;
   descricao: string;
   parametros: Record<string, { type: string; description: string; enum?: string[] }>;
   opcionais?: string[];
   /** falas: últimas falas do usuário, a atual por último (o modelo não escreve aqui). */
   executar(args: Record<string, unknown>, f: FerramentasPainel, falas: string[]): string | Passo;
-  /** O resultado já é a resposta falada: o turno acaba aqui, sem outra chamada paga só para confirmar. */
+  /** O resultado já é a resposta falada: o turno acaba aqui, sem outra rodada só para confirmar. */
   final?: boolean;
 }
 
@@ -319,7 +311,7 @@ export const FERRAMENTAS: Ferramenta[] = [
   },
   {
     nome: "relatorio",
-    descricao: "Relatório falado de todos os projetos: o que mudou desde o último, tarefas feitas e travadas, IAs trabalhando e o gasto de hoje.",
+    descricao: "Relatório falado de todos os projetos: o que mudou desde o último, tarefas feitas e travadas, IAs trabalhando.",
     parametros: {},
     final: true,
     executar(_a, f) {
@@ -336,17 +328,8 @@ export const FERRAMENTAS: Ferramenta[] = [
   },
 ];
 
-const DEFINICOES = FERRAMENTAS.map((t) => ({
-  type: "function" as const,
-  function: {
-    name: t.nome,
-    description: t.descricao,
-    parameters: { type: "object", properties: t.parametros, required: Object.keys(t.parametros).filter((k) => !t.opcionais?.includes(k)) },
-  },
-}));
-
 /** Executa uma ferramenta pelo nome. Erros viram texto, nunca exceção; `passo` vem quando a resposta já está pronta para falar. */
-function rodarFerramenta(nome: string, argumentos: string, f: FerramentasPainel, falas: string[]): { texto: string; passo?: Passo } {
+export function rodarFerramenta(nome: string, argumentos: string, f: FerramentasPainel, falas: string[]): { texto: string; passo?: Passo } {
   const t = FERRAMENTAS.find((x) => x.nome === nome);
   if (!t) return { texto: `Erro: ferramenta ${nome} não existe.` };
   let args: Record<string, unknown>;
@@ -364,253 +347,3 @@ function rodarFerramenta(nome: string, argumentos: string, f: FerramentasPainel,
   }
 }
 export const executarFerramenta = (...a: Parameters<typeof rodarFerramenta>): string => rodarFerramenta(...a).texto;
-
-export function mensagemHttp(status: number): string {
-  if (status === 401 || status === 403) return SEM_CHAVE;
-  if (status === 402) return "O saldo do DeepSeek acabou. Recarregue a conta no site da DeepSeek.";
-  if (status === 429) return "O DeepSeek está limitando as chamadas. Tente de novo em instantes.";
-  return "O DeepSeek falhou agora. Tente de novo.";
-}
-
-class ErroFalado extends Error {}
-
-/** Lê um corpo SSE e entrega cada JSON de `data:`. */
-async function* lerSse(corpo: ReadableStream<Uint8Array>): AsyncGenerator<any> {
-  const decoder = new TextDecoder();
-  let resto = "";
-  for await (const pedaco of corpo as unknown as AsyncIterable<Uint8Array>) {
-    resto += decoder.decode(pedaco, { stream: true });
-    const linhas = resto.split("\n");
-    resto = linhas.pop() ?? "";
-    for (const l of linhas) {
-      const dado = l.trim();
-      if (!dado.startsWith("data:")) continue; // comentários ": keep-alive" e linhas vazias
-      const json = dado.slice(5).trim();
-      if (json === "[DONE]") return;
-      try {
-        yield JSON.parse(json);
-      } catch {
-        // linha quebrada: ignora
-      }
-    }
-  }
-}
-
-/** Os últimos n turnos, começando sempre numa fala do usuário (tool_calls ficam com os resultados). */
-function ultimosTurnos(h: Mensagem[], n: number): Mensagem[] {
-  const inicios = h.flatMap((m, i) => (m.role === "user" ? [i] : []));
-  return inicios.length > n ? h.slice(inicios[inicios.length - n]) : h;
-}
-
-export function criarCerebro(opcoes: OpcoesCerebro): Cerebro {
-  const buscar = opcoes.fetch ?? fetch;
-  const falhas = new Map<string, number>(); // quem falhou há pouco: a conversa não insiste nela por uns minutos
-  /** DeepSeek, a reserva paga e as grátis, na ordem de tentar. Montada a cada pergunta: a chave pode entrar ou sair. */
-  function ias(): IaPaga[] {
-    const lista: IaPaga[] = [];
-    if (opcoes.chave()?.trim()) lista.push({ nome: "do DeepSeek", servico: "deepseek", chave: opcoes.chave, url: opcoes.urlBase ?? URL_PADRAO, modelo: opcoes.modelo ?? MODELO_PADRAO });
-    const r = opcoes.reserva;
-    if (r?.chave()?.trim()) lista.push({ nome: "da Fusai", servico: "fusai", ...r });
-    return [...lista, ...(opcoes.gratis?.() ?? [])];
-  }
-
-  // data/jarvis.json editado à mão ou estragado: entradas inválidas ficam de fora em vez de derrubar a subida.
-  let salvas: MensagemSalva[] = (opcoes.historicoSalvo ?? [])
-    .filter((m) => (m?.papel === "user" || m?.papel === "assistant") && typeof m.texto === "string")
-    .slice(-MAX_TURNOS * 2);
-  // Só a conversa recente volta à IA: uma pergunta de ontem ("qual conta?") não pode ser retomada hoje.
-  const recente = Date.now() - 30 * 60_000;
-  let historico: Mensagem[] = salvas.filter((m) => m.quando > recente).map((m) => ({ role: m.papel, content: m.texto }));
-  let atual: { abort: AbortController; feito: Promise<void> } | undefined;
-
-  /** Mantém só os últimos MAX_TURNOS turnos, cortando sempre numa fala do usuário (tool_calls ficam com seus resultados). */
-  function aparar() {
-    const inicios = historico.flatMap((m, i) => (m.role === "user" ? [i] : []));
-    if (inicios.length > MAX_TURNOS) historico = historico.slice(inicios[inicios.length - MAX_TURNOS]);
-    salvas = salvas.slice(-MAX_TURNOS * 2);
-  }
-
-  async function rodada(h: Mensagem[], lista: IaPaga[], signal: AbortSignal, aoTexto: (t: string) => void) {
-    let resposta: Response;
-    // O retrato vai logo antes da última fala: o começo da conversa não muda e aproveita o cache da API.
-    const recentes = ultimosTurnos(h, TURNOS_ENVIADOS);
-    const fala = recentes.map((m) => m.role).lastIndexOf("user");
-    const contexto = opcoes.contexto?.();
-    const mensagens = contexto ? [...recentes.slice(0, fala), { role: "system", content: contexto }, ...recentes.slice(fala)] : recentes;
-    let qual: IaPaga;
-    try {
-      ({ ia: qual, resposta } = await pedirEmCorrente(
-        lista,
-        (ia, chave, signal) => {
-          const deepSeek = ia.servico === "deepseek";
-          return buscar(`${ia.url.replace(/\/+$/, "")}/chat/completions`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
-            body: JSON.stringify({
-              model: ia.modelo,
-              messages: [{ role: "system", content: PERSONA }, ...mensagens],
-              tools: DEFINICOES,
-              stream: true,
-              ...(deepSeek && { stream_options: { include_usage: true } }),
-              ...(deepSeek && { thinking: { type: "disabled" } }), // pensamento ligado por padrão atrasa a primeira frase
-              max_tokens: 600, // resposta falada: curta
-            }),
-            signal,
-          });
-        },
-        // shortcut: o limite vale até os cabeçalhos da resposta, não até a primeira palavra; medir o 1º pedaço se o DeepSeek segurar o corpo.
-        { limiteMs: LIMITE_PRIMEIRA_MS, signal, falhas },
-      ));
-    } catch (e) {
-      if (signal.aborted) throw e;
-      throw new ErroFalado("Sem conexão com o DeepSeek. Verifique a internet.");
-    }
-    if (!resposta.ok || !resposta.body) throw new ErroFalado(mensagemHttp(resposta.status));
-    opcoes.aoChamar?.(qual.servico ?? qual.nome);
-    const deepSeek = qual.servico === "deepseek";
-
-    let conteudo = "";
-    const chamadas: ChamadaFerramenta[] = [];
-    try {
-      for await (const evento of lerSse(resposta.body)) {
-        if (evento?.usage && deepSeek) opcoes.aoGastar?.(evento.usage); // vem num pedaço próprio, no fim
-        const delta = evento?.choices?.[0]?.delta;
-        if (!delta) continue;
-        if (typeof delta.content === "string" && delta.content) {
-          conteudo += delta.content;
-          aoTexto(delta.content);
-        }
-        for (const tc of delta.tool_calls ?? []) {
-          const c = (chamadas[tc.index ?? 0] ??= { id: "", type: "function", function: { name: "", arguments: "" } });
-          if (tc.id) c.id = tc.id;
-          if (tc.function?.name) c.function.name += tc.function.name;
-          if (tc.function?.arguments) c.function.arguments += tc.function.arguments;
-        }
-      }
-    } catch (e) {
-      if (signal.aborted) throw e;
-      throw new ErroFalado("A conexão com o DeepSeek caiu no meio da resposta.");
-    }
-    return { conteudo, chamadas: chamadas.filter(Boolean) };
-  }
-
-  async function turno(fala: string, eventos: EventosResposta, abort: AbortController) {
-    const lista = ias();
-    if (!lista.length) {
-      eventos.erro(SEM_CHAVE);
-      eventos.fim();
-      return;
-    }
-    const divisor = criarDivisor();
-    const falar = (frases: string[]) => {
-      if (!abort.signal.aborted) for (const f of frases) eventos.frase(f);
-    };
-    const h = historico; // esquecer() troca o array: um turno antigo não suja a conversa nova
-    const inicio = h.length;
-    h.push({ role: "user", content: fala });
-    let dito = ""; // texto da resposta inteira, para o histórico salvo
-    let parcial = "";
-    try {
-      for (let i = 0; i < MAX_RODADAS; i++) {
-        parcial = "";
-        const { conteudo, chamadas } = await rodada(h, lista, abort.signal, (t) => {
-          parcial += t;
-          falar(divisor.adicionar(t));
-        });
-        falar(divisor.finalizar()); // "Vou ver." antes da ferramenta já pode ser falado
-        dito += (dito && conteudo.trim() ? " " : "") + conteudo.trim();
-        if (!chamadas.length) {
-          h.push({ role: "assistant", content: conteudo });
-          break;
-        }
-        // tool_calls e seus resultados entram juntos: a API recusa tool_calls sem resposta.
-        h.push({ role: "assistant", content: conteudo || null, tool_calls: chamadas });
-        const prontas: Passo[] = [];
-        for (const c of chamadas) {
-          const falas = h.flatMap((m) => (m.role === "user" ? [m.content] : [])).slice(-3);
-          const r = rodarFerramenta(c.function.name, c.function.arguments, opcoes.ferramentas, falas);
-          if (r.passo) prontas.push(r.passo);
-          h.push({ role: "tool", tool_call_id: c.id, content: r.texto });
-        }
-        if (abort.signal.aborted) break;
-        // Tudo feito e já dito: não paga outra rodada só para o modelo repetir a confirmação.
-        if (prontas.length === chamadas.length) {
-          const cartao = opcoes.ferramentas.fluxos?.atual();
-          // Duas ferramentas com cartão na mesma vez: só o último ficou na tela, só ele é falado.
-          const ditas = (cartao ? prontas.slice(-1) : prontas).map((p) => p.fala);
-          const resposta = ditas.join(" ");
-          eventos.cartao?.(cartao ?? null);
-          for (const p of prontas) if (p.abrir) eventos.abrir?.(p.abrir);
-          falar(ditas);
-          h.push({ role: "assistant", content: resposta });
-          dito += (dito ? " " : "") + resposta;
-          break;
-        }
-      }
-    } catch (e) {
-      if (abort.signal.aborted) {
-        // Interrompido: o histórico guarda o que já tinha saído.
-        if (parcial.trim()) {
-          h.push({ role: "assistant", content: parcial });
-          dito += (dito ? " " : "") + parcial.trim();
-        }
-      } else {
-        // Se alguma ferramenta já rodou, o modelo precisa lembrar disso (evita mandar a mesma tarefa duas vezes).
-        if (h.length > inicio + 1) h.push({ role: "assistant", content: "(resposta cortada por um erro)" });
-        else h.splice(inicio);
-        eventos.erro(e instanceof ErroFalado ? e.message : "O Fuseco falhou agora. Tente de novo.");
-        eventos.fim();
-        return;
-      }
-    }
-    if (h.at(-1)?.role === "user") h.push({ role: "assistant", content: "(interrompido)" });
-    if (h === historico) {
-      const agora = Date.now();
-      salvas.push({ papel: "user", texto: fala, quando: agora });
-      if (dito) salvas.push({ papel: "assistant", texto: dito, quando: agora });
-      aparar();
-      opcoes.aoSalvarHistorico?.(salvas.slice());
-    }
-    eventos.fim();
-  }
-
-  function interromper() {
-    atual?.abort.abort();
-  }
-
-  return {
-    async conversar(fala, eventos) {
-      // Fala nova por cima de uma resposta: interrompe e espera a anterior fechar o histórico.
-      while (atual) {
-        const anterior = atual;
-        anterior.abort.abort();
-        await anterior.feito;
-        if (atual === anterior) atual = undefined;
-      }
-      if (!fala.trim()) {
-        eventos.fim();
-        return;
-      }
-      const abort = new AbortController();
-      const vez = { abort, feito: Promise.resolve() };
-      vez.feito = turno(fala.trim(), eventos, abort)
-        .catch(() => {})
-        .finally(() => {
-          if (atual === vez) atual = undefined;
-        });
-      atual = vez;
-      return vez.feito;
-    },
-    interromper,
-    esquecer() {
-      interromper();
-      historico = [];
-      salvas = [];
-      opcoes.aoSalvarHistorico?.([]);
-    },
-    async encerrar() {
-      interromper();
-      await atual?.feito;
-    },
-  };
-}

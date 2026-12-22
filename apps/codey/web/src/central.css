@@ -50,21 +50,9 @@
 .abas button[aria-current] { color: var(--c-ink); background: rgba(255, 255, 255, .1); }
 .aviso-aba { position: absolute; top: 5px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--c-warn); }
 .escuta { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.credito { position: relative; margin-left: auto; }
-.escuta + .credito { margin-left: 0; }
-.gasto { border: 0; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; font-size: 13px; color: var(--c-ink2); white-space: nowrap; }
-.gasto.pouco { box-shadow: 0 0 0 1.5px var(--c-warn), 0 0 22px -4px var(--c-warn) !important; }
-.gasto.pouco .ponto { background: var(--c-warn); box-shadow: 0 0 8px var(--c-warn); }
-.menu-topo.painel-credito { right: 0; width: 290px; gap: 6px; padding: 18px; font-size: 13.5px; color: var(--c-ink2); }
-.painel-credito strong { font: 300 32px/1.15 "Sora", sans-serif; letter-spacing: -.03em; color: var(--c-ink); }
-.painel-credito dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; margin: 10px 0 14px; }
-.painel-credito dd { margin: 0; color: var(--c-ink); font-variant-numeric: tabular-nums; }
-.painel-credito .botao { color: #000; text-decoration: none; }
-.painel-credito p { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-ink3); }
-.painel-credito .alerta { margin: 0; font-size: 13px; color: var(--c-warn); }
-.escuta .iconbtn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); }
-.gasto b { color: var(--c-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.gasto .ponto { background: var(--c-green); box-shadow: 0 0 8px var(--c-green); }
+.conexao { margin-left: auto; }
+.escuta + .conexao { margin-left: 0; }
+.gasto { border: 0; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; font-size: 13px; color: var(--c-ink2); white-space: nowrap; }
 .gasto .ponto.fora { background: var(--c-red); box-shadow: 0 0 8px var(--c-red); }
 .casca .ponto { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .menu-topo { position: absolute; z-index: 40; top: calc(100% + 8px); right: 20px; display: flex; flex-direction: column; gap: 2px; width: 260px; padding: 6px; border-radius: 18px; background: rgba(18, 19, 30, .94); -webkit-backdrop-filter: blur(30px) saturate(150%); backdrop-filter: blur(30px) saturate(150%); box-shadow: 0 20px 60px -20px #000, inset 0 0 0 .5px rgba(255, 255, 255, .18); }
@@ -140,7 +128,7 @@
 
 @media (max-width: 760px) {
   .topo { gap: 8px; padding: 12px 14px 0; }
-  .abas, .gasto .so-pc { display: none; }
+  .abas { display: none; }
   .so-celular { display: block; }
   .escuta { font-size: 12px; white-space: nowrap; }
   .topo:has(.escuta) { gap: 5px; }
@@ -267,7 +255,6 @@
   .cabeca-projeto { gap: 4px; padding: 10px 10px 0; }
   .cabeca-projeto .botao { padding: 0 12px; }
   .no-celular-nao { display: none; }
-  .menu-topo.painel-credito { right: -46px; }
   .rotulo-escuta { display: none; }
   .nome-projeto { padding: 0 8px; }
   .fluxo-dentro { padding: 40px 16px 18px; }
@@ -316,9 +303,6 @@ a.botao.claro { color: #000; }
 .vozes button[aria-checked="true"] { background: #fff; color: #000; font-weight: 600; }
 .deslize { width: 170px; accent-color: #fff; }
 .valor { width: 34px; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
-.saldo { font: 300 24px "Sora", sans-serif; letter-spacing: -.02em; white-space: nowrap; }
-.saldo.pouco { color: var(--c-warn); }
-.avancado > summary { padding: 18px 0 4px; font-size: 13.5px; color: var(--c-ink3); cursor: pointer; }
 .ensinar { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 22px; background: rgba(255, 255, 255, .06); font-size: 13.5px; color: var(--c-ink2); }
 .ensinar p { margin: 0; font: 300 20px/1.35 "Sora", sans-serif; color: var(--c-ink); }
 .sobre { margin: 0 0 14px; font: 300 18px/1.4 "Sora", sans-serif; letter-spacing: -.01em; }

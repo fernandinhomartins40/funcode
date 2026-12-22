@@ -9,7 +9,7 @@ import type { EventoWs } from "./tipos.js";
 
 const DADOS = mkdtempSync(join(tmpdir(), "painel-coord-"));
 process.env.CODEY_DADOS = DADOS;
-const { criarCoordenador, ehOk, lerPlanoDoModelo, lerRelato, SEM_CHAVE_COORDENADOR } = await import("./coordenador.js");
+const { criarCoordenador, ehOk, lerPlanoDoModelo, lerRelato, SEM_PLANEJADOR } = await import("./coordenador.js");
 const { ProjetoSessoes } = await import("./sessoes.js");
 const { listarTarefas } = await import("./plano.js");
 
@@ -161,12 +161,12 @@ test("Começar pela rota e ajuste: outro texto refaz o plano com o ajuste", asyn
   assert.throws(() => c.comecar(id), /Nenhum plano/);
 });
 
-test("sem chave do DeepSeek nem da Fusai: vai direto para a IA principal e avisa", async () => {
+test("sem planejador: vai direto para a IA principal e avisa", async () => {
   const { c, id, motores, coordenador } = montar([], { semCerebro: true });
   await c.receber(id, "corrige o rodapé");
   await esperar(() => motores.claude.turnos.length === 1);
   assert.equal(motores.claude.turnos[0].texto, "corrige o rodapé");
-  assert.deepEqual(coordenador(""), [SEM_CHAVE_COORDENADOR]);
+  assert.deepEqual(coordenador(""), [SEM_PLANEJADOR]);
   assert.equal(listarTarefas(id).length, 0);
 });
 

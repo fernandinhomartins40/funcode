@@ -1,7 +1,7 @@
 // Contrato entre as peças do assistente de voz ("Jarvis"). Cada peça é feita por um módulo:
 //   src/voz/fala.ts      -> export function criarFala(opcoes?: OpcoesFala): Fala
 //   src/voz/vad.ts       -> export function criarVad(opcoes?: { pastaModelos?: string }): Vad
-//   src/jarvis/cerebro.ts -> export function criarCerebro(opcoes: OpcoesCerebro): Cerebro  (API do DeepSeek)
+//   src/jarvis/cerebro.ts -> export function criarCerebro(): Cerebro  (ainda sem conversa livre)
 // A integração (servidor, painel, Electron) depende só destes tipos.
 import type { Cartao, EstadoModeloVoz, PerfilResumo, ProjetoResumo, Provedor } from "../tipos.js";
 
@@ -23,18 +23,13 @@ export const VOZES_SUPER: VozSuper[] = ["super-1", "super-2", "super-3", "super-
 /** Kokoro 82M multilíngue (Apache 2.0, ~330 MB): três vozes em português, falando pelo espeak-ng pt-br. */
 export type VozKokoro = "kokoro-alex" | "kokoro-santa" | "kokoro-dora";
 export const VOZES_KOKORO: VozKokoro[] = ["kokoro-alex", "kokoro-santa", "kokoro-dora"];
-/** Gemini TTS do Google (internet, chave do AI Studio): vozes masculinas. Sem rede ou chave, fala a voz local padrão. */
-export type VozGemini = "gemini-charon" | "gemini-algieba" | "gemini-achird";
-export const VOZES_GEMINI: VozGemini[] = ["gemini-charon", "gemini-algieba", "gemini-achird"];
-export type Voz = VozSuper | VozCanora | VozKokoro | VozPiper | VozGemini;
-export const VOZES: Voz[] = [...VOZES_SUPER, ...VOZES_CANORA, ...VOZES_KOKORO, ...VOZES_PIPER, ...VOZES_GEMINI];
+export type Voz = VozSuper | VozCanora | VozKokoro | VozPiper;
+export const VOZES: Voz[] = [...VOZES_SUPER, ...VOZES_CANORA, ...VOZES_KOKORO, ...VOZES_PIPER];
 export const VOZ_PADRAO: Voz = "super-3";
 
 export interface OpcoesFala {
   pastaModelos?: string; // padrão: CODEY_MODELOS ou data/modelos
   voz?: Voz; // padrão: VOZ_PADRAO
-  chaveGoogle?: () => string | undefined; // vozes Gemini; lida a cada fala, nunca logada
-  buscar?: typeof fetch; // testes
 }
 
 export interface Fala {
@@ -70,7 +65,7 @@ export interface Vad {
   criarSegmentador(eventos: EventosSegmentador): Segmentador;
 }
 
-// ---------- Cérebro (sessão contínua do Claude com ferramentas do painel) ----------
+// ---------- Cérebro (a conversa da esfera, com as ferramentas do painel) ----------
 
 /** O que o cérebro pode ver e fazer no painel. Nada aqui troca ou escolhe conta. */
 export interface FerramentasPainel {
@@ -104,32 +99,6 @@ export interface MensagemSalva {
   papel: "user" | "assistant";
   texto: string;
   quando: number; // epoch ms
-}
-
-/**
- * O cérebro usa a API do DeepSeek (compatível com OpenAI: chat completions com streaming e tools),
- * não a assinatura do Claude: conversar com o assistente não gasta o limite das contas dos projetos.
- */
-export interface OpcoesCerebro {
-  ferramentas: FerramentasPainel;
-  /** Chave do DeepSeek lida do Gerenciador de Credenciais na hora de cada chamada. Nunca logar. */
-  chave: () => string | undefined;
-  modelo?: string; // padrão: o modelo de chat atual da DeepSeek
-  /** Usada só quando não há chave do DeepSeek (a Fusai). */
-  reserva?: { url: string; modelo: string; chave: () => string | undefined };
-  /** Estado atual dos projetos, montado a cada chamada: evita rodadas de ferramenta só para olhar. */
-  contexto?: () => string;
-  /** IAs grátis de reserva, depois do DeepSeek e da Fusai (ia.ts: iasGratis(SEM_CODIGO)). A conversa não leva código. */
-  gratis?: () => import("../ia.js").IaPaga[];
-  /** Cada chamada atendida, com o serviço que atendeu, para o contador do dia. */
-  aoChamar?: (servico: string) => void;
-  /** Tokens de cada resposta do DeepSeek, para a conta do gasto. */
-  aoGastar?: (uso: import("../voz/credito.js").UsoTokens) => void;
-  urlBase?: string; // padrão: https://api.deepseek.com
-  historicoSalvo?: MensagemSalva[];
-  aoSalvarHistorico?: (historico: MensagemSalva[]) => void;
-  /** Injeção para testes; padrão: fetch global. */
-  fetch?: typeof fetch;
 }
 
 export interface EventosResposta {

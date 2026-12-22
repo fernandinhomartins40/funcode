@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, ExternalLink, Plus, Search, Volume2 } from "lucide-react";
+import { ChevronRight, Plus, Search, Volume2 } from "lucide-react";
 import type { ContaEncontrada } from "../../../src/contas-locais";
 import type { AjusteIa, AjustesIas, EstadoModeloVoz, ModeloIa, PerfilResumo, ProjetoResumo, Provedor } from "../../../src/tipos";
 import type { Voz } from "../../../src/jarvis/contratos";
-import { Ajuste, Chave, Chaveta } from "@/components/Ajuste";
+import { Ajuste, Chaveta } from "@/components/Ajuste";
 import { pendencias, PainelAssistente } from "@/components/Assistente";
-import { dinheiro } from "@/components/Credito";
 import { Gaveta, PontoIa } from "@/components/Gaveta";
 import { EstadoLogin, FormNovaConta, type Login } from "@/components/Gestao";
 import { MinhaVoz } from "@/components/MinhaVoz";
@@ -14,12 +13,11 @@ import type { Assistente } from "@/lib/assistente";
 import { api, mostrarErro } from "@/lib/socket";
 import { NOME_PROVEDOR, PROVEDORES, quemEhConta } from "@/lib/projetos";
 
-export type Secao = "contas" | "ias" | "voz" | "fuseco" | "celular";
+export type Secao = "contas" | "ias" | "voz" | "celular";
 export const SECOES: [Secao, string][] = [
   ["contas", "Contas"],
   ["ias", "IAs"],
   ["voz", "Voz"],
-  ["fuseco", "Fuseco"],
   ["celular", "Celular"],
 ];
 
@@ -37,9 +35,6 @@ const NOMES_VOZ: Partial<Record<Voz, string>> = {
   "faber-medium": "Faber",
   "cadu-medium": "Cadu",
   "jeff-medium": "Jeff",
-  "gemini-charon": "Charon (Gemini)",
-  "gemini-algieba": "Algieba (Gemini)",
-  "gemini-achird": "Achird (Gemini)",
 };
 
 interface Tudo {
@@ -74,7 +69,6 @@ export function Ajustes(p: Tudo) {
         {p.secao === "contas" && <Contas {...p} />}
         {p.secao === "ias" && <AjustesDasIas />}
         {p.secao === "voz" && <AjustesVoz {...p} />}
-        {p.secao === "fuseco" && <AjustesFuseco a={p.assistente} />}
         {p.secao === "celular" && (
           <section className="ajustes">
             <AjustePonte />
@@ -340,13 +334,14 @@ function ModeloDaIa({ ia, ajuste, onMudar }: { ia: Provedor; ajuste: AjusteIa; o
 
 // ---------- Voz ----------
 
-function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onAvisos, onSecao }: Tudo) {
+function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onAvisos }: Tudo) {
   const e = a.estado;
   if (!e) return <p className="nota mt-6">Carregando.</p>;
   const f = e.preferencias;
   return (
     <section className="ajustes">
-      {pendencias(a, transcricao).faltaModelo && <PainelAssistente a={a} transcricao={transcricao} baixarTranscricao={baixarTranscricao} onAjustes={() => onSecao("fuseco")} />}
+      {pendencias(a, transcricao).faltaModelo && <PainelAssistente a={a} transcricao={transcricao} baixarTranscricao={baixarTranscricao} />}
+      {!e.cerebro && <p className="nota">A conversa livre ainda não está disponível. Por voz, funcionam os comandos prontos, como abrir um projeto, status e parar.</p>}
       <Ajuste
         titulo="Voz do Fuseco"
         texto="Toque para usar e ouvir."
@@ -359,23 +354,6 @@ function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onA
             ))}
           </div>
         }
-      />
-      <Chave
-        titulo="Vozes do Gemini"
-        texto={
-          <>
-            Usa a internet e manda o texto da fala ao Google. A camada grátis tem limite; sem ela, fala a voz deste computador.{" "}
-            {!e.temChaveGoogle && (
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
-                Criar a chave
-              </a>
-            )}
-          </>
-        }
-        salva={e.temChaveGoogle}
-        exemplo="AIza... do Google AI Studio"
-        onSalvar={a.salvarChaveGoogle}
-        onEsquecer={a.esquecerChaveGoogle}
       />
       <Ajuste titulo="Velocidade da fala">
         <input
@@ -394,7 +372,7 @@ function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onA
       <Ajuste titulo="Falar os avisos" texto="Quando uma IA termina, para com erro ou precisa de você.">
         <Chaveta ligada={avisos} nome="Falar os avisos" onMudar={onAvisos} />
       </Ajuste>
-      <Ajuste titulo="Ligar o microfone ao abrir" texto={`Ele espera a palavra “${f.palavraAtivacao}”. Na espera, nada sai do computador nem gasta IA.`}>
+      <Ajuste titulo="Ligar o microfone ao abrir" texto={`Ele espera a palavra “${f.palavraAtivacao}”. A escuta acontece neste computador.`}>
         <Chaveta ligada={f.sempreOuvindo} nome="Ligar o microfone ao abrir" onMudar={(sempreOuvindo) => void a.salvarPreferencias({ sempreOuvindo })} />
       </Ajuste>
       <Ajuste titulo="Palavra para chamar" texto="De 2 a 30 letras.">
@@ -429,73 +407,3 @@ function AjustesVoz({ assistente: a, transcricao, baixarTranscricao, avisos, onA
   );
 }
 
-// ---------- Fuseco ----------
-
-const GRATIS = [
-  { id: "nvidia", nome: "da NVIDIA", exemplo: "nvapi-...", site: "https://build.nvidia.com/settings/api-keys" },
-  { id: "groq", nome: "da Groq", exemplo: "gsk_...", site: "https://console.groq.com/keys" },
-  { id: "openrouter", nome: "do OpenRouter", exemplo: "sk-or-...", site: "https://openrouter.ai/settings/keys" },
-] as const;
-
-function AjustesFuseco({ a }: { a: Assistente }) {
-  const e = a.estado;
-  if (!e) return <p className="nota mt-6">Carregando.</p>;
-  const c = e.credito;
-  return (
-    <section className="ajustes">
-      <Ajuste titulo="Crédito no DeepSeek" texto={`Gasto hoje: ${dinheiro(c.hoje)}. Últimos 30 dias: ${dinheiro(c.mes)}.`}>
-        <strong className={`saldo${c.pouco ? " pouco" : ""}`}>{c.saldo === undefined ? "Sem dado" : dinheiro(c.saldo, c.moeda)}</strong>
-        <a className="botao" href="https://platform.deepseek.com/top_up" target="_blank" rel="noreferrer">
-          Colocar crédito <ExternalLink size={14} aria-hidden="true" />
-        </a>
-      </Ajuste>
-      <Chave
-        titulo="Chave do DeepSeek"
-        texto="A IA do Fuseco e do coordenador. É cobrada à parte e não gasta as suas contas."
-        salva={e.temChaveDeepSeek}
-        exemplo="sk-..."
-        onSalvar={a.salvarChave}
-        onEsquecer={a.esquecerChave}
-      />
-      <Chave
-        titulo="Escuta pela internet"
-        texto={
-          <>
-            Entende a sua fala melhor que a escuta deste computador. O plano gratuito da Groq costuma bastar para uso pessoal. Só vai o que você diz ao Fuseco.{" "}
-            {!e.temChaveTranscricao && (
-              <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">
-                Criar a chave
-              </a>
-            )}
-          </>
-        }
-        salva={e.temChaveTranscricao}
-        exemplo="gsk_... da Groq, ou sk-... da OpenAI"
-        onSalvar={a.salvarChaveTranscricao}
-        onEsquecer={a.esquecerChaveTranscricao}
-      />
-      <details className="avancado">
-        <summary>Avançado</summary>
-        <Chave titulo="Chave reserva da Fusai" texto="Usada quando falta a chave do DeepSeek ou ele falha." salva={e.temChaveFusai} exemplo="fai_live_..." onSalvar={a.salvarChaveFusai} onEsquecer={a.esquecerChaveFusai} />
-        <p className="nota mt-6">IAs grátis: usadas só como reserva da conversa por voz e da correção da fala. Nunca recebem código dos projetos.</p>
-        {GRATIS.map((g) => (
-          <Chave
-            key={g.id}
-            titulo={`Chave grátis ${g.nome}`}
-            texto={
-              !e.chavesGratis?.[g.id] && (
-                <a href={g.site} target="_blank" rel="noreferrer">
-                  Criar a chave
-                </a>
-              )
-            }
-            salva={!!e.chavesGratis?.[g.id]}
-            exemplo={g.exemplo}
-            onSalvar={(chave) => a.salvarChaveGratis(g.id, chave)}
-            onEsquecer={() => a.esquecerChaveGratis(g.id)}
-          />
-        ))}
-      </details>
-    </section>
-  );
-}

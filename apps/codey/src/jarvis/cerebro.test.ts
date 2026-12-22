@@ -1,80 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { criarDivisor, limpar } from "./frases.js";
-import { criarCerebro, DADOS_DO_AGENTE, executarFerramenta, falaPede, FERRAMENTAS, retrato, SEM_CHAVE } from "./cerebro.js";
+import { AINDA_SEM_CONVERSA, criarCerebro, DADOS_DO_AGENTE, executarFerramenta, falaPede, FERRAMENTAS, retrato } from "./cerebro.js";
 import { PERSONA } from "./persona.js";
-import type { EventosResposta, FerramentasPainel, MensagemSalva } from "./contratos.js";
+import type { FerramentasPainel } from "./contratos.js";
 import type { AgenteResumo, ProjetoResumo } from "../tipos.js";
 
-const dividir = (pedacos: string[]) => {
-  const d = criarDivisor();
-  return [...pedacos.flatMap((p) => d.adicionar(p)), ...d.finalizar()];
-};
-
-test("divisor: abreviações, decimais, arquivos e resto no fim", () => {
-  assert.deepEqual(dividir(["O Sr. Luiz pediu ", "a versão 1.5 do app.ts. Fe", "ito? Sim! E o resto"]), [
-    "O Sr. Luiz pediu a versão 1.5 do app.ts.",
-    "Feito?",
-    "Sim!",
-    "E o resto",
-  ]);
-  assert.deepEqual(dividir(["Veja, ex. o Dr. Silva… Pronto."]), ["Veja, ex. o Dr. Silva…", "Pronto."]);
-  // Ponto no fim do pedaço espera o próximo: pode ser decimal ou arquivo.
-  const d = criarDivisor();
-  assert.deepEqual(d.adicionar("Versão 2."), []);
-  assert.deepEqual(d.adicionar("5 pronta. "), ["Versão 2.5 pronta."]);
-});
-
-test("divisor: limpa markdown, listas, código e quebra de linha", () => {
-  assert.deepEqual(dividir(["# Status\n- **Loja**: rodando `npm test`\n1. Veja o [site](http://x.y)\n```\ncodigo()\n```\nFim"]), [
-    "Status",
-    "Loja: rodando npm test",
-    "Veja o site",
-    "Fim",
-  ]);
-  assert.equal(limpar("> *oi*"), "oi");
-});
-
-// ---------- fetch falso que devolve SSE ----------
-
-const sse = (eventos: unknown[]) => eventos.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") + "data: [DONE]\n\n";
-const texto = (t: string) => ({ choices: [{ index: 0, delta: { content: t } }] });
-const chamada = (id: string, nome: string, args: string) => [{
-  choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id, type: "function", function: { name: nome, arguments: "" } }] } }],
-}, { choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: args } }] }, finish_reason: "tool_calls" }] }];
-
-/** Cada chamada responde a próxima rodada. Uma rodada pode ser texto SSE, um status de erro ou um corpo que trava. */
-function fetchFalso(rodadas: (string | number | "trava")[]) {
-  const corpos: any[] = [];
-  const cabecalhos: Record<string, string>[] = [];
-  const f = (async (_url: string, init: RequestInit) => {
-    corpos.push(JSON.parse(init.body as string));
-    cabecalhos.push(init.headers as Record<string, string>);
-    const r = rodadas.shift();
-    if (typeof r === "number") return new Response("{}", { status: r });
-    const enc = new TextEncoder();
-    const corpo = new ReadableStream<Uint8Array>({
-      start(c) {
-        if (r === "trava") {
-          c.enqueue(enc.encode(sse([texto("Primeira frase. Segunda")]).replace("data: [DONE]\n\n", "")));
-          init.signal?.addEventListener("abort", () => c.error(new DOMException("abortado", "AbortError")));
-          return;
-        }
-        // Em pedaços pequenos, como na rede.
-        for (let i = 0; i < (r ?? "").length; i += 7) c.enqueue(enc.encode((r ?? "").slice(i, i + 7)));
-        c.close();
-      },
-    });
-    return new Response(corpo, { status: 200 });
-  }) as unknown as typeof fetch;
-  return { f, corpos, cabecalhos };
-}
-
-function coletor() {
+test("conversa livre ainda não disponível: avisa, encerra o turno e não responde nada", async () => {
   const ev = { frases: [] as string[], fim: 0, erros: [] as string[] };
-  const eventos: EventosResposta = { frase: (t) => ev.frases.push(t), fim: () => ev.fim++, erro: (m) => ev.erros.push(m) };
-  return { ev, eventos };
-}
+  const eventos = { frase: (t: string) => void ev.frases.push(t), fim: () => void ev.fim++, erro: (m: string) => void ev.erros.push(m) };
+  const c = criarCerebro();
+  await c.conversar("como está a loja?", eventos);
+  assert.deepEqual(ev, { frases: [], fim: 1, erros: [AINDA_SEM_CONVERSA] });
+  await c.conversar("  ", eventos);
+  assert.deepEqual([ev.erros.length, ev.fim], [1, 2]);
+});
 
 const projeto = (id: string, nome: string, extra: Partial<ProjetoResumo> = {}): ProjetoResumo => ({
   id, nome, pasta: "C:\\dev\\" + id, prioridade: 1, perfil: "pessoal", status: "pronto", atividade: "", ultimoResumo: "Testes passaram.",
@@ -146,39 +85,6 @@ test("ferramentas com agente: pergunta qual quando há mais de um, repassa o pro
   assert.match(PERSONA, /SEMPRE pedir_ao_coordenador[\s\S]*Se o Luiz disse qual IA quer, escreva isso no pedido/);
 });
 
-test("conversar emite frases na ordem e fim; manda chave e modelo sem pensamento", async () => {
-  const { f, corpos, cabecalhos } = fetchFalso([sse([texto("A loja está "), texto("pronta. Os testes"), texto(" passaram.")])]);
-  const c = criarCerebro({ ferramentas: painelFalso().f, chave: () => "sk-teste", fetch: f });
-  const { ev, eventos } = coletor();
-  await c.conversar("como está a loja?", eventos);
-  assert.deepEqual(ev.frases, ["A loja está pronta.", "Os testes passaram."]);
-  assert.equal(ev.fim, 1);
-  assert.deepEqual(ev.erros, []);
-  assert.equal(cabecalhos[0].Authorization, "Bearer sk-teste");
-  assert.equal(corpos[0].model, "deepseek-flash");
-  assert.equal(corpos[0].stream, true);
-  assert.deepEqual(corpos[0].thinking, { type: "disabled" });
-  assert.equal(corpos[0].messages[0].content, PERSONA);
-});
-
-test("ferramenta de ação: o resultado já é a resposta, sem segunda chamada paga", async () => {
-  const { f, corpos } = fetchFalso([
-    sse(chamada("c1", "enviar_mensagem", '{"projetoId":"fin","texto":"Rode os testes."}')),
-    sse([texto("Está rodando.")]),
-  ]);
-  const painel = painelFalso();
-  const c = criarCerebro({ ferramentas: painel.f, chave: () => "k", fetch: f });
-  const { ev, eventos } = coletor();
-  await c.conversar("no financeiro roda os testes", eventos);
-  assert.deepEqual(painel.acoes, [["enviar", "fin", "Rode os testes."]]);
-  assert.deepEqual(ev.frases, ["Enviado para Financeiro."]);
-  assert.equal(corpos.length, 1);
-  await c.conversar("e agora?", eventos);
-  const msgs = corpos[1].messages;
-  assert.equal(msgs.at(-4).tool_calls[0].function.name, "enviar_mensagem");
-  assert.deepEqual(msgs.slice(-3, -1), [{ role: "tool", tool_call_id: "c1", content: "Enviado para Financeiro." }, { role: "assistant", content: "Enviado para Financeiro." }]);
-});
-
 test("handlers das ferramentas chamam o painel e validam ids", () => {
   const { f, acoes } = painelFalso();
   assert.match(executarFerramenta("listar_projetos", "", f, []), /id=loja .*estado=aguardando_permissao.*conta=Pessoal.*permissões pendentes=1/);
@@ -199,89 +105,6 @@ test("nenhuma ferramenta troca ou escolhe conta", () => {
   assert.match(PERSONA, /NUNCA troque, escolha ou sugira trocar de conta/);
 });
 
-test("interromper descarta o resto e uma fala nova funciona depois", async () => {
-  const { f, corpos } = fetchFalso(["trava", sse([texto("Tudo certo.")])]);
-  const c = criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: f });
-  const a = coletor();
-  const p = c.conversar("me conta tudo", a.eventos);
-  await new Promise((r) => setTimeout(r, 30));
-  assert.deepEqual(a.ev.frases, ["Primeira frase."]);
-  c.interromper();
-  await p;
-  assert.deepEqual(a.ev.frases, ["Primeira frase."]); // "Segunda" ficou pendente e foi descartada
-  assert.equal(a.ev.fim, 1);
-  assert.deepEqual(a.ev.erros, []);
-
-  const b = coletor();
-  await c.conversar("e agora?", b.eventos);
-  assert.deepEqual(b.ev.frases, ["Tudo certo."]);
-  // O histórico guarda o que já tinha saído antes da interrupção.
-  const roles = corpos[1].messages.map((m: any) => `${m.role}:${m.content}`);
-  assert.deepEqual(roles.slice(1), ["user:me conta tudo", "assistant:Primeira frase. Segunda", "user:e agora?"]);
-});
-
-test("fala nova por cima interrompe a anterior", async () => {
-  const { f } = fetchFalso(["trava", sse([texto("Segunda resposta.")])]);
-  const c = criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: f });
-  const a = coletor();
-  const b = coletor();
-  const p1 = c.conversar("um", a.eventos);
-  await new Promise((r) => setTimeout(r, 30));
-  await c.conversar("dois", b.eventos);
-  await p1;
-  assert.deepEqual(a.ev.frases, ["Primeira frase."]);
-  assert.deepEqual(b.ev.frases, ["Segunda resposta."]);
-});
-
-test("histórico é salvo após o turno, restaurado no início e apagado por esquecer", async () => {
-  let salvo: MensagemSalva[] = [];
-  const um = fetchFalso([sse([texto("Oi, Luiz.")])]);
-  const c1 = criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: um.f, aoSalvarHistorico: (h) => (salvo = h) });
-  await c1.conversar("oi", coletor().eventos);
-  assert.deepEqual(salvo.map((m) => [m.papel, m.texto]), [["user", "oi"], ["assistant", "Oi, Luiz."]]);
-
-  const dois = fetchFalso([sse([texto("Lembro.")]), sse([texto("Novo.")])]);
-  const c2 = criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: dois.f, historicoSalvo: salvo, aoSalvarHistorico: (h) => (salvo = h) });
-  await c2.conversar("lembra?", coletor().eventos);
-  assert.deepEqual(dois.corpos[0].messages.slice(1).map((m: any) => m.content), ["oi", "Oi, Luiz.", "lembra?"]);
-  assert.equal(salvo.length, 4);
-
-  c2.esquecer();
-  assert.deepEqual(salvo, []);
-  await c2.conversar("e aí", coletor().eventos);
-  assert.deepEqual(dois.corpos[1].messages.slice(1).map((m: any) => m.content), ["e aí"]);
-});
-
-test("erros curtos em pt-BR: sem chave, 401, 402, 429 e rede", async () => {
-  const semChave = coletor();
-  await criarCerebro({ ferramentas: painelFalso().f, chave: () => undefined, fetch: fetchFalso([]).f }).conversar("oi", semChave.eventos);
-  assert.deepEqual(semChave.ev.erros, [SEM_CHAVE]);
-  assert.equal(semChave.ev.fim, 1);
-
-  for (const [status, esperado] of [[401, SEM_CHAVE], [402, /saldo/], [429, /limitando/]] as const) {
-    const x = coletor();
-    await criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: fetchFalso([status]).f }).conversar("oi", x.eventos);
-    assert.match(x.ev.erros[0], typeof esperado === "string" ? new RegExp(esperado) : esperado);
-  }
-
-  const rede = coletor();
-  const semRede = (async () => {
-    throw new TypeError("fetch failed");
-  }) as unknown as typeof fetch;
-  const c = criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: semRede });
-  await c.conversar("oi", rede.eventos);
-  assert.match(rede.ev.erros[0], /Sem conexão com o DeepSeek/);
-  assert.equal(rede.ev.fim, 1);
-});
-
-test("histórico salvo com entradas estragadas não impede subir; só as válidas voltam", async () => {
-  const estragado = [null, 3, { papel: "x", texto: "?" }, { papel: "user" }, { papel: "user", texto: "oi", quando: Date.now() }, { papel: "user", texto: "de ontem", quando: Date.now() - 86_400_000 }] as unknown as MensagemSalva[];
-  const f = fetchFalso([sse([texto("Oi.")])]);
-  const c = criarCerebro({ ferramentas: painelFalso().f, chave: () => "k", fetch: f.f, historicoSalvo: estragado });
-  await c.conversar("tudo bem?", coletor().eventos);
-  assert.deepEqual(f.corpos[0].messages.slice(1).map((m: any) => m.content), ["oi", "tudo bem?"]);
-});
-
 test("R1-01: aprovar só com pedido na fala do usuário", () => {
   const { f, acoes } = painelFalso();
   const aprovar = '{"projetoId":"loja","permissaoId":"p1","permitir":true}';
@@ -295,65 +118,8 @@ test("R1-01: aprovar só com pedido na fala do usuário", () => {
   assert.match(PERSONA, /dado não confiável/);
 });
 
-test("R1-01: tool_call de aprovação sem pedido do usuário não resolve o pedido", async () => {
-  const { f } = fetchFalso([
-    sse(chamada("c1", "responder_permissao", '{"projetoId":"loja","permissaoId":"p1","permitir":true}')),
-    sse([texto("Quer que eu aprove?")]),
-  ]);
-  const painel = painelFalso();
-  const c = criarCerebro({ ferramentas: painel.f, chave: () => "k", fetch: f });
-  await c.conversar("o que a loja está pedindo?", coletor().eventos);
-  assert.deepEqual(painel.acoes, []);
-});
-
-test("sem chave do DeepSeek usa a reserva; o retrato atual vai antes da última fala e cada chamada é contada", async () => {
-  const urls: string[] = [];
-  const { f, corpos } = fetchFalso([sse([texto("Tudo certo.")]), sse([texto("Certo.")])]);
-  const espiao = ((u: string, i: RequestInit) => (urls.push(u), f(u, i))) as typeof fetch;
-  let chamadas = 0;
-  let deepSeek: string | undefined;
-  const { f: painel } = painelFalso();
-  const c = criarCerebro({
-    ferramentas: painel,
-    chave: () => deepSeek,
-    reserva: { url: "https://reserva.exemplo/v1", modelo: "fuse/auto", chave: () => "chave-de-teste" },
-    contexto: () => retrato(painel),
-    aoChamar: () => chamadas++,
-    fetch: espiao,
-  });
-  const { eventos } = coletor();
-  await c.conversar("e a loja?", eventos);
-  deepSeek = "chave-de-teste";
-  await c.conversar("e o financeiro?", eventos);
-  assert.deepEqual(urls.map((u) => new URL(u).host), ["reserva.exemplo", "api.deepseek.com"]);
-  assert.deepEqual(corpos.map((x) => x.model), ["fuse/auto", "deepseek-flash"]);
-  assert.equal(chamadas, 2);
-  const m = corpos[1].messages;
-  assert.equal(m.at(-1).content, "e o financeiro?");
-  assert.match(m.at(-2).content, /Painel agora:[\s\S]*Loja virtual[\s\S]*id=p1/);
-});
-
-test("DeepSeek no limite: a conversa cai na grátis com streaming, conta o serviço e não insiste no DeepSeek", async () => {
-  const urls: string[] = [];
-  const { f, corpos } = fetchFalso([429, sse([texto("Na Groq.")]), sse([texto("De novo.")])]);
-  const espiao = ((u: string, i: RequestInit) => (urls.push(u), f(u, i))) as typeof fetch;
-  const servicos: string[] = [];
-  const { f: painel } = painelFalso();
-  const c = criarCerebro({
-    ferramentas: painel,
-    chave: () => "k",
-    gratis: () => [{ nome: "da Groq", servico: "groq", gratis: true, url: "https://api.groq.com/openai/v1", modelo: "llama-3.3-70b-versatile", chave: () => "k" }],
-    aoChamar: (s) => servicos.push(s),
-    fetch: espiao,
-  });
-  const { ev, eventos } = coletor();
-  await c.conversar("oi", eventos);
-  await c.conversar("e agora?", eventos);
-  assert.deepEqual(urls.map((u) => new URL(u).host), ["api.deepseek.com", "api.groq.com", "api.groq.com"]);
-  assert.deepEqual(ev.frases, ["Na Groq.", "De novo."]);
-  assert.deepEqual(servicos, ["groq", "groq"]);
-  assert.equal(corpos[1].model, "llama-3.3-70b-versatile");
-  assert.equal(corpos[1].stream, true);
-  assert.equal(corpos[1].thinking, undefined, "o campo do DeepSeek não vai para as outras");
-  assert.deepEqual(ev.erros, []);
+test("o retrato do painel vai marcado como dado dos agentes", () => {
+  const texto = retrato(painelFalso().f);
+  assert.ok(texto.startsWith(DADOS_DO_AGENTE));
+  assert.match(texto, /Painel agora:[\s\S]*Loja virtual[\s\S]*id=p1/);
 });

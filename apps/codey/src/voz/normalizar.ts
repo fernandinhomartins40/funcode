@@ -81,7 +81,7 @@ const LETRAS: Record<string, string> = {
 // Siglas e nomes que se leem como palavra, com a grafia que o fonemizador acerta.
 const PRONUNCIA: Record<string, string> = {
   JSON: "jêisson", OK: "okei", ONU: "onu", INSS: "inésse", WhatsApp: "uótsápi", Claude: "Clóde", GitHub: "guít ráb",
-  deploy: "diplói", commit: "comíti", push: "púch", app: "ápi", apps: "ápis", Codex: "Códex", DeepSeek: "dípsíque", Fusai: "Fusái",
+  deploy: "diplói", commit: "comíti", push: "púch", app: "ápi", apps: "ápis", Codex: "Códex",
 };
 
 const dinheiro = (inteiro: number, centavos: number) => {

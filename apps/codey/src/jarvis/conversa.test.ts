@@ -7,7 +7,7 @@ const espera = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 type Saida = Record<string, unknown> & { tipo?: string; texto?: string; fase?: string };
 
 /** Monta a conexão com Fala, Vad, Transcritor e Cérebro falsos e registra tudo o que vai para o painel. */
-function montar(opcoes: { frases?: string[]; segurar?: boolean; ouvido?: string[]; janelaMs?: number; transcricaoMs?: number; audioMs?: number; melhor?: string[]; dono?: boolean } = {}) {
+function montar(opcoes: { frases?: string[]; segurar?: boolean; ouvido?: string[]; janelaMs?: number; transcricaoMs?: number; audioMs?: number; dono?: boolean } = {}) {
   const saida: (Saida | { binario: number[] })[] = [];
   let eventosSeg: EventosSegmentador | undefined;
   let eventosResposta: EventosResposta | undefined;
@@ -57,7 +57,6 @@ function montar(opcoes: { frases?: string[]; segurar?: boolean; ouvido?: string[
       await espera(opcoes.transcricaoMs ?? 1);
       return ouvido.length > 1 ? ouvido.shift()! : ouvido[0];
     },
-    ...(opcoes.melhor && { transcreverMelhor: async () => opcoes.melhor!.shift() }),
     velocidade: () => 1,
     impedimento: () => undefined,
     ativacao: () => ({ palavra: "Jarvis", janelaMs: opcoes.janelaMs ?? 60_000 }),
@@ -246,19 +245,7 @@ test("frase dita em pedaços vira um pedido só", async () => {
   assert.ok(ficouNoMeio("tenha fluxos de.") && ficouNoMeio("cria o projeto,") && !ficouNoMeio("abre a loja."));
 });
 
-test("transcrição pela internet: só na conversa; o áudio da espera nunca sai", async () => {
-  const melhor = ["Jarvis, abre o Fuse Aprova.", "Claude."];
-  const m = montar({ ouvido: ["como está o tempo hoje", "Jarvis, abre o fuso a prova.", "clode"], melhor });
-  await m.ligar();
-  await m.falar();
-  assert.equal(melhor.length, 2, "sem a palavra, nada é enviado");
-  await m.falar();
-  await ateParar(m);
-  await m.falar();
-  assert.deepEqual(m.pedidos, ["abre o Fuse Aprova.", "Claude."]);
-});
-
-test("sem chave: o impedimento chega escrito e falado", async () => {
+test("assistente impedido: o impedimento chega escrito e falado", async () => {
   const saida: Saida[] = [];
   const c = atenderVoz({
     enviar: (d) => void saida.push(typeof d === "string" ? JSON.parse(d) : { binario: true }),
@@ -267,12 +254,12 @@ test("sem chave: o impedimento chega escrito e falado", async () => {
     cerebro: () => undefined,
     transcrever: async () => "",
     velocidade: () => 1,
-    impedimento: () => "Falta a chave do DeepSeek.",
+    impedimento: () => "O assistente não está disponível.",
     ativacao: () => ({ palavra: "Jarvis", janelaMs: 20_000 }),
   });
   c.receber(Buffer.from(JSON.stringify({ tipo: "texto", texto: "oi" })), false);
   await espera(20);
-  assert.ok(saida.some((x) => x.tipo === "assistente" && x.erro && x.texto === "Falta a chave do DeepSeek."));
+  assert.ok(saida.some((x) => x.tipo === "assistente" && x.erro && x.texto === "O assistente não está disponível."));
   assert.ok(saida.some((x) => "binario" in x));
 });
 

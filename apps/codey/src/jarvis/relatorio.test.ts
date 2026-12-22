@@ -15,7 +15,7 @@ const projeto = (id: string, nome: string, agentes: AgenteResumo[], extra: Parti
   ({ id, nome, status: "pronto", agentes, permissoes: [], ...extra }) as unknown as ProjetoResumo;
 const tarefa = (titulo: string, estado: Tarefa["estado"], atualizadaEm: number, motivo?: string) => ({ id: titulo, titulo, estado, atualizadaEm, criadaEm: 0, motivo }) as Tarefa;
 
-test("relatório: mudanças, tarefas por projeto, IAs trabalhando, quem espera e o gasto", () => {
+test("relatório: mudanças, tarefas por projeto, IAs trabalhando, quem espera", () => {
   const ps = [
     projeto("bora", "Boramarca", [agente("claude", "trabalhando")]),
     projeto("aprova", "Fuse Aprova", [agente("codex", "aguardando_permissao")], { status: "aguardando_permissao" }),
@@ -25,21 +25,21 @@ test("relatório: mudanças, tarefas por projeto, IAs trabalhando, quem espera e
     bora: [tarefa("Tela de cadastro", "feito", 200), tarefa("Testes", "fazendo", 50), tarefa("Logo", "feito", 50)],
     aprova: [tarefa("Teste do login", "bloqueado", 300, "o teste falhou.")],
   };
-  const texto = montarRelatorio({ projetos: ps, tarefas: (id) => planos[id] ?? [], gastoHoje: 0.123, desde: 100 });
+  const texto = montarRelatorio({ projetos: ps, tarefas: (id) => planos[id] ?? [], desde: 100 });
   assert.equal(
     texto,
     "Desde o último relatório, uma tarefa ficou pronta e uma travou. No Boramarca, duas de três tarefas feitas, uma em andamento. " +
       "No Fuse Aprova, uma tarefa, nenhuma feita ainda. Travou: Teste do login, o teste falhou. Trabalhando agora: Claude no Boramarca. " +
-      "Fuse Aprova espera você. Hoje a IA paga custou doze centavos de dólar.",
+      "Fuse Aprova espera você.",
   );
   assert.doesNotMatch(texto, /[*#`_\n]/, "sem markdown: vai ser falado");
 });
 
-test("relatório sem novidade, sem gasto e sem projetos", () => {
+test("relatório sem novidade e sem projetos", () => {
   const ps = [projeto("loja", "Loja", [agente("claude", "pronto")])];
-  const texto = montarRelatorio({ projetos: ps, tarefas: () => [tarefa("Logo", "feito", 10)], gastoHoje: 0, desde: 100 });
-  assert.equal(texto, "Nada mudou nos planos desde o último relatório. No Loja, tudo feito. Nenhuma IA trabalhando agora. Hoje não houve gasto com IA paga.");
-  assert.equal(montarRelatorio({ projetos: [], tarefas: () => [], gastoHoje: 2.5 }), "Nenhum projeto no painel. Hoje a IA paga custou dois dólares e cinquenta centavos.");
+  const texto = montarRelatorio({ projetos: ps, tarefas: () => [tarefa("Logo", "feito", 10)], desde: 100 });
+  assert.equal(texto, "Nada mudou nos planos desde o último relatório. No Loja, tudo feito. Nenhuma IA trabalhando agora.");
+  assert.equal(montarRelatorio({ projetos: [], tarefas: () => [], }), "Nenhum projeto no painel.");
 });
 
 test("relatorio() lê o plano gravado e o próximo conta só o que mudou depois", () => {

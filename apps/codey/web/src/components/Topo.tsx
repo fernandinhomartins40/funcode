@@ -1,7 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { Ellipsis, Search, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
-import { Credito } from "@/components/Credito";
-import type { CreditoIa } from "../../../src/tipos";
 
 export type Aba = "central" | "projetos" | "contas";
 const ABAS: [Aba, string][] = [
@@ -10,18 +8,16 @@ const ABAS: [Aba, string][] = [
   ["contas", "Ajustes"],
 ];
 
-/** Navegação em vidro: abas, conexão com as chamadas de IA do dia e o menu com o resto. */
+/** Navegação em vidro: abas, aviso de conexão e o menu com o resto. */
 export function Topo(p: {
   aba: Aba;
   onAba: (a: Aba) => void;
   conectado: boolean;
-  credito?: CreditoIa; // saldo e gasto do DeepSeek
-  onAtualizarCredito: () => void;
   semLogin: number; // contas sem login: selo na aba Contas
   voz: boolean;
   onVoz: () => void;
   onBusca: () => void;
-  onFuseco: () => void; // preferências do Fuseco (voz, chaves, palavra)
+  onFuseco: () => void; // ajustes de voz e da palavra de ativação
   escuta?: ReactNode; // microfone sempre à vista (privacidade); na Central quem mostra é a barra de comando
 }) {
   const [menu, setMenu] = useState(false);
@@ -40,7 +36,14 @@ export function Topo(p: {
         ))}
       </nav>
       {p.escuta && <div className="escuta">{p.escuta}</div>}
-      <Credito credito={p.credito} conectado={p.conectado} onAtualizar={p.onAtualizarCredito} />
+      <div className="conexao">
+        {!p.conectado && (
+          <span className="gasto vidro" role="status">
+            <span className="ponto fora" aria-hidden="true" />
+            Sem conexão
+          </span>
+        )}
+      </div>
       <button type="button" className="redondo menor vidro" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}>
         <Ellipsis size={18} aria-hidden="true" />
       </button>
@@ -67,7 +70,7 @@ export function Topo(p: {
             <Search size={16} aria-hidden="true" /> Buscar projeto <span className="kbd ml-auto max-md:hidden">Ctrl K</span>
           </button>
           <button type="button" onClick={p.onFuseco}>
-            <SlidersHorizontal size={16} aria-hidden="true" /> Ajustes do Fuseco
+            <SlidersHorizontal size={16} aria-hidden="true" /> Ajustes de voz
           </button>
           <button type="button" aria-pressed={p.voz} onClick={p.onVoz}>
             {p.voz ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />} {p.voz ? "Desligar avisos falados" : "Ligar avisos falados"}

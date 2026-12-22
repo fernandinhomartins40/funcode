@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import { Brain, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type { MemoriaProjeto, ProjetoResumo } from "../../../src/tipos";
 import { api, mostrarErro } from "@/lib/socket";
 
-/** O que o Fuseco sabe do projeto: ele aprende sozinho, e o dono corrige aqui. */
+/** O que o app sabe do projeto: o que o aluno pediu para lembrar. */
 export function Memoria({ projeto: p }: { projeto: ProjetoResumo }) {
   const [m, setM] = useState<MemoriaProjeto | null>(null);
   const [novo, setNovo] = useState("");
-  const [aprendendo, setAprendendo] = useState(false);
   const rota = `/projetos/${p.id}/memoria`;
   useEffect(() => {
     void api<MemoriaProjeto>("GET", rota).then((r) => r.ok && setM(r.dados));
@@ -21,7 +20,7 @@ export function Memoria({ projeto: p }: { projeto: ProjetoResumo }) {
   if (!m) return <p className="nota">Carregando.</p>;
   return (
     <div className="faixas">
-      <p className="nota m-0 mb-4">Ele aprende sozinho, um pouco a cada trabalho, e usa isto para planejar sem reler o projeto. Diga “lembra que…” para guardar algo.</p>
+      <p className="nota m-0 mb-4">O que vale lembrar sobre este projeto. Diga “lembra que…” para guardar algo.</p>
       {m.sobre && <p className="sobre">{m.sobre}</p>}
       <ul className="fatos">
         {m.fatos.map((f) => (
@@ -36,7 +35,7 @@ export function Memoria({ projeto: p }: { projeto: ProjetoResumo }) {
           </li>
         ))}
       </ul>
-      {!m.fatos.length && <p className="nota">Ainda não conhece este projeto.</p>}
+      {!m.fatos.length && <p className="nota">Nada guardado ainda.</p>}
       <form
         className="ajuste-chave my-4"
         onSubmit={async (e) => {
@@ -49,18 +48,6 @@ export function Memoria({ projeto: p }: { projeto: ProjetoResumo }) {
           <Plus size={16} aria-hidden="true" />
         </button>
       </form>
-      <button
-        type="button"
-        className="botao"
-        disabled={aprendendo}
-        onClick={async () => {
-          setAprendendo(true);
-          await mandar({ aprender: true });
-          setAprendendo(false);
-        }}
-      >
-        <Brain size={15} aria-hidden="true" /> {aprendendo ? "Lendo o projeto" : m.em ? "Ler o projeto de novo" : "Conhecer o projeto"}
-      </button>
     </div>
   );
 }

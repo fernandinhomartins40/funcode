@@ -4,8 +4,6 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { corrigirNomes, criarCorretor } from "./corrigir.js";
-import { criarConsumo } from "./consumo.js";
-import { criarCredito, custo } from "./credito.js";
 
 const NOMES = ["Fuse Aprova", "Kondify", "VeloMail", "App financeiro", "fuse-control", "rapidinho-entrega", "x", "provas"];
 
@@ -42,25 +40,3 @@ test("fala longa passa pela IA com os nomes e as falas anteriores; curta, demora
   assert.match(await falha.tudo(longa), /Fuse Aprova tenha um botam/);
 });
 
-test("gasto pelos tokens, dobro no pico, somado por dia; saldo lido da conta e aviso de pouco crédito", async () => {
-  const uso = { prompt_tokens: 1_000_000, prompt_cache_hit_tokens: 500_000, completion_tokens: 100_000 };
-  assert.equal(custo(uso, new Date("2026-12-13T15:00:00Z")).toFixed(4), "0.1365"); // domingo
-  assert.equal(custo(uso, new Date("2026-12-14T07:00:00Z")).toFixed(4), "0.2730"); // segunda, pico
-  assert.equal(custo(undefined), 0);
-  let agora = new Date(2026, 11, 13);
-  const arquivo = join(mkdtempSync(join(tmpdir(), "credito-")), "c.json");
-  const consumo = criarConsumo(arquivo, () => agora);
-  consumo.somar(0.02);
-  agora = new Date(2026, 11, 14);
-  consumo.somar(0.01);
-  consumo.registrar();
-  assert.deepEqual([consumo.gasto(1), Number(criarConsumo(arquivo, () => agora).gasto(30).toFixed(2))], [0.01, 0.03]);
-  let pedidos = 0;
-  const buscar = (async (url: string) => (pedidos++, assert.match(url, /^https:\/\/api\.deepseek\.com\/user\/balance$/), new Response(JSON.stringify({ balance_infos: [{ currency: "CNY", total_balance: "0" }, { currency: "USD", total_balance: "0.42" }] })))) as unknown as typeof fetch;
-  let avisos = 0;
-  const credito = criarCredito({ chave: () => "k", consumo: () => consumo, aoMudar: () => avisos++, fetch: buscar });
-  await credito.atualizar();
-  await credito.atualizar(); // no máximo uma leitura por minuto
-  assert.deepEqual([pedidos, avisos], [1, 1]);
-  assert.deepEqual(credito.estado(), { saldo: 0.42, moeda: "USD", pouco: true, hoje: 0.01, mes: credito.estado().mes, chamadasHoje: 1 });
-});

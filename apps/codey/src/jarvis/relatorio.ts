@@ -1,17 +1,15 @@
-// "Fuseco, relatório": resumo falado de todos os projetos, montado só com dados locais (plano, painel e consumo), sem IA.
+// "Fuseco, relatório": resumo falado de todos os projetos, montado só com dados locais (plano e painel), sem IA.
 // O coordenador pode chamar relatorio(...) no fim de cada plano; a hora do último relatório fica em data/relatorio.json.
 import { join } from "node:path";
 import { DADOS, gravarAtomico, lerJsonDeDados } from "../config.js";
 import { NOME_PROVEDOR } from "../motores/contrato.js";
 import { listarTarefas } from "../plano.js";
 import type { ProjetoResumo, Tarefa } from "../tipos.js";
-import { consumoIa } from "../voz/consumo.js";
 import { porExtenso } from "../voz/normalizar.js";
 
 export interface DadosRelatorio {
   projetos: ProjetoResumo[];
   tarefas: (projetoId: string) => Tarefa[];
-  gastoHoje: number; // US$ de IA paga hoje (consumo.ts)
   desde?: number; // epoch ms do último relatório; sem ele, não há "o que mudou"
 }
 
@@ -21,15 +19,6 @@ const num = (n: number) => porExtenso(n, "f");
 const plural = (n: number, um: string, varios: string) => `${num(n)} ${n === 1 ? um : varios}`;
 const semPonto = (t: string) => t.trim().replace(/[.\s]+$/, "");
 const MAX_PROJETOS = 4; // falado: mais que isso cansa
-
-function gasto(usd: number): string {
-  if (usd < 0.005) return "Hoje não houve gasto com IA paga.";
-  const centavos = Math.round(usd * 100);
-  const [d, c] = [Math.floor(centavos / 100), centavos % 100];
-  const ds = d ? `${porExtenso(d)} ${d === 1 ? "dólar" : "dólares"}` : "";
-  const cs = c ? `${porExtenso(c)} ${c === 1 ? "centavo" : "centavos"}${d ? "" : " de dólar"}` : "";
-  return `Hoje a IA paga custou ${[ds, cs].filter(Boolean).join(" e ")}.`;
-}
 
 /** O texto do relatório, em frases curtas prontas para falar (sem markdown). Pura: não lê nem grava nada. */
 export function montarRelatorio(d: DadosRelatorio): string {
@@ -60,8 +49,7 @@ export function montarRelatorio(d: DadosRelatorio): string {
   const esperam = d.projetos.filter((p) => p.permissoes.length || p.status === "aguardando_permissao").map((p) => p.nome);
   if (esperam.length) frases.push(`${junta(esperam)} ${esperam.length > 1 ? "esperam" : "espera"} você.`);
 
-  frases.push(gasto(d.gastoHoje));
-  if (!d.projetos.length) return `Nenhum projeto no painel. ${gasto(d.gastoHoje)}`;
+  if (!d.projetos.length) return "Nenhum projeto no painel.";
   return frases.join(" ");
 }
 
@@ -71,7 +59,7 @@ const ARQUIVO = () => join(DADOS, "data", "relatorio.json");
 export function relatorio(projetos: ProjetoResumo[], agora = Date.now()): string {
   const lido = lerJsonDeDados(ARQUIVO()) as { quando?: unknown } | undefined;
   const desde = typeof lido?.quando === "number" ? lido.quando : undefined;
-  const texto = montarRelatorio({ projetos, tarefas: listarTarefas, gastoHoje: consumoIa().gasto(1), desde });
+  const texto = montarRelatorio({ projetos, tarefas: listarTarefas, desde });
   try {
     gravarAtomico(ARQUIVO(), JSON.stringify({ quando: agora }));
   } catch (e) {

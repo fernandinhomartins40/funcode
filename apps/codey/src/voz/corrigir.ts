@@ -1,6 +1,6 @@
 // Conserta a fala transcrita antes de usar: "fuse à prova" vira Fuse Aprova. Dois passos:
 // 1. nomes, aqui mesmo e na hora: os projetos e pastas do dono, comparados pelo som;
-// 2. o resto do texto, com a IA barata, usando os nomes e o que ele falou antes. Só em fala longa: comando curto já se entende.
+// 2. o resto do texto, com uma IA, quando houver, usando os nomes e o que ele falou antes. Só em fala longa: comando curto já se entende.
 import { distancia, som } from "./roteador.js";
 
 const limpa = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");

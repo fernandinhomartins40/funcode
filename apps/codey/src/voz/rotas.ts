@@ -12,8 +12,6 @@ const MAX_BYTES = MAX_SEGUNDOS * TAXA * 4; // Float32 mono
 export function rotasDeVoz(
   app: express.Express,
   d: { sessoes: Map<string, ProjetoSessoes>; transmitir: (e: EventoWs) => void; pensar?: DependenciasRoteador["pensar"];
-    /** Transcrição pela internet, com a chave do dono; undefined: fica a local. */
-    melhor?: (a: Float32Array) => Promise<string | undefined>;
     /** Conserta nomes e texto antes de mandar ao projeto (corrigir.ts). */
     corrigir?: (texto: string) => Promise<string>;
   },
@@ -112,7 +110,7 @@ export function rotasDeVoz(
     }
     try {
       const t0 = performance.now();
-      const ouvido = (await d.melhor?.(amostras)) ?? (await transcritor.transcrever(amostras, TAXA)).texto;
+      const ouvido = (await transcritor.transcrever(amostras, TAXA)).texto;
       const texto = (await d.corrigir?.(ouvido)) ?? ouvido;
       res.json(await responder(texto, req.query.aberto, Math.round(performance.now() - t0)));
     } catch (e) {

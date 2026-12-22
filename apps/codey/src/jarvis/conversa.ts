@@ -25,11 +25,9 @@ export interface DepsVoz {
   fala(): Fala | undefined;
   cerebro(): Cerebro | undefined;
   transcrever(audio: Float32Array): Promise<string>;
-  /** Transcrição melhor, pela internet, se o dono pôs a chave. Só recebe o que já é conversa com o Fuseco, nunca a espera. undefined: use a local. */
-  transcreverMelhor?(audio: Float32Array): Promise<string | undefined>;
   /** Nomes de projeto escritos certo, na hora, sem IA. */
   corrigirNomes?(texto: string): string;
-  /** A fala inteira consertada, com a IA barata quando é longa. */
+  /** A fala inteira consertada, quando é longa e há quem conserte. */
   corrigir?(texto: string): Promise<string>;
   /** Projeto aberto neste painel; undefined: nenhum. */
   projetoNaTela?(id: string | undefined): void;
@@ -259,16 +257,7 @@ export function atenderVoz(d: DepsVoz) {
         const comeco = await d.transcrever(t.audio.slice(0, PREFIXO));
         if (!detectarAtivacao(comeco, d.ativacao().palavra)) return descartar(emConversa);
       }
-      if (emConversa && !t.duranteFala) texto = (await melhor(t.audio)) ?? (await d.transcrever(t.audio)).trim();
-      else {
-        // A palavra é procurada aqui mesmo; só o trecho que começa por ela pode sair do computador.
-        texto = (await d.transcrever(t.audio)).trim();
-        const chamado = detectarAtivacao(texto, d.ativacao().palavra);
-        if (chamado?.resto.trim()) {
-          const m = await melhor(t.audio);
-          if (m) texto = detectarAtivacao(m, d.ativacao().palavra) ? m : `${d.ativacao().palavra}, ${m}`;
-        }
-      }
+      texto = (await d.transcrever(t.audio)).trim();
     } catch (e) {
       console.error(`[jarvis] transcrição: ${(e as Error).message}`);
       json({ tipo: "erro", texto: "Falha na transcrição. Confira se o modelo de voz foi baixado." });
@@ -276,8 +265,6 @@ export function atenderVoz(d: DepsVoz) {
     if (ligado && texto) decidir(d.corrigirNomes?.(texto) ?? texto, emConversa, t.duranteFala, t.audio);
     else descartar(emConversa);
   }
-
-  const melhor = async (audio: Float32Array) => (await d.transcreverMelhor?.(audio).catch(() => undefined))?.trim() || undefined;
 
   function decidir(texto: string, emConversa: boolean, duranteFala: boolean, audio: Float32Array): void {
     const { palavra } = d.ativacao();

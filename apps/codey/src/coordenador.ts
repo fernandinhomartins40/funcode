@@ -1,18 +1,14 @@
 // Coordenador do projeto: recebe o pedido sem menção, propõe tarefas no plano, espera o ok do dono e leva o trabalho
-// entre as IAs (código: Claude; imagem e vídeo: a IA de mídia do projeto). Pensa com a API do DeepSeek ou, sem ela, a da
-// Fusai: nunca gasta o limite das contas Claude. Nunca troca de conta e nunca aprova permissão: isso é sempre do dono.
+// entre as IAs (código: Claude; imagem e vídeo: a IA de mídia do projeto). Quem pensa o plano é injetado (pensar); sem
+// ele, a mensagem vai direto para a IA principal. Nunca troca de conta e nunca aprova permissão: isso é sempre do aluno.
 // Cópia isolada: nunca junta; juntar é do dono.
 import { randomUUID } from "node:crypto";
-import { URL_PADRAO } from "./jarvis/cerebro.js";
-import { custo, type UsoTokens } from "./voz/credito.js";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DADOS, gravarAtomico, lerJsonDeDados } from "./config.js";
 import { criarTarefa, editarTarefa, listarTarefas, ondeParei, apagarTarefa } from "./plano.js";
 import { iaDeMidia, tipoDoArquivo, type PedidoMidia } from "./midia.js";
 import { NOME_PROVEDOR, PROVEDORES, type Provedor } from "./motores/contrato.js";
-import { corrente, pedirEmCorrente, SEM_CODIGO, type Conteudo, type IaPaga, type LeitorChaves } from "./ia.js";
-import { consumoIa } from "./voz/consumo.js";
 import { DADOS_DO_AGENTE, FIM_DADOS } from "./jarvis/cerebro.js";
 import type { ProjetoSessoes, Sessao } from "./sessoes.js";
 import type { EntradaLog, EstadoTarefa, EventoWs, Tarefa } from "./tipos.js";
@@ -20,81 +16,7 @@ import type { EntradaLog, EstadoTarefa, EventoWs, Tarefa } from "./tipos.js";
 /** Uma pergunta ao modelo: instrução de sistema e texto do usuário; devolve o texto da resposta. */
 /** json: a resposta tem de ser um objeto JSON (o prompt precisa dizer isso). */
 export type Pensar = (sistema: string, usuario: string, json?: boolean, forte?: boolean) => Promise<string>;
-/** O modelo forte do DeepSeek, para decidir o plano. */
-export const MODELO_FORTE = "deepseek-v4-pro";
-
-export const SEM_CHAVE_COORDENADOR = "Sem a chave do DeepSeek: mandei direto para a IA principal. Cadastre a chave do DeepSeek em Preferências do Fuseco.";
-
-const FALHAS: Record<number, string> = {
-  401: "A chave não vale mais. Cole uma nova em Preferências.",
-  402: "O saldo da conta acabou. Coloque crédito para o coordenador voltar.",
-  403: "A chave não tem permissão para conversar. Crie outra.",
-  429: "Muitos pedidos seguidos. Tente de novo em um minuto.",
-};
-
-/** Chat completions compatível com OpenAI, sem streaming, na corrente de ia.ts. A chave só vai no cabeçalho; nunca é logada. */
-/** conteudo é obrigatório: "com-codigo" nunca chega a uma IA grátis, mesmo que a lista traga uma (ver ia.ts, SEM_CODIGO). */
-export function criarPensar(
-  conteudo: Conteudo,
-  o: { ias?: () => IaPaga[]; fetch?: typeof fetch; aoChamar?: (servico: string) => void; aoGastar?: (uso: UsoTokens | undefined, ia: IaPaga) => void },
-): Pensar {
-  return async (sistema, usuario, json, forte) => {
-    const buscar = o.fetch ?? fetch;
-    const lista = (o.ias?.() ?? corrente(conteudo)).filter((ia) => conteudo === SEM_CODIGO || !ia.gratis);
-    if (!lista.length) throw new Error("Falta a chave do DeepSeek.");
-    let ia: IaPaga;
-    let r: Response;
-    try {
-      ({ ia, resposta: r } = await pedirEmCorrente(
-        lista,
-        (ia, chave, signal) =>
-          buscar(`${ia.url.replace(/\/+$/, "")}/chat/completions`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
-            body: JSON.stringify({
-              model: forte && ia.url === URL_PADRAO ? MODELO_FORTE : ia.modelo,
-              messages: [
-                { role: "system", content: sistema },
-                { role: "user", content: usuario },
-              ],
-              max_tokens: 2000,
-              ...(json && { response_format: { type: "json_object" } }),
-              ...(ia.url === URL_PADRAO && { thinking: { type: "disabled" }, temperature: 0 }), // o raciocínio triplica o custo e a espera
-            }),
-            signal,
-          }),
-        { limiteMs: 120_000 },
-      ));
-    } catch {
-      throw new Error(`A IA ${lista.at(-1)!.nome} não respondeu. Tente de novo.`);
-    }
-    if (!r.ok) throw new Error(`${ia.nome}: ${FALHAS[r.status] ?? `falhou agora (erro ${r.status}). Tente de novo.`}`);
-    o.aoChamar?.(ia.servico ?? ia.nome);
-    const corpo = (await r.json().catch(() => null)) as any;
-    o.aoGastar?.(corpo?.usage, ia);
-    const texto = corpo?.choices?.[0]?.message?.content;
-    if (typeof texto !== "string" || !texto.trim()) throw new Error(`A IA ${ia.nome} respondeu vazio. Tente de novo.`);
-    return texto.trim();
-  };
-}
-
-const contar = (aoChamar?: () => void) => ({
-  aoChamar: (servico: string) => consumoIa().registrar(servico),
-  aoGastar: (uso: UsoTokens | undefined, ia: IaPaga) => {
-    if (ia.url === URL_PADRAO) consumoIa().somar(custo(uso)); // as outras: gasto 0 ou sem tabela de preço
-    aoChamar?.();
-  },
-});
-
-/** Planejador, resumo, memória e roteador: só DeepSeek e Fusai, contando cada chamada. undefined sem chave paga. */
-export function pensarDoCofre(aoChamar?: () => void, ler?: LeitorChaves): Pensar | undefined {
-  return corrente("com-codigo", ler).length ? criarPensar("com-codigo", { ias: () => corrente("com-codigo", ler), ...contar(aoChamar) }) : undefined;
-}
-
-/** Só para texto sem código (correção da fala, relatório): DeepSeek, Fusai e as grátis de reserva. */
-export function pensarSemCodigo(aoChamar?: () => void, ler?: LeitorChaves): Pensar | undefined {
-  return corrente(SEM_CODIGO, ler).length ? criarPensar(SEM_CODIGO, { ias: () => corrente(SEM_CODIGO, ler), ...contar(aoChamar) }) : undefined;
-}
+export const SEM_PLANEJADOR = "O plano automático ainda não está disponível: mandei direto para a IA principal.";
 
 type TipoPasso = "codigo" | "imagem" | "video";
 interface Passo {
@@ -132,11 +54,7 @@ export interface DepsCoordenador {
 const ARQUIVO = () => join(DADOS, "data", "coordenador.json");
 const MAX_PASSOS = 8;
 
-// Medido em 13/12/2026 com seis pedidos: estas regras sem raciocínio acertam a ordem em todos, em 1,7 s e US$ 0,0002;
-// com o raciocínio do modelo ligado eram 4,9 s e US$ 0,0006. O texto fixo vem primeiro: repetido, sai do cache (50 vezes mais barato).
-// O plano usa o modelo mais forte do DeepSeek (cerca de US$ 0,002 por plano): é a decisão que mais pesa no resultado.
-// O resto (correção de fala, resumo, memória) fica no rápido. A escolha da IA é do modelo; o código só confere se ela
-// existe no projeto e está livre (rotear com regras fixas e deixar o modelo classificar é o que a comunidade recomenda).
+// A escolha da IA é de quem planeja; o código só confere se ela existe no projeto e está livre.
 const SISTEMA_PLANO = `Você é o coordenador de um projeto no Fuseco. Antes de mandar qualquer coisa às IAs, você entende o pedido, planeja e conversa com o dono.
 Responda só com JSON:
 {"resposta": "uma ou duas frases para o dono", "perguntas": [], "tarefas": [{"titulo": "até 60 letras", "tipo": "codigo", "instrucao": "o que fazer e o resultado esperado, em até 3 frases", "depende": [], "ia": "claude", "porque": "até 8 palavras"}]}
@@ -613,14 +531,14 @@ export function criarCoordenador(d: DepsCoordenador) {
 
   /**
    * Mensagem sem menção. Com plano esperando: ok começa, outro texto ajusta. Sem plano: pedido novo.
-   * Sem chave do DeepSeek (nem da Fusai, a reserva), vai direto para a IA principal, como antes.
+   * Sem quem planeje (pensar), vai direto para a IA principal.
    */
   async function receber(id: string, texto: string): Promise<void> {
     const p = projeto(id);
     const prop = salvo.propostas[id];
     if (prop?.rodando) return void p.principal.enviar(texto); // plano em andamento: conversa direto com a principal
     if (!d.pensar()) {
-      falar(p, SEM_CHAVE_COORDENADOR);
+      falar(p, SEM_PLANEJADOR);
       return void p.principal.enviar(texto);
     }
     p.principal.registrar("voce", texto, { autor: "voce", para: "coordenador" });

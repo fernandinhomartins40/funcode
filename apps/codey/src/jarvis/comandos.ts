@@ -217,7 +217,7 @@ export function criarComandos(d: DepsComandos) {
   };
 }
 
-/** O Fuseco inteiro: primeiro a camada local; só o que sobra vai ao cérebro (IA paga). */
+/** O Fuseco inteiro: primeiro a camada local; só o que sobra vai ao cérebro (modelo de IA). */
 export function criarFuseco(cerebro: () => Cerebro, resolver: ReturnType<typeof criarComandos>, fluxos?: Fluxos) {
   let perguntou = false; // a última fala dele terminou com uma pergunta
   let locais: string[] = []; // últimas falas resolvidas aqui, que o cérebro não viu

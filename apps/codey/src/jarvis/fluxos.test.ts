@@ -8,10 +8,9 @@ import type { Cerebro } from "./contratos.js";
 import type { Gestao } from "../gestao.js";
 import { contaPadrao, criarFluxos, iasDitas, nomeDito, pastasParecidas } from "./fluxos.js";
 import { criarComandos, criarFuseco } from "./comandos.js";
-import { dica, transcreverNaNuvem, wav } from "../voz/nuvem.js";
 
 // As pastas de verdade do dono, com as parecidas que confundiam.
-const NOMES = ["fuseaprova", "fuse-aprova-1.2.2-aab", "pilot-fuseaprova", "fuse-control", "fuse-control-wt", "fuse-acesso", "fusai", "fusemovie", "Kondify", "rapidinho-entrega", "garfeed", "garfeed-asaas", "velomail"];
+const NOMES = ["fuseaprova", "fuse-aprova-1.2.2-aab", "pilot-fuseaprova", "fuse-control", "fuse-control-wt", "fuse-acesso", "lojinha", "fusemovie", "Kondify", "rapidinho-entrega", "garfeed", "garfeed-asaas", "velomail"];
 const perfil = (id: string, provedor: PerfilResumo["provedor"], extra: Partial<PerfilResumo> = {}): PerfilResumo => ({ id, nome: id, provedor, pasta: id, logado: true, ...extra });
 
 function montar(o: { perfis?: PerfilResumo[] } = {}) {
@@ -92,7 +91,7 @@ test("nome duvidoso mostra as pastas parecidas; a escolha vale por ordem, nome o
   assert.match((await m.dizer("a primeira")).cartao!.titulo, /Fuseaprova com quais/);
   assert.equal((await m.dizer("cancela")).cartao, null);
   assert.equal(m.projetos.length, 0);
-  const outra = join(m.raiz, "fusai");
+  const outra = join(m.raiz, "lojinha");
   const d = await m.dizer("abre o Fuser Promp");
   assert.equal((await m.tocar(d.cartao!, ["pasta"], outra)).cartao!.detalhe, outra);
 });
@@ -162,17 +161,3 @@ test("nomes e IAs como a transcrição entrega", () => {
   assert.deepEqual(pastasParecidas("planilha de custos", pastas), { certa: undefined, parecidas: [] });
 });
 
-test("transcrição pela internet: nomes como dica, chave só no cabeçalho, invenção do Whisper descartada", async () => {
-  let pedido: { url: string; init: RequestInit } | undefined;
-  const responde = (status: number, text = "") => (async (url: string, init: RequestInit) => ((pedido = { url, init }), new Response(JSON.stringify({ text }), { status }))) as unknown as typeof fetch;
-  const chave = `gsk_${"x".repeat(30)}`;
-  assert.equal(await transcreverNaNuvem(new Float32Array(1600), chave, ["Fuse Aprova"], responde(200, " Abre o Fuse Aprova. ")), "Abre o Fuse Aprova.");
-  assert.match(pedido!.url, /^https:\/\/api\.groq\.com\//);
-  const corpo = pedido!.init.body as FormData;
-  assert.match(String(corpo.get("prompt")), /Fuse Aprova\.$/);
-  assert.equal(corpo.get("language"), "pt");
-  assert.equal(await transcreverNaNuvem(new Float32Array(1), chave, [], responde(200, "Legendas pela comunidade Amara.org")), "");
-  await assert.rejects(transcreverNaNuvem(new Float32Array(1), chave, [], responde(401)), /recusou a chave/);
-  assert.ok(dica(Array.from({ length: 200 }, (_, i) => `projeto-${i}`)).length < 600);
-  assert.equal(wav(new Float32Array(10)).length, 64);
-});

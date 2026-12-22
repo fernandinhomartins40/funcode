@@ -1,4 +1,4 @@
-// Prova da espera: horas de fala ambiente sem a palavra de ativação não fazem nenhuma chamada a IA paga
+// Prova da espera: horas de fala ambiente sem a palavra de ativação não fazem nenhuma chamada a uma IA
 // (o cérebro é a única porta para ela na conversa por voz); com a palavra, só o pedido que veio depois vai.
 import assert from "node:assert/strict";
 import { test } from "node:test";

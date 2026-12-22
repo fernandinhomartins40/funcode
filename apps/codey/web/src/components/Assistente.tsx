@@ -22,7 +22,7 @@ export function IndicadorEscuta({ a, onAlternar, onPermitir }: { a: Assistente; 
   }
   const rotulo = a.conversa ? "Conversando" : a.escuta ? `Ouvindo "${palavraDe(a)}"` : a.aviso === "bloqueado" ? "Microfone bloqueado" : "Microfone desligado";
   const dica = a.escuta
-    ? `O Fuseco só envia o que vem depois de "${palavraDe(a)}". Clique para pausar o microfone (Ctrl Shift Espaço).`
+    ? `Só vale o que vem depois de "${palavraDe(a)}". Clique para pausar o microfone (Ctrl Shift Espaço).`
     : a.aviso === "bloqueado"
       ? "Libere o microfone nas permissões do site e clique para tentar de novo."
       : "Clique para ligar o microfone (Ctrl Shift Espaço).";
@@ -78,17 +78,16 @@ function Progresso({ nome, m }: { nome: string; m: EstadoModeloVoz }) {
 
 /** O que o assistente ainda pede antes de funcionar; cada pendência tem um botão sólido na faixa. */
 export function pendencias(a: Assistente, transcricao: EstadoModeloVoz | null) {
-  const semChave = !!a.estado?.cerebro && !a.estado.temChaveDeepSeek && !a.estado.temChaveFusai && !Object.values(a.estado.chavesGratis ?? {}).some(Boolean);
   const faltaModelo = !a.modelosProntos || transcricao?.estado !== "pronto";
-  return { semChave, faltaModelo, alguma: semChave || faltaModelo };
+  return { faltaModelo, alguma: faltaModelo };
 }
 
 /** O que falta para o Fuseco funcionar, com o botão que resolve. Sem pendência nem erro, nada. */
-export function PainelAssistente({ a, transcricao, baixarTranscricao, onAjustes }: { a: Assistente; transcricao: EstadoModeloVoz | null; baixarTranscricao: () => void; onAjustes: () => void }) {
+export function PainelAssistente({ a, transcricao, baixarTranscricao }: { a: Assistente; transcricao: EstadoModeloVoz | null; baixarTranscricao: () => void }) {
   const e = a.estado;
-  const { semChave, faltaModelo } = pendencias(a, transcricao);
+  const { faltaModelo } = pendencias(a, transcricao);
   const baixando = e?.modelos.fala.estado === "baixando" || e?.modelos.vad.estado === "baixando" || transcricao?.estado === "baixando";
-  if (!a.erro && !semChave && !faltaModelo) return null;
+  if (!a.erro && !faltaModelo) return null;
   return (
     <section className="o-que-falta" aria-label="O que falta para o Fuseco">
       {a.erro && <p role="alert">{a.erro}</p>}
@@ -109,14 +108,6 @@ export function PainelAssistente({ a, transcricao, baixarTranscricao, onAjustes 
               Baixar
             </button>
           )}
-        </div>
-      )}
-      {semChave && (
-        <div>
-          <span>Falta a chave do DeepSeek, a IA do Fuseco. Sem ela, só os comandos prontos funcionam.</span>
-          <button type="button" className="botao claro" onClick={onAjustes}>
-            Pôr a chave
-          </button>
         </div>
       )}
     </section>

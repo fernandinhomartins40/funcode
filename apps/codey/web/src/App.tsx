@@ -246,7 +246,7 @@ export default function App() {
       >
         <X size={16} aria-hidden="true" />
       </button>
-      <PainelAssistente a={assistente} transcricao={gravador.modelo} baixarTranscricao={gravador.baixar} onAjustes={() => irParaSecao("fuseco")} />
+      <PainelAssistente a={assistente} transcricao={gravador.modelo} baixarTranscricao={gravador.baixar} />
     </>
   ) : undefined;
 
@@ -257,13 +257,11 @@ export default function App() {
         aba={aba}
         onAba={irPara}
         conectado={conectado}
-        credito={assistente.estado?.credito}
-        onAtualizarCredito={assistente.lerCredito}
         semLogin={(estado?.perfis ?? []).filter((p) => p.logado === false).length}
         voz={voz}
         onVoz={() => setVoz(!voz)}
         onBusca={() => setBusca(true)}
-        onFuseco={() => irParaSecao("fuseco")}
+        onFuseco={() => irParaSecao("voz")}
         escuta={
           aba !== "central" && (
             <>

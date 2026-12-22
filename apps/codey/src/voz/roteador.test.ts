@@ -75,7 +75,7 @@ test("sem IA e com projeto aberto, vai para o aberto", async () => {
 const ia = (resposta: unknown, espiar?: (usuario: string) => void) => () => async (_s: string, usuario: string) => (espiar?.(usuario), JSON.stringify(resposta));
 const proibida = () => async () => assert.fail("não podia chamar a IA");
 
-test("IA barata resolve o que as regras não resolvem", async () => {
+test("IA injetada resolve o que as regras não resolvem", async () => {
   let visto = "";
   const r = criarRoteador({ pensar: ia({ intencao: "mensagem", projetoId: "financeiro", texto: "rode os testes" }, (u) => (visto = u)) });
   assert.deepEqual(await r.rotear("roda os testes das contas a pagar", ctx), { intencao: msg("financeiro", "rode os testes"), origem: "ia" });

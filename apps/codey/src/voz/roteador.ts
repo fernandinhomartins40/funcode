@@ -1,5 +1,5 @@
 // RF-18: decide para qual PROJETO vai a fala. Nunca escolhe conta: o projeto já tem a sua.
-// Primeiro regras locais e nomes parecidos, sem custo; só o que sobra vai à IA barata (DeepSeek). Nunca uma conta Claude.
+// Primeiro regras locais e nomes parecidos, sem custo; só o que sobra vai à IA injetada (pensar), quando houver.
 import type { IntencaoVoz, Status } from "../tipos.js";
 
 export interface ProjetoRoteavel {
@@ -84,7 +84,7 @@ export function perguntaDeProjeto(projetos: ProjetoRoteavel[]): string {
 }
 
 /**
- * Regra local determinística (instantânea). null = não resolveu, tenta nomes parecidos e depois a IA barata.
+ * Regra local determinística (instantânea). null = não resolveu, tenta nomes parecidos e depois a IA injetada.
  * pendente: texto da fala anterior que gerou a pergunta "Para qual projeto?".
  */
 export function regraLocal(texto: string, ctx: Contexto, pendente?: string): IntencaoVoz | null {
@@ -111,7 +111,7 @@ export function regraLocal(texto: string, ctx: Contexto, pendente?: string): Int
 
 /**
  * "financeiro, apaga a pasta" com um projeto só: a fala abre com um nome que não é do projeto (o apelido já teria
- * casado no prefixo), então não vai direto para ele; a IA barata, o projeto aberto ou a pergunta decidem.
+ * casado no prefixo), então não vai direto para ele; a IA injetada, o projeto aberto ou a pergunta decidem.
  * shortcut: qualquer palavra única antes de vírgula ou dois-pontos conta ("Olha, roda os testes", "No backend: ..."),
  * e um nome no meio da frase não conta; trocar por uma lista de nomes conhecidos se a pergunta incomodar.
  */
@@ -221,7 +221,7 @@ Responda só com um JSON: {"intencao": "...", "projetoId": "id ou null", "texto"
 O projeto aberto só vale quando a fala claramente se refere a ele ("aqui", "neste").`;
 
 export interface DependenciasRoteador {
-  /** A IA barata do cofre (pensarDoCofre); undefined sem chave: só as regras locais. */
+  /** IA para o que as regras não resolvem; sem ela: só as regras locais. */
   pensar?: () => ((sistema: string, usuario: string) => Promise<string>) | undefined;
   limiteMs?: number;
 }

@@ -303,17 +303,6 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
     novaConversa,
     salvarPreferencias,
     baixar: () => post("/jarvis/baixar"),
-    lerCredito: () => post("/jarvis/credito"),
-    salvarChave: (chave: string) => post("/jarvis/chave", { chave }),
-    esquecerChave: () => post("/jarvis/chave", { esquecer: true }),
-    salvarChaveFusai: (chave: string) => post("/jarvis/chave-fusai", { chave }),
-    esquecerChaveFusai: () => post("/jarvis/chave-fusai", { esquecer: true }),
-    salvarChaveGratis: (servico: string, chave: string) => post(`/jarvis/chave-gratis/${servico}`, { chave }),
-    esquecerChaveGratis: (servico: string) => post(`/jarvis/chave-gratis/${servico}`, { esquecer: true }),
-    salvarChaveTranscricao: (chave: string) => post("/jarvis/chave-transcricao", { chave }),
-    esquecerChaveTranscricao: () => post("/jarvis/chave-transcricao", { esquecer: true }),
-    salvarChaveGoogle: (chave: string) => post("/jarvis/chave-google", { chave }),
-    esquecerChaveGoogle: () => post("/jarvis/chave-google", { esquecer: true }),
     amostra: () => falar("Olá. É assim que eu falo com você."),
   };
 }

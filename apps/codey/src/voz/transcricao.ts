@@ -1,4 +1,4 @@
-// Motor de transcrição local (RF-18): NVIDIA Parakeet TDT 0.6B v3 int8 via sherpa-onnx-node.
+// Motor de transcrição local (RF-18): Parakeet TDT 0.6B v3 int8 via sherpa-onnx-node.
 import { execFile } from "node:child_process";
 import { createWriteStream, existsSync } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
