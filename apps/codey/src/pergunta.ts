@@ -111,7 +111,8 @@ export async function perguntar(p: Pergunta): Promise<Resposta> {
     if (r?.limiteAtingido || LIMITE_NO_TEXTO.test(detalhe))
       return { ok: false, texto, motivo: "limite", erro: `O limite de uso da conta ${nomeDaConta(p.conta)} acabou.${quandoVolta(renovaEm)}` };
     if (/sem login/i.test(detalhe)) return { ok: false, texto, motivo: "login", erro: semLoginNaConta(p.conta) };
-    const curto = ocultarSegredos(detalhe).replace(/^(?:(?:Erro|O turno terminou com erro|Codex|Claude Code returned an error result):\s*)+/, "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").slice(0, 200);
+    const doServidor = detalhe.match(/"message"\s*:\s*"([^"]{3,})"/)?.[1]; // o Codex às vezes repassa o JSON cru
+    const curto = ocultarSegredos(doServidor ?? detalhe).replace(/^(?:(?:Erro|O turno terminou com erro|Codex|Claude Code returned an error result):\s*)+/, "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").slice(0, 200);
     return { ok: false, texto, motivo: "falha", erro: `O ${ia} parou antes de terminar${curto ? `: ${curto}` : ""}. Não tentei de novo sozinho.` };
   } catch (e) {
     return { ok: false, texto, motivo: "falha", erro: `Não consegui abrir o ${NOME_PROVEDOR[p.conta.provedor]}: ${ocultarSegredos((e as Error).message).slice(0, 200)}` };

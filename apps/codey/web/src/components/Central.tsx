@@ -179,9 +179,7 @@ export function Central({
     estado === "ouvindo"
       ? "Pode falar."
       : estado === "pensando"
-        ? pergunta
-          ? `“${pergunta.texto}”`
-          : "Um instante."
+        ? ultima || (pergunta ? `“${pergunta.texto}”` : "Um instante.") // a resposta aparece enquanto a IA escreve
         : ultima && (estado === "falando" || recente)
           ? ultima
           : resumoLocal(projetos);
@@ -279,7 +277,7 @@ export function Central({
           <div className="estado" role="status">
             {rotulo}
           </div>
-          <p className="fala" aria-live="polite">
+          <p className={`fala${fala.length > 110 ? " longa" : ""}`} aria-live="polite">
             {fala}
           </p>
           {projetos.length === 0 && (

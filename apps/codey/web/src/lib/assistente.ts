@@ -235,8 +235,7 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
 
   const enviarTexto = useCallback(
     (texto: string) => {
-      setAberto(true);
-      calar();
+      calar(); // escrever não pede a voz: o aviso de baixar só abre pelo microfone
       enviar({ tipo: "texto", texto });
     },
     [calar, enviar],

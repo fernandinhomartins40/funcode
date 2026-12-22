@@ -44,6 +44,8 @@ test("login, limite com horário e queda viram uma frase, um pedido só", async 
   const caiu = await pedir(async () => ({ ok: false, erro: "Erro: token=abcdef123456 caiu" }));
   assert.equal(caiu.r.erro, "O Claude parou antes de terminar: token=*** caiu. Não tentei de novo sozinho.");
   assert.equal(caiu.pedidos.length, 1);
+  const cru = await pedir(async () => ({ ok: false, erro: 'Codex: {"error":{"message":"modelo indisponível","type":"x"}}' }));
+  assert.equal(cru.r.erro, "O Claude parou antes de terminar: modelo indisponível. Não tentei de novo sozinho.");
 });
 
 test("cancelar e passar do prazo param o turno; nada chega depois", async () => {
