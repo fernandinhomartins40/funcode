@@ -115,9 +115,9 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                     <td>
                       <Link href={`/admin/alunos/${p.id}`} className="flex min-h-[44px] items-center gap-3 hover:underline">
                         <Avatar nome={p.nome} />
-                        <span>
+                        <span className="[overflow-wrap:anywhere] md:min-w-[215px]">
                           <span className="block font-semibold">{p.nome}</span>
-                          <span className="block break-all text-[13px] text-fraco">{p.email}</span>
+                          <span className="block text-[13px] text-fraco">{p.email}</span>
                         </span>
                       </Link>
                     </td>
@@ -132,7 +132,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                       {p.papel === "ALUNO" && licoes > 0 ? (
                         <span className="inline-flex items-center gap-2">
                           <span className="w-12 text-right tabular-nums md:text-left">{feitas}/{licoes}</span>
-                          <span className="w-20"><Barra valor={feitas} total={licoes} rotulo={`Lições de ${p.nome}`} className="h-1.5" /></span>
+                          <span className="w-20 xl:w-16"><Barra valor={feitas} total={licoes} rotulo={`Lições de ${p.nome}`} className="h-1.5" /></span>
                         </span>
                       ) : (
                         <span className="text-fraco">Não se aplica</span>

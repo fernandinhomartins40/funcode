@@ -20,7 +20,7 @@ const texto: [string, string, string][] = [
   ["botão lima sob o cursor", c.noite, c["lima-claro"]],
   ["branco no roxo", branco, c.roxo],
   ["texto de apoio no destaque roxo", "#efeaff", c.roxo],
-  ["chamada: falta", c.noite, c.perigo],
+  ["chamada: falta e botão destrutivo", c.noite, c.perigo],
   ["chamada: justificada", c.noite, c.alerta],
 ];
 const controles: [string, string, string][] = [

@@ -85,7 +85,7 @@ export default async function CursoDoAdmin() {
                       <span className={`porta grid h-12 w-10 shrink-0 place-items-center font-titulo text-lg font-extrabold ${s.total ? "bg-lima text-noite" : "bg-painel text-fraco"}`}>{s.ordem}</span>
                       <span>
                         <span className={`block text-sm font-semibold leading-snug ${s.total ? "" : "text-suave"}`}>{s.titulo}</span>
-                        <span className="text-[13px] text-fraco">{s.total ? `${plural(s.total, "lição", "lições")}, ${plural(s.exercicios, "exercício", "exercícios")}` : "Fechada, sem lição"}</span>
+                        <span className="text-[13px] text-fraco">{s.total ? [plural(s.total, "lição", "lições"), s.exercicios ? plural(s.exercicios, "exercício", "exercícios") : null].filter(Boolean).join(", ") : "Fechada, sem lição"}</span>
                       </span>
                     </li>
                   ))}

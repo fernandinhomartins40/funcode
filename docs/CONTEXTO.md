@@ -329,3 +329,14 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Semanas fechadas:** existem no banco só com título, projeto e objetivos. Um teste compara as 12 com o `PLANO-DE-AULA.md`; mudou lá, mudar no `semana.json`.
 - **Gabarito:** fica no servidor (`server/exercicios.ts`). Texto de exercício não leva crase, porque o Codey mostra como texto puro.
 - **Para a E1 a E3:** as missões `s01-m1` e `s01-m2` descrevem o Codey de hoje (sem prévia, sem tela de código e sem botão de salvar: o aluno usa o Bloco de Notas e pede o commit à IA). Quando essas telas existirem, atualizar os passos.
+
+## 28. Turmas, vagas e lista de espera (P4)
+
+- **Uma porta só:** `apps/portal/src/server/vagas.ts` é o único código que põe alguém numa turma ou muda o limite de uma turma existente. Trava a linha da turma (`SELECT ... FOR UPDATE`), conta e grava na mesma transação. A P6 (pagamento) tem de matricular por `colocarNaTurma`; há teste que cobra.
+- **Lista de espera:** linhas de `inscricoes` com `listaDeEspera` e `fila` (id da turma lotada, ou `cidade:UF:nome` sem acento). Um lugar por pessoa em cada fila. Ao ser chamada, a linha fica como registro, com `fila` nula. A fila de cidade é chamada de dentro de uma turma da mesma cidade.
+- **Quem chama é o admin.** Vaga que abre não puxa ninguém sozinha. O admin continua podendo incluir pelo e-mail quem não está na fila, e em turma em rascunho ou em andamento.
+- **O aluno** entra na fila pela tela Turma (só se não tem turma), vê a própria posição e nunca os colegas. Turma aparece para ele só com inscrições abertas, sem sala nem link.
+- **Admin:** a turma virou abas com endereço (Chamada, Encontros, Alunos, Lista de espera, Dados). Histórico saiu do menu (fica na Visão geral e em Curso) e entrou Curso, onde se publica e despublica. Publicar recusa curso sem lição.
+- **Confirmações:** usar `Dialogo` ou `Confirmar` (`components/dialogo.tsx`) em toda ação que apaga ou fecha algo.
+- **P5:** aplicar também a migração `20261225000000_lista_de_espera`. Sem `SMTP_*`, o aviso de "abriu vaga" fica só no portal.
+- **Não testado:** leitor de tela, celular de verdade, e-mail e push com serviço real.

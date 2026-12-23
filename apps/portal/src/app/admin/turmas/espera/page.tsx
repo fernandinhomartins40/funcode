@@ -23,9 +23,9 @@ export default async function ListasDeEspera() {
           <Link href="/admin/turmas" className="btn-secundario">Ver as turmas</Link>
         </Vazio>
       ) : (
-        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="gap-5 xl:columns-2">
           {filas.map((f) => (
-            <section key={f.chave} aria-label={f.turma?.nome ?? `${f.cidade}, ${f.uf}`} className="painel space-y-4">
+            <section key={f.chave} aria-label={f.turma?.nome ?? `${f.cidade}, ${f.uf}`} className="painel mb-5 break-inside-avoid space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[13px] font-semibold text-lima">{f.uf ? "Cidade" : "Turma"}</p>

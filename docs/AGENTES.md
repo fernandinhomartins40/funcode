@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: P4.** A P2 e a P3 aguardam o olhar do dono nas telas.
+**Próxima tarefa: P5.** A P2, a P3 e a P4 aguardam o olhar do dono nas telas.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -264,7 +264,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 10 | P1 | pronta | `80c3635` | não medido | Portal sobe com banco novo; entrar, sair, senha errada e rota sem sessão testados nos três papéis (`pnpm check`: 28 testes no portal, 7 no login). Conferido no Chrome a 1280 e 390 px. **Falta:** e-mail e push com serviço real, leitor de tela, deploy (P5). Telas de planos, cobranças e aula ao vivo ficaram para P6 e A1 (`apps/portal/ORIGEM.md`; CONTEXTO, seção 25) |
 | 11 | P2 | pronta | git log "P2:" | não medido | **Aguarda aprovação do dono** nos prints de 1280 e 390 px. A pedido dele, o redesenho foi profundo e incluiu professor e admin. Contraste conferido por teste; `pnpm check` passa (70 testes no portal). Falta: leitor de tela e celular de verdade (CONTEXTO, seção 26) |
 | 12 | P3 | pronta | git log "P3:" | não medido | **Aguarda o olhar do dono** nas telas e no texto da semana 1. Semana 1 com 5 lições, 8 exercícios e 2 missões; semanas 2 a 12 fechadas. Rodar o seed no banco de produção é da P5; o curso só aparece com `--publicar`. Falta: a missão feita no Codey de verdade com conta real, leitor de tela e celular de verdade (CONTEXTO, seção 27) |
-| 13 | P4 | a fazer | | | |
+| 13 | P4 | pronta | git log "P4:" | não medido | **Aguarda o olhar do dono** nos prints de 1280 e 390 px. Última vaga com trava no banco e teste de concorrência; lista de espera por turma e por cidade; turma em abas; páginas em Pessoas; publicar o curso em Admin, Curso. `pnpm check` passa (100 testes no portal). Falta: leitor de tela, celular de verdade e e-mail com serviço real (CONTEXTO, seção 28) |
 | 14 | P5 | a fazer | | | |
 | 15 | P6 | a fazer | | | |
 | 16 | P7 | a fazer | | | |

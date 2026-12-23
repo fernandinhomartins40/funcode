@@ -20,7 +20,10 @@ export function Fila({ pessoas }: { pessoas: NaFila[] }) {
               ) : (
                 <p className="font-semibold">{nome}</p>
               )}
-              <p className="break-all text-[13px] text-fraco">{[p.user?.email ?? p.email, telefone].filter(Boolean).join(" · ")}</p>
+              <p className="flex flex-wrap gap-x-3 text-[13px] text-fraco">
+                <span className="[overflow-wrap:anywhere]">{p.user?.email ?? p.email}</span>
+                {telefone && <span className="whitespace-nowrap">{telefone}</span>}
+              </p>
               <p className="text-[13px] text-fraco">
                 Entrou: {faz(p.criadoEm).toLowerCase()}
                 {p.user?.situacao === "SUSPENSO" && <span className="selo-perigo ml-2">Suspenso, não é chamado</span>}
