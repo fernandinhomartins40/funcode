@@ -14,6 +14,7 @@ import { NOME_MCP, type InfoLimite, type Motor, type OpcoesTurno, type Resultado
 import { ambienteDoPerfil, copiarHistoricoDaSessao } from "../perfis.js";
 import { acharClaude } from "../gestao-login.js";
 import { resumirEntrada } from "../sessoes.js";
+import { PEDIDO_CORTADO } from "../ensino/explicar.js";
 
 export const MSG_SEM_LOGIN = "Conta Claude sem login. Clique em Entrar na conta.";
 export const MSG_CHAVE_RECUSADA = "Chave de API recusada pela Anthropic.";
@@ -100,7 +101,8 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
           }),
           canUseTool: async (ferramenta, entrada, { signal, suggestions }): Promise<PermissionResult> => {
             const r = await op.eventos.pedirPermissao(
-              { ferramenta, resumo: resumirEntrada(entrada), podeSempre: (suggestions?.length ?? 0) > 0 },
+              // Quem aprova precisa ver o pedido inteiro: cortado em 200 letras, o fim de um comando ficava escondido.
+              { ferramenta, resumo: resumirEntrada(entrada, PEDIDO_CORTADO), podeSempre: (suggestions?.length ?? 0) > 0 },
               signal,
             );
             if (op.sinal.aborted) return { behavior: "deny", message: "Sessão interrompida.", interrupt: true };

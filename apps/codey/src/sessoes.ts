@@ -787,12 +787,12 @@ function descreverFerramenta(nome: string, entrada: unknown): string {
 }
 
 /** Uma linha da entrada de uma ferramenta: comando, caminho, padrão... Usado no log e nos pedidos de permissão. */
-export function resumirEntrada(entrada: unknown): string {
+export function resumirEntrada(entrada: unknown, max = 200): string {
   if (entrada && typeof entrada === "object") {
     const e = entrada as Record<string, unknown>;
     const principal = e.command ?? e.file_path ?? e.path ?? e.pattern ?? e.url ?? e.description;
-    if (typeof principal === "string") return principal.slice(0, 200);
+    if (typeof principal === "string") return principal.slice(0, max);
   }
   const json = JSON.stringify(entrada) ?? "";
-  return json.length > 200 ? json.slice(0, 200) + "..." : json;
+  return json.length > max ? json.slice(0, max) + "..." : json;
 }
