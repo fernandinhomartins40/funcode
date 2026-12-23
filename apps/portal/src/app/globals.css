@@ -1,0 +1,27 @@
+@font-face { font-family: Sora; src: url(/fontes/sora.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Inter; src: url(/fontes/inter.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-lavanda font-corpo text-tinta; }
+  h1, h2, h3 { @apply font-titulo; }
+  :focus-visible { outline: 3px solid #6339f5; outline-offset: 2px; }
+}
+
+@layer components {
+  .card { @apply min-w-0 rounded-xl border border-borda bg-white p-5; }
+  .campo { @apply min-h-[44px] w-full rounded-md border-2 border-borda bg-white px-3 py-2 text-base focus:border-indigo; }
+  .campo-com-acao { @apply pr-14; }
+  .btn-primario { @apply inline-flex min-h-[44px] items-center justify-center rounded-md bg-indigo px-5 py-2 font-titulo font-bold text-white hover:bg-indigo-dark disabled:opacity-60; }
+  .btn-secundario { @apply inline-flex min-h-[44px] items-center justify-center rounded-md border-2 border-indigo px-4 py-2 font-titulo font-bold text-indigo hover:bg-indigo-soft; }
+  .btn-fantasma { @apply inline-flex min-h-[44px] items-center justify-center rounded-md px-3 py-2 font-titulo font-bold text-tinta-clara hover:bg-indigo-soft; }
+  .selo-cinza { @apply inline-flex items-center gap-1 rounded-full bg-indigo-soft px-3 py-1 text-sm text-tinta; }
+  .rotulo { @apply mb-1 block font-titulo text-sm font-bold; }
+  .titulo-pagina { @apply mb-6 font-titulo text-2xl font-extrabold sm:text-3xl; }
+  .tabela { @apply w-full text-left text-sm [&_td]:border-t [&_td]:border-borda [&_td]:p-2 [&_th]:p-2 [&_th]:font-titulo; }
+}
+
+@media print { .nao-imprimir { display: none; } }

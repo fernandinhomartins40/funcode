@@ -1,7 +1,40 @@
 {
   "name": "@funcode/portal",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Site do aluno, professor, admin e família. Vazio até a tarefa P1.",
-  "type": "module"
+  "description": "Portal do aluno, do professor e do admin.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm run build && pnpm run typecheck && pnpm run test"
+  },
+  "dependencies": {
+    "@funcode/auth": "workspace:*",
+    "@funcode/db": "workspace:*",
+    "@prisma/client": "^6.19.0",
+    "lucide-react": "^0.468.0",
+    "next": "^15.5.0",
+    "next-auth": "5.0.0-beta.31",
+    "nodemailer": "^8.0.11",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/web-push": "^3.6.4",
+    "autoprefixer": "^10.4.20",
+    "embedded-postgres": "16.16.0-beta.19",
+    "postcss": "^8.5.0",
+    "prisma": "^6.19.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
 }
