@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Ellipsis, Search, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
+import logo from "@/img/logo-codey.webp";
 
-export type Aba = "central" | "projetos" | "contas";
+export type Aba = "central" | "oficina" | "exercicios" | "projetos" | "contas";
 const ABAS: [Aba, string][] = [
-  ["central", "Central"],
+  ["central", "Início"],
+  ["oficina", "Oficina"],
+  ["exercicios", "Exercícios"],
   ["projetos", "Projetos"],
   ["contas", "Ajustes"],
 ];
@@ -19,13 +22,14 @@ export function Topo(p: {
   onBusca: () => void;
   onCodey: () => void; // ajustes de voz e da palavra de ativação
   escuta?: ReactNode; // microfone sempre à vista (privacidade); na Central quem mostra é a barra de comando
+  guia?: boolean; // só nas telas que têm guia; sem a propriedade, o botão não aparece
+  onGuia: (ligado: boolean) => void;
 }) {
   const [menu, setMenu] = useState(false);
   return (
     <header className="topo">
-      <button type="button" className="marca" onClick={() => p.onAba("central")} aria-label="Codey, ir para a Central">
-        <i aria-hidden="true" />
-        Codey
+      <button type="button" className="marca" onClick={() => p.onAba("central")} aria-label="Codey, ir para o Início">
+        <img src={logo} alt="" width={108} height={32} />
       </button>
       <nav className="abas vidro" aria-label="Telas">
         {ABAS.map(([id, nome]) => (
@@ -44,6 +48,16 @@ export function Topo(p: {
           </span>
         )}
       </div>
+      {p.guia !== undefined && (
+        <div className="nivel vidro" role="group" aria-label="Nível de ajuda">
+          <button type="button" aria-pressed={p.guia} onClick={() => p.onGuia(true)}>
+            Com guia
+          </button>
+          <button type="button" aria-pressed={!p.guia} onClick={() => p.onGuia(false)}>
+            Sem guia
+          </button>
+        </div>
+      )}
       <button type="button" className="redondo menor vidro" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}>
         <Ellipsis size={18} aria-hidden="true" />
       </button>

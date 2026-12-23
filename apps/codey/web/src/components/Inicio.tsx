@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AvaliacaoPasta, Inicio as Situacao, PerfilResumo, ProjetoResumo, Provedor } from "../../../src/tipos";
 import { IAS_DAS_BOAS_VINDAS, nomesDasIas, OFERTA } from "../../../src/ofertas";
 import { Button } from "@/components/ui/button";
+import logo from "@/img/logo-codey.webp";
+import mascote from "@/img/boas-vindas.webp";
 import { EstadoLogin, NavegadorPastas, type Login } from "@/components/Gestao";
 import type { PrimeiroUso } from "@/lib/inicio";
 import { api } from "@/lib/socket";
@@ -206,9 +208,9 @@ export function AjusteComputador({ primeiroUso }: { primeiroUso: PrimeiroUso }) 
   if (!inicio) return <p className="nota mt-6">{erro ?? "Carregando."}</p>;
   return (
     <section className="ajustes flex flex-col gap-4">
-      <h2 className="m-0 text-[15px] font-semibold">Git, o histórico dos seus projetos</h2>
+      <h2 className="m-0 text-[15px] font-semibold text-fg">Git, o histórico dos seus projetos</h2>
       <Git inicio={inicio} atualizar={atualizar} />
-      <h2 className="m-0 text-[15px] font-semibold">Onde os projetos moram</h2>
+      <h2 className="m-0 text-[15px] font-semibold text-fg">Onde os projetos moram</h2>
       <Pasta inicio={inicio} rotulo="Usar esta pasta" onUsada={async () => (await atualizar(), setSalva(true))} />
       {salva && <Texto>Guardado. Os projetos novos nascem nesta pasta; os que já existem ficam onde estão.</Texto>}
       {erro && <Alerta>{erro}</Alerta>}
@@ -251,10 +253,13 @@ export function Inicio({
   const prontas = IAS_DAS_BOAS_VINDAS.filter((ia) => perfis.some((p) => p.provedor === ia && p.logado === true));
 
   return (
-    <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-8">
-      <div className="mx-auto flex w-full max-w-[600px] flex-col gap-4">
+    <main className="relative min-h-0 flex-1 overflow-y-auto px-5 py-8">
+      <div className="boas-vindas">
+      <img src={mascote} alt="" />
+      <div className="flex w-full max-w-[600px] flex-col gap-4">
+        <img src={logo} alt="Codey" className="logo" width={180} height={54} />
         {passo > 0 && <p className="m-0 text-xs text-fg-3">Passo {passo} de 4</p>}
-        <h1 ref={titulo} tabIndex={-1} className="m-0 text-[22px] leading-tight font-semibold tracking-[-0.02em] outline-none">
+        <h1 ref={titulo} tabIndex={-1} className="titulo-passo m-0 outline-none">
           {TITULOS[passo]}
         </h1>
 
@@ -342,6 +347,7 @@ export function Inicio({
         )}
 
         {passo === 4 && <PrimeiroProjeto prontas={prontas} voltar={ir} sair={sair} onCriado={async (id) => (await atualizar("/inicio", { concluidas: true })) && onPronto(id)} />}
+      </div>
       </div>
     </main>
   );

@@ -19,16 +19,19 @@ import { Ajustes, SECOES, type Secao } from "@/components/Ajustes";
 import { Central } from "@/components/Central";
 import { CartaoCodey } from "@/components/CartaoCodey";
 import { Fundo } from "@/components/Fundo";
+import { OficinaExemplo } from "@/components/OficinaExemplo";
+import { Exercicios } from "@/components/Exercicios";
+import { useGuia, useMissao } from "@/lib/ensino";
 import { Topo, type Aba } from "@/components/Topo";
-import { iniciarVidro } from "@/lib/vidro";
 import { X } from "lucide-react";
 import type { ProjetoResumo, Provedor } from "../../src/tipos";
 
 // O projeto aberto fica no hash, para o Voltar do navegador funcionar.
 const projetoDoHash = () => decodeURIComponent(location.hash.match(/^#projeto-(.+)/)?.[1] ?? "") || undefined;
-// Central é a primeira tela; Projetos e Contas ficam no hash, como o projeto aberto.
+// Início é a primeira tela; as outras ficam no hash, como o projeto aberto.
 const secaoDoHash = () => SECOES.find(([id]) => location.hash === `#${id}`)?.[0]; // partes de Ajustes
-const abaDoHash = (): Aba => (projetoDoHash() || location.hash === "#projetos" ? "projetos" : secaoDoHash() ? "contas" : "central");
+const abaDoHash = (): Aba =>
+  projetoDoHash() || location.hash === "#projetos" ? "projetos" : location.hash === "#oficina" ? "oficina" : location.hash === "#exercicios" ? "exercicios" : secaoDoHash() ? "contas" : "central";
 const campoDeTexto = (el: Element | null) =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el as HTMLElement | null)?.isContentEditable;
 
@@ -110,7 +113,9 @@ export default function App() {
   const login = useLogin(estado?.perfis ?? [], recarregar);
   const primeiroUso = useInicio(!!estado);
   const [focarPedido, setFocarPedido] = useState(false); // fim das boas-vindas: foco no campo do projeto
-  useEffect(() => iniciarVidro(), []);
+  const [guia, setGuia] = useGuia();
+  const missao = useMissao();
+  const [alturaCartao, setAlturaCartao] = useState(0); // o cartão do Codey não pode cobrir a fala no Início
   const { projetoNaTela } = assistente;
   const naTela = aba === "projetos" ? aberto?.id : undefined;
   useEffect(() => projetoNaTela(naTela), [projetoNaTela, naTela]);
@@ -123,6 +128,8 @@ export default function App() {
   };
   abrirRef.current = (id) => abrir(id);
   const novoProjeto = () => assistente.enviarTexto("cria um projeto novo"); // o cartão do Codey pergunta o nome ou a pasta
+  // A aba Oficina volta ao projeto em uso; sem projeto, abre a missão de exemplo.
+  const irNaAba = (a: Aba) => (a === "oficina" && emUso ? abrir(emUso.id) : irPara(a));
   const irParaSecao = (s: Secao) => {
     setSecao(s);
     setAba("contas");
@@ -176,7 +183,7 @@ export default function App() {
   // Enter e Esc respondem só ao pedido que está na tela: na Central é o da pílula (o primeiro); em Contas, nenhum.
   const emTela = aba === "projetos" ? aberto : aba === "central" ? projetos.find((p) => p.permissoes.length) : undefined;
   const abasEmTela = aba === "projetos" ? abas : {};
-  const podeResponder = aba !== "contas";
+  const podeResponder = aba === "central" || aba === "projetos";
   const teclado = { projetos, aberto: emTela, busca, abas: abasEmTela, abrir, podeResponder, podeParar: aba === "projetos" };
   const atual = useRef(teclado);
   atual.current = teclado;
@@ -210,7 +217,8 @@ export default function App() {
       // Enter em botão ou dentro de menu já tem ação própria.
       // Tecla segurada não aprova nem nega um pedido atrás do outro.
       if (e.repeat || campoDeTexto(foco) || foco?.closest("[role=menu]")) return;
-      if (e.key === "Enter" && !(foco instanceof HTMLButtonElement)) {
+      // Enter em link, aba, opção ou campo de marcar também já tem ação própria: não aprova um pedido junto.
+      if (e.key === "Enter" && !foco?.closest("button, a, summary, input, [role]:not([role=log]):not([role=group])")) {
         const alvo = aberto?.permissoes.length ? aberto : projetos.find((p) => p.permissoes.length);
         const q = alvo && primeiroPedido(alvo, abas[alvo.id]);
         if (alvo && q) {
@@ -274,8 +282,10 @@ export default function App() {
     <div className="casca">
       <Fundo />
       <Topo
-        aba={aba}
-        onAba={irPara}
+        aba={aba === "projetos" && aberto ? "oficina" : aba}
+        onAba={irNaAba}
+        guia={aba === "central" || aba === "oficina" || (aba === "projetos" && aberto) ? guia : undefined}
+        onGuia={setGuia}
         conectado={conectado}
         semLogin={(estado?.perfis ?? []).filter((p) => p.logado === false).length}
         voz={voz}
@@ -292,7 +302,7 @@ export default function App() {
         }
       />
       {erro && (
-        <div role="alert" className="flex items-center gap-3 mx-5 mt-3 rounded-2xl border border-err bg-[#2a1416] px-4 py-2 text-[13px] text-[#ffb4ae] max-md:mx-3.5">
+        <div role="alert" className="flex items-center gap-3 mx-5 mt-3 rounded-2xl border border-err bg-err-bg px-4 py-2 text-[13px] text-err max-md:mx-3.5">
           <span className="flex-1">{erro}</span>
           <button type="button" className="border-0 bg-transparent text-xs underline" onClick={() => setErro(null)}>
             Fechar
@@ -300,7 +310,7 @@ export default function App() {
         </div>
       )}
       {resumo.aviso && (
-        <div role="status" className="relative mx-5 mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-[#14161f] px-4 py-2 text-[13px] max-md:mx-3.5">
+        <div role="status" className="relative mx-5 mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-2 text-[13px] max-md:mx-3.5">
           <span className="flex-1">{resumo.aviso.texto}</span>
           <Button
             onClick={() => {
@@ -331,13 +341,24 @@ export default function App() {
           onMic={() => (assistente.fase === "ouvindo" ? assistente.terminarFala() : void assistente.ativarConversa(transcricaoPronta))}
           onAbrir={abrir}
           onNovo={novoProjeto}
-          aviso={
+          voz={
             assistente.estado?.modelos.fala.estado === "baixando" || gravador.modelo?.estado === "baixando"
-              ? "Baixando a voz. Enquanto isso, escreva."
+              ? "baixando"
               : assistente.estado && gravador.modelo && pendencias(assistente, gravador.modelo).faltaModelo
-                ? "Falta baixar a voz. Toque no microfone."
+                ? "falta"
                 : undefined
           }
+          onBaixarVoz={() => {
+            void assistente.baixar();
+            if (gravador.modelo?.estado !== "pronto") gravador.baixar();
+          }}
+          semConta={!!estado && !estado.perfis.some((p) => p.logado !== false)}
+          onContas={() => irPara("contas")}
+          guia={guia}
+          missao={missao}
+          onOficina={() => irPara("oficina")}
+          onExercicios={() => irPara("exercicios")}
+          reserva={assistente.cartao ? alturaCartao : 0}
           onProjetos={() => irPara("projetos")}
           pendencia={
             <>
@@ -361,6 +382,10 @@ export default function App() {
           onAvisos={() => setVoz(!voz)}
           primeiroUso={primeiroUso}
         />
+      ) : aba === "oficina" ? (
+        <OficinaExemplo m={missao} guia={guia} onNovo={novoProjeto} onProjetos={() => irPara("projetos")} temProjetos={projetos.length > 0} />
+      ) : aba === "exercicios" ? (
+        <Exercicios exercicios={missao.exercicios} />
       ) : aberto ? (
         <ProjetoAberto
           key={aberto.id}
@@ -384,6 +409,9 @@ export default function App() {
           onEntrar={entrar}
           focarPedido={focarPedido}
           onFocado={() => setFocarPedido(false)}
+          guia={guia}
+          missao={missao}
+          onExemplo={() => irPara("oficina")}
         />
       ) : projetos.length > 0 ? (
         <ListaProjetos projetos={projetos} agora={agora} onAbrir={abrir} onNovo={novoProjeto} fila={{ posicao: fila.posicao, total: fila.total, onProximo: fila.proximo }} />
@@ -402,13 +430,15 @@ export default function App() {
         </div>
       )}
 
-      {assistente.cartao && <CartaoCodey key={assistente.cartao.id} cartao={assistente.cartao} onEscolher={assistente.escolher} onFechar={assistente.fecharCartao} />}
+      {assistente.cartao && <CartaoCodey key={assistente.cartao.id} cartao={assistente.cartao} onEscolher={assistente.escolher} onFechar={assistente.fecharCartao} onAltura={setAlturaCartao} />}
       <CommandDialog open={busca} onOpenChange={setBusca}>
         <CommandInput placeholder="Buscar projeto" aria-label="Buscar projeto" />
         <CommandList>
           <CommandEmpty>Nenhum projeto encontrado.</CommandEmpty>
           {[
             { nome: "Novo projeto", acao: novoProjeto },
+            { nome: "Missão de exemplo", acao: () => irPara("oficina") },
+            { nome: "Exercícios", acao: () => irPara("exercicios") },
             { nome: "Contas", acao: () => irPara("contas") },
           ].map((c) => (
             <CommandItem

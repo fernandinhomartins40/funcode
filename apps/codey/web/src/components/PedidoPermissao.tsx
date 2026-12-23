@@ -1,6 +1,7 @@
 import type { PermissaoResumo, Provedor } from "../../../src/tipos";
 import { NOME_PROVEDOR } from "@/lib/projetos";
 import { PontoIa } from "./Gaveta";
+import { MeExplica } from "./MeExplica";
 
 /** Cada motor nomeia a ferramenta do seu jeito: Bash, shell e apply_patch; o Antigravity manda um título pronto. */
 function titulo(ferramenta: string, provedor: Provedor) {
@@ -10,7 +11,7 @@ function titulo(ferramenta: string, provedor: Provedor) {
 }
 
 /** Pedido de permissão, preso acima da barra: sempre à vista, um por vez. */
-export function PedidoPermissao({ pedido, provedor, outros, onResponder }: { pedido: PermissaoResumo; provedor: Provedor; outros: number; onResponder: (permitir: boolean, sempre?: boolean) => void }) {
+export function PedidoPermissao({ pedido, provedor, outros, pasta, onResponder }: { pedido: PermissaoResumo; provedor: Provedor; outros: number; pasta: string; onResponder: (permitir: boolean, sempre?: boolean) => void }) {
   return (
     <div data-pid={pedido.id} role="group" aria-label={`Pedido de permissão: ${pedido.ferramenta}`} className="pedido">
       <div className="quem">
@@ -19,7 +20,7 @@ export function PedidoPermissao({ pedido, provedor, outros, onResponder }: { ped
         {outros > 0 && <span className="ml-auto">mais {outros}</span>}
       </div>
       <code title={pedido.resumo}>{pedido.resumo}</code>
-      <div className="flex flex-wrap items-center gap-2">
+      <MeExplica ferramenta={pedido.ferramenta} resumo={pedido.resumo} pasta={pasta}>
         <button type="button" className="botao claro" title="Enter" onClick={() => onResponder(true)}>
           Permitir
         </button>
@@ -31,7 +32,7 @@ export function PedidoPermissao({ pedido, provedor, outros, onResponder }: { ped
             Sempre neste projeto
           </button>
         )}
-      </div>
+      </MeExplica>
     </div>
   );
 }

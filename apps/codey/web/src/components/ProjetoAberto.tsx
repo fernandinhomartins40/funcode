@@ -10,6 +10,12 @@ import { Gaveta, PontoIa } from "./Gaveta";
 import { GavetaIa } from "./GavetaIa";
 import { EditarProjeto, Memoria } from "./GavetaProjeto";
 import { PedidoPermissao } from "./PedidoPermissao";
+import { Abas } from "./Abas";
+import { Guia } from "./Guia";
+import { CicloPedido } from "./CicloPedido";
+import { VISTAS, VistaDoProjeto, type Vista } from "./VistaDoProjeto";
+import type { MissaoNaTela } from "@/lib/ensino";
+import { anelDoGuia, faseDoCiclo } from "../../../src/ensino/anel";
 import { usePlano } from "@/lib/plano";
 import { grupoAtual, grupos } from "@/lib/fluxograma";
 import { useResposta, type Assistente } from "@/lib/assistente";
@@ -91,6 +97,9 @@ export function ProjetoAberto({
   onVoltar,
   focarPedido,
   onFocado,
+  guia,
+  missao,
+  onExemplo,
 }: {
   projeto: ProjetoResumo;
   projetos: ProjetoResumo[]; // para trocar de projeto pelo nome
@@ -109,7 +118,11 @@ export function ProjetoAberto({
   onVoltar: () => void; // todos os projetos
   focarPedido?: boolean; // veio das boas-vindas
   onFocado?: () => void;
+  guia: boolean;
+  missao: MissaoNaTela;
+  onExemplo: () => void; // abre a missão de exemplo na Oficina
 }) {
+  const [vista, setVista] = useState<Vista>("conversa");
   const [gaveta, setGaveta] = useState<Aberta>(null);
   const [noPlano, setNoPlano] = useState<"aberto" | "saindo" | null>(null);
   const [logCompleto, setLogCompleto] = useState(false);
@@ -136,7 +149,8 @@ export function ProjetoAberto({
   const pedidos = p.agentes.flatMap((x) => x.permissoes.map((pedido) => ({ x, pedido })));
   const primeiro = primeiroPedido(p, a.provedor)?.pedido.id;
   const pedido = pedidos.find((q) => q.pedido.id === primeiro) ?? pedidos[0];
-  const conversando = linha.length > 0 || p.agentes.some((x) => ["erro", "pausado_limite", "em_espera"].includes(x.status));
+  // Fora da conversa, a esfera também vai para o lado e a vista ocupa o espaço que abriu.
+  const conversando = vista !== "conversa" || linha.length > 0 || p.agentes.some((x) => ["erro", "pausado_limite", "em_espera"].includes(x.status));
   const naGaveta = gaveta && typeof gaveta === "object" ? p.agentes.find((x) => x.provedor === gaveta.ia) : undefined;
 
   // ---------- Núcleo e IAs em órbita ----------
@@ -201,6 +215,7 @@ export function ProjetoAberto({
       suave: !arrastando,
       tom: ultimaAtiva,
       linhas: p.agentes.map((x, i) => ({ ...lugar.pontos[i], ias: [x.provedor], ativas: agenteOcupado(x) ? [x.provedor] : [] })),
+      anel: anelDoGuia(guia, missao.missao, missao.passo, missao.feitos),
     });
   });
 
@@ -276,11 +291,30 @@ export function ProjetoAberto({
           ? "Montando o plano"
         : pedidos.length
           ? "Esperando você"
+        : p.agentes.some((x) => x.status === "erro")
+          ? "Parou com erro"
           : `${junta(p.agentes.map((x) => NOME_PROVEDOR[x.provedor]))} ${varios ? "prontos" : "pronto"}`;
   // Com as IAs trabalhando, o plano e os cartões já contam tudo: aqui fica só quem trabalha.
   const legenda = recente ? ultima : plano?.aguardando || plano?.montando || ocupado(p) ? "" : plano && plano.tarefas.length > 0 ? plano.resumo : conversando ? "" : `O que vamos fazer no ${p.nome}?`;
 
+  const rodando = [...linha].reverse().find((e) => e.passo?.acao === "rodar" && e.passo.estado === "fazendo");
+  const etapa = faseDoCiclo({ planejando: !!(plano?.montando || plano?.aguardando), trabalhando: trabalhando.length > 0 || pedidos.length > 0, comando: rodando?.passo?.alvo ?? pedido?.pedido.resumo });
+  const usarPedido = (t: string) => {
+    setVista("conversa");
+    setTexto(t);
+    requestAnimationFrame(() => campoRef.current?.focus());
+  };
+
   return (
+    <div className="oficina-projeto">
+      {guia && (
+        <div className="oficina-guia">
+          <Guia m={missao} onUsarPedido={usarPedido} />
+          <button type="button" className="ligacao" onClick={onExemplo}>
+            Abrir a missão de exemplo
+          </button>
+        </div>
+      )}
     <main className="central projeto" data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>
       <section className="palco" ref={palco} aria-label={`IAs do ${p.nome}`}>
         <canvas ref={tela} className="nucleo" role="img" aria-label={`${p.nome}: ${rotulo}`} />
@@ -339,6 +373,7 @@ export function ProjetoAberto({
                 {legenda}
               </p>
             )}
+            <CicloPedido fase={etapa} />
           </div>
         )}
       </section>
@@ -367,6 +402,8 @@ export function ProjetoAberto({
             <DropdownMenuItem onSelect={onVoltar}>Todos os projetos</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <span className="flex-1" />
+        <Abas nome="Vista do projeto" aba={vista} onAba={(v) => (setNoPlano(null), setVista(v))} opcoes={VISTAS} />
         <span className="flex-1" />
         {ocupado(p) && (
           <button type="button" className="botao vidro" title="Ctrl ." aria-label="Parar as IAs" onClick={() => p.agentes.filter(agenteOcupado).forEach((x) => void post(`${rotaAgente(p.id, x.provedor)}/parar`))}>
@@ -397,7 +434,9 @@ export function ProjetoAberto({
       </div>
 
       <div className="lado" style={{ left: lugar.inicio, paddingTop: lugar.topo }}>
+        {vista !== "conversa" && <VistaDoProjeto vista={vista} projeto={p} linha={linha} onExemplo={onExemplo} />}
         <div
+          hidden={vista !== "conversa"}
           ref={conversaRef}
           role="log"
           aria-label={`Conversa de ${p.nome}`}
@@ -481,6 +520,7 @@ export function ProjetoAberto({
               key={pedido.pedido.id}
               pedido={pedido.pedido}
               provedor={pedido.x.provedor}
+              pasta={pedido.x.pasta || p.pasta}
               outros={pedidos.length - 1}
               onResponder={(ok, sempre) => void responder(p.id, pedido.x.provedor, pedido.pedido.id, ok, sempre)}
             />
@@ -591,5 +631,6 @@ export function ProjetoAberto({
         ) : null}
       </Gaveta>
     </main>
+    </div>
   );
 }

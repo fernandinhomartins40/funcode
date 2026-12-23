@@ -9,10 +9,12 @@ export function CartaoCodey({
   cartao: c,
   onEscolher,
   onFechar,
+  onAltura,
 }: {
   cartao: Cartao;
   onEscolher: (id: string, opcoes: string[], texto?: string) => void;
   onFechar: () => void;
+  onAltura: (altura: number) => void; // o Início abre espaço embaixo em vez de ficar por baixo do cartão
 }) {
   const [marcadas, setMarcadas] = useState(() => c.opcoes.filter((o) => o.marcada).map((o) => o.id));
   const [texto, setTexto] = useState("");
@@ -20,6 +22,12 @@ export function CartaoCodey({
   const caixa = useRef<HTMLElement>(null);
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => onAltura(caixa.current?.offsetHeight ?? 0));
+    ro.observe(caixa.current!);
+    return () => ro.disconnect();
+  }, [onAltura]);
 
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;

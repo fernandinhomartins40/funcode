@@ -32,8 +32,14 @@ export function avisoFalado(motivo: string, projeto?: ProjetoResumo, provedor?: 
 export const textoFalado = (texto: string, provedor?: Provedor) =>
   provedor ? texto.replace(` (${NOME_PROVEDOR[provedor]})`, `, ${NOME_PROVEDOR[provedor]}`) : texto;
 
+let vozPronta = false;
+/** O assistente conta quando a voz local está pronta para uso. */
+export const definirVozPronta = (pronta: boolean) => void (vozPronta = pronta);
+
 /** Fala com a voz Piper do servidor quando ela está pronta; senão, com a voz do navegador. */
 export function falar(texto: string) {
+  // Sem a voz baixada o servidor só responderia 409: fala direto com a voz do navegador.
+  if (!vozPronta) return falarNoNavegador(texto);
   fetch("api/jarvis/falar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }) })
     .then(async (r) => {
       if (!r.ok) throw new Error(String(r.status));

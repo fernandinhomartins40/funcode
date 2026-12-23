@@ -1,6 +1,8 @@
 // Núcleo do Codey em canvas: nuvem de partículas, anel com marcações e as linhas até os projetos com os dados correndo.
-// Partículas brancas e lentas em espera; vermelhas ouvindo, roxas pensando e verdes falando, movidas pelo nível do som.
+// Partículas lavanda e lentas em espera; vermelhas ouvindo, roxas pensando e lima falando, movidas pelo nível do som.
+// Por fora, o anel do guia: um arco por passo da missão (ou por exercício).
 import type { Provedor } from "../../../src/tipos";
+import { arcosDoAnel, type Anel } from "../../../src/ensino/anel";
 
 /** Janela minimizada ou na bandeja: o app do Windows marca data-oculta (a página nunca fica "hidden" lá). */
 export const oculta = () => document.hidden || document.documentElement.hasAttribute("data-oculta");
@@ -15,13 +17,16 @@ export interface DadosNucleo {
   linhas: { x: number; y: number; ias: Provedor[]; ativas: Provedor[] }[];
   suave?: boolean; // desliza até o lugar novo em vez de pular (abrir o projeto, começar a conversa)
   tom?: Provedor; // em espera, a cor da IA que trabalha
+  anel?: Anel; // passos da missão ou exercícios; sem ele, só o desenho de sempre
 }
 /** Onde tudo está neste quadro: quem desenha os cartões por cima segue o mesmo movimento. */
 export type Lugar = Pick<DadosNucleo, "cx" | "cy" | "r"> & { pontos: { x: number; y: number }[] };
 
-const COR: Record<EstadoNucleo, [number, number, number]> = { espera: [240, 244, 255], ouvindo: [255, 77, 77], pensando: [169, 139, 255], falando: [62, 224, 143] };
+const COR: Record<EstadoNucleo, [number, number, number]> = { espera: [214, 204, 255], ouvindo: [255, 84, 84], pensando: [143, 108, 255], falando: [201, 250, 69] };
 export const COR_IA: Record<Provedor, string> = { claude: "232,134,95", codex: "47,211,160", antigravity: "125,179,255" };
 const N = 1700;
+/** Parada, a esfera se move devagar: metade dos quadros não faz diferença na tela e poupa o computador fraco. */
+const QUADRO_PARADO = 1000 / 20;
 const BALDES = 14; // partículas com transparência parecida num caminho só: 14 preenchimentos por quadro, não 1700
 
 const PARTICULAS = Array.from({ length: N }, (_, i) => {
@@ -48,6 +53,8 @@ export function criarNucleo(canvas: HTMLCanvasElement, nivel: (estado: EstadoNuc
   let pulsos: { k: number; ia: Provedor; sai: boolean; ini: number }[] = [];
   let agoraMs = 0;
   const DURA = 950;
+
+  let ultimoQuadro = 0;
 
   /** Um passo na direção do lugar pedido, igual em qualquer taxa de quadros. */
   function andar(ms: number): Lugar {
@@ -86,7 +93,9 @@ export function criarNucleo(canvas: HTMLCanvasElement, nivel: (estado: EstadoNuc
     const alvo = som ? 0.18 + 0.82 * nivel(s, t) : s === "pensando" ? 0.18 + 0.05 * Math.sin(t * 3) : d.tom ? 0.22 : 0.05;
     // Sobe rápido com o som e desce devagar, como um medidor.
     amp += (alvo - amp) * (som ? (alvo > amp ? 0.4 : 0.15) : 0.05);
-    giro += s === "pensando" ? 0.018 : s === "espera" ? 0.0035 : 0.006;
+    const passoDoQuadro = Math.min(4, (ms - (ultimoQuadro || ms - 16.7)) / 16.7); // gira igual a 30 ou a 60 quadros
+    ultimoQuadro = ms;
+    giro += (s === "pensando" ? 0.018 : s === "espera" ? 0.0035 : 0.006) * passoDoQuadro;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, W, H);
     cx.globalCompositeOperation = "source-over";
@@ -98,9 +107,10 @@ export function criarNucleo(canvas: HTMLCanvasElement, nivel: (estado: EstadoNuc
       const dx = p.x - CX;
       const dy = p.y - CY;
       const dist = Math.hypot(dx, dy) || 1;
-      if (dist < RH + 20) continue; // cartão arrastado para cima do anel: não há linha a mostrar
-      const sx = CX + (dx / dist) * (RH + 20);
-      const sy = CY + (dy / dist) * (RH + 20);
+      if (dist < (d.anel ? R * 1.66 + 18 : RH + 20)) continue; // cartão arrastado para cima do anel: não há linha a mostrar
+      const borda = d.anel ? R * 1.66 + 18 : RH + 20;
+      const sx = CX + (dx / dist) * borda;
+      const sy = CY + (dy / dist) * borda;
       cx.strokeStyle = `rgba(255,255,255,${p.ias.length ? 0.14 : 0.05})`;
       cx.lineWidth = 1;
       cx.beginPath();
@@ -171,6 +181,30 @@ export function criarNucleo(canvas: HTMLCanvasElement, nivel: (estado: EstadoNuc
     }
     cx.stroke();
 
+    // O anel do guia. Feito: lima cheio. Atual: branco, grosso, com uma ponta para dentro. Falta: fino e apagado.
+    if (d.anel) {
+      const RA = R * 1.66;
+      cx.lineCap = "round";
+      for (const a of arcosDoAnel(d.anel)) {
+        cx.strokeStyle = a.estado === "feito" ? "#c9fa45" : a.estado === "atual" ? "#ffffff" : "rgba(214,204,255,.28)";
+        cx.lineWidth = a.estado === "falta" ? 3 : 6;
+        cx.beginPath();
+        cx.arc(CX, CY, RA, a.inicio, a.fim);
+        cx.stroke();
+        if (a.estado === "atual") {
+          const m = (a.inicio + a.fim) / 2;
+          const bico = (ang: number, r: number) => [CX + Math.cos(ang) * r, CY + Math.sin(ang) * r] as const;
+          cx.fillStyle = "#c9fa45";
+          cx.beginPath();
+          cx.moveTo(...bico(m, RA + 5));
+          cx.lineTo(...bico(m - 7 / RA, RA + 15));
+          cx.lineTo(...bico(m + 7 / RA, RA + 15));
+          cx.fill();
+        }
+      }
+      cx.lineCap = "butt";
+    }
+
     // Partículas na esfera girando, agrupadas pela transparência.
     cx.globalCompositeOperation = "lighter";
     const cs = Math.cos(giro);
@@ -217,7 +251,9 @@ export function criarNucleo(canvas: HTMLCanvasElement, nivel: (estado: EstadoNuc
   // Um desenho por quadro; parado com a janela oculta (minimizada ou na bandeja) ou com movimento reduzido.
   function quadro(ms: number) {
     quadroId = 0;
-    desenhar(ms);
+    const chegou = !!lugar && lugar.cx === d.cx && lugar.cy === d.cy && lugar.r === d.r; // sem cartão deslizando
+    const calma = d.estado === "espera" && !d.tom && !pulsos.length && chegou;
+    if (!calma || ms - ultimoQuadro >= QUADRO_PARADO - 2) desenhar(ms);
     agendar();
   }
   function agendar() {

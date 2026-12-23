@@ -9,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         contorno: "border-transparent bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--fg)_17%,transparent)]",
-        solido: "border-fg bg-fg text-bg hover:opacity-90",
+        solido: "border-lima bg-lima text-noite font-semibold hover:opacity-90",
       },
     },
     defaultVariants: { variant: "contorno" },

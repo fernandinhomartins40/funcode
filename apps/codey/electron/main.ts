@@ -150,7 +150,7 @@ function criarJanela(visivel: boolean): void {
     minWidth: 480,
     minHeight: 360,
     show: false,
-    backgroundColor: "#0E1013",
+    backgroundColor: "#161329",
     autoHideMenuBar: true,
     // A voz do assistente e os avisos tocam sem esperar um clique na página.
     webPreferences: { preload: join(RAIZ_APP, "electron", "preload.cjs"), backgroundThrottling: false, contextIsolation: true, sandbox: true, autoplayPolicy: "no-user-gesture-required" },

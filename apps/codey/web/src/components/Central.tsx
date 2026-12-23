@@ -8,6 +8,10 @@ import { useLinha } from "@/lib/socket";
 import { COR_IA, criarNucleo, type EstadoNucleo } from "@/lib/nucleo";
 import { nivelMicrofone, nivelVoz } from "@/lib/nivel";
 import { responder } from "@/lib/socket";
+import { MeExplica } from "./MeExplica";
+import { CicloPedido } from "./CicloPedido";
+import type { MissaoNaTela } from "@/lib/ensino";
+import { anelDoGuia, faseDoCiclo } from "../../../src/ensino/anel";
 
 const CELULAR = 760; // largura da área; igual ao corte do CSS
 const ROTULO: Record<EstadoNucleo, string> = { espera: "Em espera", ouvindo: "Ouvindo", pensando: "Pensando", falando: "Falando" };
@@ -22,7 +26,8 @@ const trabalhando = (p: ProjetoResumo) => p.agentes.filter(agenteOcupado).map((a
 export function resumoLocal(projetos: ProjetoResumo[]): string {
   if (!projetos.length) return "Nenhum projeto ainda.";
   const ativos = projetos.filter((p) => p.agentes.some((a) => a.status === "trabalhando")).length;
-  const pedem = projetos.filter(precisa).map((p) => p.nome);
+  // Nome comprido é cortado na frase, para ela não subir por cima da esfera (o inteiro está no rótulo do projeto).
+  const pedem = projetos.filter(precisa).map((p) => (p.nome.length > 32 ? `${p.nome.slice(0, 30).trimEnd()}…` : p.nome));
   const n = NUMEROS[ativos] ?? String(ativos);
   const quem = pedem.length === 0 ? "" : pedem.length === 1 ? ` ${pedem[0]} precisa de você.` : ` ${lista(pedem.slice(0, 3))} precisam de você.`;
   if (!ativos) return quem.trim() || "Tudo parado. O que vamos fazer?";
@@ -93,7 +98,15 @@ export function Central({
   onNovo,
   onProjetos,
   pendencia,
-  aviso,
+  voz,
+  onBaixarVoz,
+  semConta,
+  onContas,
+  guia,
+  missao: m,
+  onOficina,
+  onExercicios,
+  reserva,
 }: {
   projetos: ProjetoResumo[];
   perfis: PerfilResumo[];
@@ -106,7 +119,15 @@ export function Central({
   onNovo: () => void;
   onProjetos: () => void;
   pendencia?: ReactNode; // o que falta para a voz (chave, modelos), com os botões de sempre
-  aviso?: string; // no lugar do rótulo da espera: falta baixar a voz, por exemplo
+  voz?: "falta" | "baixando"; // os modelos de voz, quando ainda não estão no computador
+  onBaixarVoz: () => void;
+  semConta: boolean; // nenhuma IA conectada: o Início convida a conectar
+  onContas: () => void;
+  guia: boolean;
+  missao: MissaoNaTela;
+  onOficina: () => void;
+  onExercicios: () => void;
+  reserva: number; // altura do cartão do Codey, para a fala não ficar por baixo dele
 }) {
   const palco = useRef<HTMLElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
@@ -154,7 +175,7 @@ export function Central({
       // Sem amostras (voz do navegador, ou a frase ainda sintetizando) respira de leve.
       return nivelVoz() ?? 0.12 + 0.06 * Math.sin(t * 5);
     });
-    const ro = new ResizeObserver(() => setTamanho({ w: palco.current!.clientWidth, h: palco.current!.clientHeight, leg: legenda.current!.offsetHeight }));
+    const ro = new ResizeObserver(() => palco.current && legenda.current && setTamanho({ w: palco.current!.clientWidth, h: palco.current!.clientHeight, leg: legenda.current!.offsetHeight }));
     ro.observe(palco.current!);
     ro.observe(legenda.current!);
     return () => {
@@ -170,13 +191,16 @@ export function Central({
       cy: lugar.cy,
       r: lugar.r,
       linhas: orbita.map((p, i) => ({ ...lugar.pontos[i], ias: iasDo(p), ativas: trabalhando(p) })).filter((_, i) => !lugar.celular || soltos[orbita[i].id]),
+      anel: anelDoGuia(guia, m.missao, m.passo, m.feitos),
     });
   });
 
   // ---------- Legenda ----------
   const { pergunta, ultima, recente } = useResposta(a);
-  const fala =
-    estado === "ouvindo"
+  const convidar = semConta && estado === "espera";
+  const fala = convidar
+    ? "Conecte a sua IA para conversar e criar."
+    : estado === "ouvindo"
       ? "Pode falar."
       : estado === "pensando"
         ? ultima || (pergunta ? `“${pergunta.texto}”` : "Um instante.") // a resposta aparece enquanto a IA escreve
@@ -190,18 +214,26 @@ export function Central({
       ? ROTULO[estado]
       : a.escuta
         ? `Em espera. Diga “${palavra}”.`
-        : (aviso ?? "Microfone desligado. Toque no microfone ou escreva.");
+        : voz
+          ? "Microfone desligado. Escreva no campo abaixo."
+          : "Microfone desligado. Toque no microfone ou escreva.";
 
   const pede = projetos.flatMap((p) => p.agentes.flatMap((ag) => ag.permissoes.map((pedido) => ({ p, ag, pedido }))))[0];
   const roda = pede && ["Bash", "PowerShell", "shell"].includes(pede.pedido.ferramenta);
   const alvoGaveta = gaveta ? projetos.find((p) => p.id === gaveta) : undefined;
   const padraoGaveta = orbita.find(precisa) ?? orbita.find((p) => trabalhando(p).length) ?? orbita[0];
   const topoLegenda = Math.max(0, Math.min(lugar.legenda, tamanho.h - tamanho.leg - 10));
+  // Aviso da voz: aparece uma vez, com "Agora não". Depois disso o microfone e os Ajustes continuam oferecendo.
+  const [vozAdiada, setVozAdiada] = useState(() => localStorage.getItem("voz-aviso") === "nao");
+  const fase = faseDoCiclo({ planejando: false, trabalhando: projetos.some((p) => trabalhando(p).length > 0) });
+  const passo = m.missao.passos[m.passo];
+  const cantos = !reserva && !pede;
 
   return (
-    <main className="central" data-estado={estado}>
+    <main className={`central${cantos ? " com-cantos" : ""}${reserva > 0 && tamanho.h < 260 ? " apertado" : ""}`} data-estado={estado}>
+      <h1 className="sr-only">Início</h1>
       <section className="palco" ref={palco} aria-label="Codey e os projetos">
-        <canvas ref={tela} className="nucleo" role="img" aria-label={`Codey: ${ROTULO[estado].toLowerCase()}`} />
+        <canvas ref={tela} className="nucleo" role="img" aria-label={`Codey: ${ROTULO[estado].toLowerCase()}${guia ? `. Anel: passo ${m.passo + 1} de ${m.missao.passos.length} da missão de exemplo` : ""}`} />
         {tamanho.w > 0 &&
           orbita.map((p, i) => {
             const ativas = trabalhando(p);
@@ -280,8 +312,13 @@ export function Central({
           <p className={`fala${fala.length > 110 ? " longa" : ""}`} aria-live="polite">
             {fala}
           </p>
+          {convidar && (
+            <button type="button" className="botao claro" onClick={onContas}>
+              Conectar a IA
+            </button>
+          )}
           {projetos.length === 0 && (
-            <button type="button" className="botao claro" onClick={onNovo}>
+            <button type="button" className={`botao${convidar ? "" : " claro"}`} onClick={onNovo}>
               <FolderPlus size={16} aria-hidden="true" /> Novo projeto
             </button>
           )}
@@ -296,20 +333,63 @@ export function Central({
                 {NOME_PROVEDOR[pede.ag.provedor]} em {pede.p.nome} {roda ? "quer rodar" : `quer usar ${pede.pedido.ferramenta}`}
               </span>
               <code title={pede.pedido.resumo}>{pede.pedido.resumo.split("\n")[0]}</code>
-              <span className="acoes">
+              <MeExplica key={pede.pedido.id} ferramenta={pede.pedido.ferramenta} resumo={pede.pedido.resumo} pasta={pede.p.pasta}>
                 <button type="button" className="botao claro" onClick={() => void responder(pede.p.id, pede.ag.provedor, pede.pedido.id, true)}>
                   Permitir
                 </button>
                 <button type="button" className="botao" onClick={() => void responder(pede.p.id, pede.ag.provedor, pede.pedido.id, false)}>
                   Negar
                 </button>
-              </span>
+              </MeExplica>
             </div>
           )}
         </div>
+        {cantos && (
+          <>
+            <section className="canto proximo-passo vidro" aria-label="Próximo passo">
+              <p>
+                <span className="selo-exemplo">Exemplo</span>
+              </p>
+              <h2>{guia ? passo.titulo : m.missao.titulo}</h2>
+              <p>{guia ? `Passo ${m.passo + 1} de ${m.missao.passos.length} da missão ${m.missao.titulo}.` : "Você está sem guia. A missão continua lá quando quiser."}</p>
+              <div className="botoes">
+                <button type="button" className="botao claro" onClick={onOficina}>
+                  Abrir na Oficina
+                </button>
+                <button type="button" className="botao" onClick={onExercicios}>
+                  Exercícios
+                </button>
+              </div>
+            </section>
+            <section className="canto ciclo-canto vidro" aria-label="Ciclo de um pedido">
+              <h2>O ciclo de um pedido</h2>
+              <CicloPedido fase={fase} />
+              <p>Salvar no GitHub pelo Codey chega depois.</p>
+            </section>
+          </>
+        )}
       </section>
 
       {pendencia && <div className="pendencia">{pendencia}</div>}
+      {voz && !vozAdiada && !reserva && !a.aberto && !a.erro && (
+        <div className="aviso-voz">
+          {voz === "baixando" ? (
+            "Baixando a voz. Enquanto isso, escreva."
+          ) : (
+            <>
+              Para falar com o Codey, baixe a voz (cerca de 620 MB).
+              <button type="button" className="botao" onClick={onBaixarVoz}>
+                Baixar
+              </button>
+              <button type="button" className="botao" onClick={() => (localStorage.setItem("voz-aviso", "nao"), setVozAdiada(true))}>
+                Agora não
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {/* O lugar do cartão do Codey fica entre a fala e o campo: o campo não sai do rodapé e a fala sobe. */}
+      {reserva > 0 && <div className="reserva" style={{ height: reserva }} />}
       <form
         className="barra vidro"
         onSubmit={(e) => {

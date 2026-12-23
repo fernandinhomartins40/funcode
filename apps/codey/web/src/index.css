@@ -1,26 +1,29 @@
 @import "tailwindcss";
-@import "@fontsource/geist-mono/400.css";
-@import "@fontsource/geist-mono/500.css";
 @import "@fontsource/sora/300.css";
 @import "@fontsource/sora/600.css";
+@import "@fontsource/sora/700.css";
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 @import "./central.css" layer(components);
+@import "./telas.css" layer(components);
 
-/* Tokens da interface. Escuro é o padrão; sempre. */
+/* Tokens da interface, da marca Fun Code. Escuro é o padrão; sempre. Lima nunca vira texto em fundo claro. */
 :root {
-  --bg: #0e1013; --panel: #15181d; --raised: #1b1f25; --line: #262b33; --line-strong: #353b45;
-  --fg: #e8eaed; --fg-2: #a3a9b3; --fg-3: #838a95; /* proposta: #6e7581, clareado para AA (4.5:1) sobre --raised */
-  --accent: #8ea2ff; --accent-bg: rgba(142, 162, 255, 0.12);
-  --need: #f2b04b; --need-bg: rgba(242, 176, 75, 0.12);
-  --work: #8ea2ff; --done: #5fcb8f; --done-bg: rgba(95, 203, 143, 0.12);
-  --err: #f07a72; --err-bg: rgba(240, 122, 114, 0.12); --paused: #7d8490;
+  --roxo: #6339f5; --lima: #c9fa45; --noite: #161329; --lavanda: #f5f3fc;
+  --bg: var(--noite); --panel: #1d1936; --raised: #26204a; --line: #383064; --line-strong: #524790;
+  --fg: #f5f3fc; --fg-2: #cbc5ea; --fg-3: #a59ecb;
+  --accent: #b9a5ff; --accent-bg: rgba(99, 57, 245, 0.22);
+  --need: #ffb547; --need-bg: rgba(255, 181, 71, 0.13);
+  --work: #b9a5ff; --done: #c9fa45; --done-bg: rgba(201, 250, 69, 0.12);
+  --err: #ff8a82; --err-bg: rgba(255, 138, 130, 0.12); --paused: #8b84b0;
   /* Cor de cada IA e do coordenador na conversa e no quadro Equipe agora. */
   --ia-claude: #e8a07a; --ia-codex: #5fcbb8; --ia-antigravity: #7fb0ff; --ia-coordenador: #c9a2ff;
   color-scheme: dark;
 }
 @theme inline {
+  --color-lima: var(--lima);
+  --color-noite: var(--noite);
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
@@ -43,7 +46,7 @@
   --color-ia-antigravity: var(--ia-antigravity);
   --color-ia-coordenador: var(--ia-coordenador);
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
 @layer base {
@@ -80,7 +83,7 @@ button:disabled, select:disabled { cursor: not-allowed; opacity: 0.55; }
 }
 
 /* RF-18: faixa de voz acima do campo, como .listening da proposta. */
-.listening { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-radius: 20px; background: rgba(142, 162, 255, .14); font-size: 13.5px; color: var(--accent); }
+.listening { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-radius: 20px; background: var(--accent-bg); font-size: 13.5px; color: var(--accent); }
 .listening.erro { background: var(--err-bg); color: var(--err); }
 .wave { display: flex; gap: 3px; align-items: center; height: 16px; }
 .wave i { width: 3px; border-radius: 2px; background: var(--accent); height: 6px; }

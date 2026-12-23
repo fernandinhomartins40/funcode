@@ -5,7 +5,7 @@ import type { Cartao, EstadoAssistente, FaseAssistente, MensagemVozPainel, Mensa
 import { iniciarCaptura, PRECISA_GESTO } from "./gravador";
 import { aoTocar, bipe, lerQuadro, pararAudio, tocar } from "./reprodutor";
 import { agendarVoz, calarVoz, medirMicrofone } from "./nivel";
-import { falar, falarNoNavegador } from "./avisos";
+import { definirVozPronta, falar, falarNoNavegador } from "./avisos";
 import { enderecoWs, post } from "./socket";
 
 export interface FalaAssistente {
@@ -142,6 +142,8 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
   }, [calar, desligarEscuta]);
 
   const modelosProntos = estado?.modelos.fala.estado === "pronto" && estado.modelos.vad.estado === "pronto";
+  const falaPronta = estado?.modelos.fala.estado === "pronto";
+  useEffect(() => definirVozPronta(falaPronta), [falaPronta]);
 
   /** Liga o microfone contínuo, em espera da palavra de ativação. `peloUsuario`: veio de um clique ou atalho. */
   const ligarEscuta = useCallback(
