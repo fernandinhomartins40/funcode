@@ -2,8 +2,6 @@
 
 App do curso Fun Code: um painel local para Windows que controla vários projetos numa tela só, com três IAs (Claude, Codex e Antigravity). Cada projeto pode ter uma equipe de IAs, cada uma com a conta que você escolher, numa conversa só. A origem do código está em [ORIGEM.md](ORIGEM.md).
 
-Em construção: o ícone ainda é o antigo.
-
 ## Requisitos
 
 - Windows 10/11, Node.js 20+, Git for Windows
@@ -15,7 +13,7 @@ Em construção: o ícone ainda é o antigo.
 - Dois cliques em `iniciar.cmd`: instala, compila o painel se faltar e abre http://localhost:4780.
 - Ou: `npm install`, `npm run build`, `npm start`.
 - Desenvolvimento: `npm run dev`. Checagem: `npm run check`. Testes: `npm test`.
-- App do Windows (Electron): `npm run app` com o código local; `npm run dist` gera o instalador em `release\`. Se o terminal tiver `ELECTRON_RUN_AS_NODE=1`, remova a variável antes.
+- App do Windows (Electron): `npm run app` com o código local; `npm run dist` gera o instalador em `release\` e `node scripts/testar-app.mjs` abre e confere o app montado (sem instalar). O instalador oficial sai no GitHub, por tag `codey-v*`. Se o terminal tiver `ELECTRON_RUN_AS_NODE=1`, remova a variável antes.
 
 O app não tem assinatura digital nem atualização automática. O SmartScreen avisa na instalação ("Mais informações" e "Executar assim mesmo"). Fechar a janela só esconde o painel na bandeja; "Sair", no menu do ícone, encerra.
 
