@@ -161,7 +161,7 @@ export function criarFluxos(d: DepsFluxos) {
     const nome = tratar(basename(pasta)).slice(0, 60);
     const opcoes = opcoesDeIa(PROVEDORES);
     const servem = opcoes.filter((o) => !o.desligada);
-    if (!servem.length) return { fala: "Nenhuma conta está logada. Entre em uma na aba Contas." };
+    if (!servem.length) return { fala: "Nenhuma conta está logada. Entre em uma em Ajustes, Contas." };
     const criar = (ids: string[]): Passo => {
       const ias = PROVEDORES.filter((ia) => ids.includes(ia));
       if (!ias.length) throw new Error("Escolha pelo menos uma IA.");
@@ -258,7 +258,7 @@ export function criarFluxos(d: DepsFluxos) {
         if (!ias.length) throw new Error("Escolha pelo menos uma IA.");
         for (const x of ias) {
           const c = contaPadrao(d.perfis(), x);
-          if (!c) throw new Error(`Nenhuma conta do ${NOME_PROVEDOR[x]} está logada. Entre em uma na aba Contas.`);
+          if (!c) throw new Error(`Nenhuma conta do ${NOME_PROVEDOR[x]} está logada. Entre em uma em Ajustes, Contas.`);
           gestao().adicionarAgente(p.id, { provedor: x, perfil: c.id });
         }
         return { fala: `${junta(ias.map((x) => NOME_PROVEDOR[x]))} no ${p.nome}.`, abrir: p.id };
