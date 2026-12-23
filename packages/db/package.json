@@ -1,7 +1,28 @@
 {
   "name": "@funcode/db",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Prisma e PostgreSQL. Vazio até a tarefa P1.",
-  "type": "module"
+  "description": "Prisma e PostgreSQL.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "deploy": "prisma migrate deploy",
+    "admin:criar": "tsx prisma/criar-admin.ts",
+    "check": "prisma generate && tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "bcryptjs": "^2.4.3"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^24.0.0",
+    "prisma": "^6.19.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
 }

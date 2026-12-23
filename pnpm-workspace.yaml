@@ -3,3 +3,13 @@ packages:
   - apps/portal
   - apps/ponte
   - packages/*
+
+# Só estes pacotes podem rodar script na instalação.
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - esbuild
+  - sharp
+  - "@embedded-postgres/linux-x64"
+  - "@embedded-postgres/windows-x64"

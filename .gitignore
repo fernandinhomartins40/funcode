@@ -7,3 +7,4 @@ dist/
 *.pem
 .next/
 *.tsbuildinfo
+next-env.d.ts

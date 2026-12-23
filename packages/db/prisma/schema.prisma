@@ -1,0 +1,774 @@
+// Fun Code: banco do portal. PostgreSQL 16.
+// A nuvem nunca guarda arquivos do aluno: nenhum campo para código, conteúdo de arquivo ou caminho de pasta.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Pessoas e acesso ----------
+
+enum Papel {
+  ALUNO
+  INSTRUTOR
+  ADMIN
+}
+
+/// SUSPENSO bloqueia o curso pago e preserva o progresso.
+enum SituacaoConta {
+  ATIVO
+  SUSPENSO
+}
+
+model User {
+  id        String        @id @default(cuid())
+  nome      String
+  email     String        @unique
+  telefone  String?
+  senhaHash String
+  papel     Papel         @default(ALUNO)
+  situacao  SituacaoConta @default(ATIVO)
+
+  /// Conta criada pelo admin nasce com senha provisória.
+  precisaTrocarSenha     Boolean   @default(false)
+  /// Quando a pessoa declarou ter 18 anos ou mais.
+  maioridadeConfirmadaEm DateTime?
+
+  criadoEm       DateTime  @default(now())
+  atualizadoEm   DateTime  @updatedAt
+  ultimoAcessoEm DateTime?
+
+  sessoes          Session[]
+  tokensSenha      PasswordResetToken[]
+  matriculas       Enrollment[]
+  assinaturas      Subscription[]
+  pagamentos       Payment[]
+  membroTurmas     CohortMember[]
+  turmasQueMinistro Cohort[]           @relation("TurmasQueMinistro")
+  presencas        MeetingAttendance[]
+  notificacoes     Notification[]
+  inscricoesPush   PushSubscription[]
+  acoesAdmin       AdminAuditLog[]
+  dispositivos     Dispositivo[]
+  projetos         ProjetoAluno[]
+  progressoMissoes ProgressoMissao[]
+  votos            Voto[]
+  pedidosAjuda     PedidoAjuda[]
+  paginaFamilia    PaginaFamilia?
+  inscricoes       Inscricao[]
+  modulosExtras    ModuloExtra[]
+
+  @@index([papel])
+  @@index([situacao])
+  @@map("users")
+}
+
+/// Uma linha por login. Apagar a linha derruba a sessão na hora (sair, trocar senha).
+model Session {
+  id       String   @id @default(cuid())
+  userId   String
+  expiraEm DateTime
+  criadoEm DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiraEm])
+  @@map("sessions")
+}
+
+/// Só o resumo (SHA-256) do token é guardado.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiraEm  DateTime
+  usadoEm   DateTime?
+  criadoEm  DateTime  @default(now())
+  ip        String?
+  userAgent String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiraEm])
+  @@map("password_reset_tokens")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  atorId     String?
+  atorNome   String
+  acao       String
+  entidade   String
+  entidadeId String?
+  resumo     String
+  dados      Json?
+  ip         String?
+  userAgent  String?
+  criadoEm   DateTime @default(now())
+
+  ator User? @relation(fields: [atorId], references: [id], onDelete: SetNull)
+
+  @@index([entidade, entidadeId])
+  @@index([criadoEm])
+  @@index([acao])
+  @@map("admin_audit_logs")
+}
+
+// ---------- Curso ----------
+
+model Course {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  titulo       String
+  subtitulo    String?
+  descricao    String
+  publicado    Boolean  @default(false)
+  ordem        Int      @default(0)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  modulos    Module[]
+  matriculas Enrollment[]
+  turmas     Cohort[]
+  planos     PlanCourse[]
+  roteiros   LessonScript[]
+
+  @@map("courses")
+}
+
+/// Uma semana do curso ou um módulo extra.
+model Module {
+  id        String  @id @default(cuid())
+  courseId  String
+  titulo    String
+  descricao String?
+  ordem     Int
+  /// Módulo pago à parte: exige `ModuloExtra` ou plano que o liste.
+  extra     Boolean @default(false)
+
+  course  Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  licoes  Lesson[]
+  planos  PlanModule[]
+  compras ModuloExtra[]
+
+  @@unique([courseId, ordem])
+  @@map("modules")
+}
+
+model Lesson {
+  id            String  @id @default(cuid())
+  moduleId      String
+  titulo        String
+  subtitulo     String?
+  ordem         Int
+  /// Conteúdo da lição. O formato é definido na P3.
+  conteudo      Json
+  tempoEstimado Int     @default(5)
+
+  module     Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  exercicios Exercise[]
+  progressos LessonProgress[]
+
+  @@unique([moduleId, ordem])
+  @@map("lessons")
+}
+
+/// Os quatro tipos de `@funcode/contratos`.
+enum TipoExercicio {
+  CACA_AO_ERRO
+  PREVEJA_O_RESULTADO
+  COMPLETE
+  ORDENE
+}
+
+model Exercise {
+  /// Identificador do contrato, ex.: s07-e1.
+  id       String        @id
+  lessonId String?
+  versao   Int
+  tipo     TipoExercicio
+  /// O exercício inteiro, já validado pelo contrato.
+  conteudo Json
+  ordem    Int           @default(0)
+
+  lesson    Lesson?            @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  respostas ExerciseResponse[]
+
+  @@index([lessonId])
+  @@map("exercises")
+}
+
+model ExerciseResponse {
+  id           String   @id @default(cuid())
+  exerciseId   String
+  progressId   String
+  versao       Int
+  resposta     String
+  correta      Boolean
+  tentativa    Int      @default(1)
+  respondidoEm DateTime @default(now())
+
+  exercise Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  progress LessonProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+
+  @@index([progressId])
+  @@map("exercise_responses")
+}
+
+// ---------- Matrícula e progresso ----------
+
+model Enrollment {
+  id           String    @id @default(cuid())
+  userId       String
+  courseId     String
+  iniciadoEm   DateTime  @default(now())
+  concluidoEm  DateTime?
+  progressoPct Int       @default(0)
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progressos LessonProgress[]
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+enum StatusLicao {
+  DISPONIVEL
+  EM_ANDAMENTO
+  CONCLUIDA
+}
+
+model LessonProgress {
+  id           String      @id @default(cuid())
+  enrollmentId String
+  lessonId     String
+  status       StatusLicao @default(EM_ANDAMENTO)
+  iniciadoEm   DateTime    @default(now())
+  concluidoEm  DateTime?
+
+  enrollment Enrollment         @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson     Lesson             @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  respostas  ExerciseResponse[]
+
+  @@unique([enrollmentId, lessonId])
+  @@map("lesson_progress")
+}
+
+// ---------- Planos e cobrança ----------
+
+enum Periodicidade {
+  MENSAL
+  TRIMESTRAL
+  SEMESTRAL
+  ANUAL
+  /// Cobrança única que libera acesso por um número de dias.
+  UNICA
+}
+
+/// PENDENTE não dá acesso. CANCELADA e INADIMPLENTE valem até o fim do ciclo pago.
+enum StatusAssinatura {
+  ATIVA
+  PENDENTE
+  INADIMPLENTE
+  SUSPENSA
+  CANCELADA
+  EXPIRADA
+}
+
+enum AbrangenciaPlano {
+  CURSO_COMPLETO
+  MODULOS_ESPECIFICOS
+}
+
+model Plan {
+  id            String        @id @default(cuid())
+  nome          String
+  slug          String        @unique
+  descricao     String?
+  precoCentavos Int
+  periodicidade Periodicidade @default(UNICA)
+  diasAcesso    Int?
+  ativo         Boolean       @default(true)
+  criadoEm      DateTime      @default(now())
+  atualizadoEm  DateTime      @updatedAt
+
+  assinaturas Subscription[]
+  cursos      PlanCourse[]
+
+  @@map("plans")
+}
+
+model PlanCourse {
+  id          String           @id @default(cuid())
+  planId      String
+  courseId    String
+  abrangencia AbrangenciaPlano @default(CURSO_COMPLETO)
+
+  plan    Plan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  course  Course       @relation(fields: [courseId], references: [id])
+  modulos PlanModule[]
+
+  @@unique([planId, courseId])
+  @@map("plan_courses")
+}
+
+model PlanModule {
+  id           String @id @default(cuid())
+  planCourseId String
+  moduleId     String
+
+  planCourse PlanCourse @relation(fields: [planCourseId], references: [id], onDelete: Cascade)
+  module     Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([planCourseId, moduleId])
+  @@map("plan_modules")
+}
+
+model Subscription {
+  id            String           @id @default(cuid())
+  userId        String
+  planId        String
+  status        StatusAssinatura @default(PENDENTE)
+  precoCentavos Int
+  periodicidade Periodicidade
+  inicioEm      DateTime         @default(now())
+  cicloFimEm    DateTime?
+  semExpiracao  Boolean          @default(false)
+  /// Dada pelo admin, sem cobrança.
+  concedidaManualmente Boolean   @default(false)
+  canceladoEm   DateTime?
+  gatewayProvedor String?
+  gatewayId       String?
+  gatewayStatus   String?
+  criadoEm      DateTime         @default(now())
+  atualizadoEm  DateTime         @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan      @relation(fields: [planId], references: [id])
+  cobrancas Payment[]
+
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+enum StatusPagamento {
+  PENDENTE
+  PAGO
+  ATRASADO
+  CANCELADO
+}
+
+model Payment {
+  id             String          @id @default(cuid())
+  userId         String
+  subscriptionId String?
+  descricao      String
+  valorCentavos  Int
+  status         StatusPagamento @default(PENDENTE)
+  vencimentoEm   DateTime
+  pagoEm         DateTime?
+  formaPagamento String?
+  gatewayId      String?         @unique
+  criadoEm       DateTime        @default(now())
+  atualizadoEm   DateTime        @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assinatura    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  modulosExtras ModuloExtra[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("payments")
+}
+
+model ModuloExtra {
+  id        String   @id @default(cuid())
+  userId    String
+  moduleId  String
+  paymentId String?
+  criadoEm  DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module    Module   @relation(fields: [moduleId], references: [id])
+  pagamento Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, moduleId])
+  @@map("modulos_extras")
+}
+
+// ---------- Turmas ----------
+
+enum ModalidadeTurma {
+  ONLINE
+  PRESENCIAL
+  HIBRIDA
+}
+
+enum SituacaoTurma {
+  RASCUNHO
+  INSCRICOES_ABERTAS
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum ModalidadeEncontro {
+  PRESENCIAL
+  REMOTO
+}
+
+enum PresencaEncontro {
+  PRESENTE
+  FALTA
+  JUSTIFICADA
+}
+
+model Cohort {
+  id          String          @id @default(cuid())
+  courseId    String
+  nome        String
+  descricao   String?
+  inicioEm    DateTime?
+  fimEm       DateTime?
+  modalidade  ModalidadeTurma @default(ONLINE)
+  situacao    SituacaoTurma   @default(RASCUNHO)
+  local       String?
+  endereco    String?
+  cidade      String?
+  uf          String?
+  sala        String?
+  linkOnline  String?
+  /// Nulo = sem limite.
+  vagas       Int?
+  instrutorId String?
+  observacoes String?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  course     Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instrutor  User?           @relation("TurmasQueMinistro", fields: [instrutorId], references: [id], onDelete: SetNull)
+  membros    CohortMember[]
+  encontros  CohortMeeting[]
+  inscricoes Inscricao[]
+
+  @@index([courseId])
+  @@index([instrutorId])
+  @@map("cohorts")
+}
+
+model CohortMeeting {
+  id                 String             @id @default(cuid())
+  cohortId           String
+  ordem              Int
+  titulo             String?
+  pauta              String?
+  data               DateTime
+  /// Hora como texto "HH:MM", para não depender do fuso do servidor.
+  horaInicio         String?
+  horaFim            String?
+  modalidade         ModalidadeEncontro @default(PRESENCIAL)
+  local              String?
+  endereco           String?
+  sala               String?
+  linkOnline         String?
+  canceladoEm        DateTime?
+  motivoCancelamento String?
+  criadoEm           DateTime           @default(now())
+
+  cohort    Cohort              @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  presencas MeetingAttendance[]
+  roteiro   LessonScript?
+  sessoes   LiveSession[]
+
+  @@unique([cohortId, ordem])
+  @@index([data])
+  @@map("cohort_meetings")
+}
+
+/// Sem registro = ainda não chamado, diferente de FALTA.
+model MeetingAttendance {
+  id           String           @id @default(cuid())
+  meetingId    String
+  userId       String
+  situacao     PresencaEncontro @default(PRESENTE)
+  registradoEm DateTime         @default(now())
+
+  meeting CohortMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@map("meeting_attendances")
+}
+
+model CohortMember {
+  id       String   @id @default(cuid())
+  cohortId String
+  userId   String
+  entrouEm DateTime @default(now())
+
+  cohort Cohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([cohortId, userId])
+  @@map("cohort_members")
+}
+
+/// Pedido de matrícula. CPF nunca entra aqui: vai direto ao meio de pagamento.
+model Inscricao {
+  id        String          @id @default(cuid())
+  userId    String?
+  nome      String
+  email     String
+  telefone  String?
+  modalidade ModalidadeTurma
+  cidade    String?
+  cohortId  String?
+  /// Cidade sem turma entra em lista de espera, não em matrícula.
+  listaDeEspera Boolean  @default(false)
+  maioridadeConfirmadaEm DateTime
+  aceiteEm  DateTime
+  criadoEm  DateTime        @default(now())
+
+  user  User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  turma Cohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+
+  @@index([cohortId])
+  @@map("inscricoes")
+}
+
+// ---------- Avisos ----------
+
+enum CanalNotificacao {
+  PLATAFORMA
+  EMAIL
+}
+
+enum StatusNotificacao {
+  PENDENTE
+  ENVIADA
+  FALHOU
+  REGISTRADA
+}
+
+model Notification {
+  id        String            @id @default(cuid())
+  userId    String
+  canal     CanalNotificacao  @default(PLATAFORMA)
+  status    StatusNotificacao @default(PENDENTE)
+  assunto   String
+  titulo    String
+  corpo     String
+  link      String?
+  autorNome String?
+  enviadoEm DateTime?
+  lidoEm    DateTime?
+  erro      String?
+  criadoEm  DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lidoEm])
+  @@index([criadoEm])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  agente        String?
+  criadoEm      DateTime  @default(now())
+  ultimoEnvioEm DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ---------- Aula ao vivo ----------
+
+model LessonScript {
+  id           String   @id @default(cuid())
+  courseId     String?
+  meetingId    String?  @unique
+  titulo       String
+  ordem        Int      @default(1)
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  course   Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  meeting  CohortMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  passos   ScriptStep[]
+  sessoes  LiveSession[]
+
+  @@map("lesson_scripts")
+}
+
+model ScriptStep {
+  id       String @id @default(cuid())
+  scriptId String
+  ordem    Int
+  titulo   String
+  blocos   Json
+
+  script LessonScript @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+
+  @@unique([scriptId, ordem])
+  @@map("script_steps")
+}
+
+model LiveSession {
+  id          String    @id @default(cuid())
+  scriptId    String
+  meetingId   String?
+  passoAtual  Int       @default(1)
+  iniciadaEm  DateTime  @default(now())
+  encerradaEm DateTime?
+
+  script   LessonScript   @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  meeting  CohortMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  votacoes Votacao[]
+
+  @@index([meetingId, encerradaEm])
+  @@map("live_sessions")
+}
+
+model Votacao {
+  id            String    @id @default(cuid())
+  liveSessionId String
+  /// Passo do roteiro em que a pergunta aparece.
+  passo         Int
+  pergunta      String
+  opcoes        Json
+  abertaEm      DateTime  @default(now())
+  encerradaEm   DateTime?
+
+  sessao LiveSession @relation(fields: [liveSessionId], references: [id], onDelete: Cascade)
+  votos  Voto[]
+
+  @@unique([liveSessionId, passo])
+  @@map("votacoes")
+}
+
+model Voto {
+  id        String   @id @default(cuid())
+  votacaoId String
+  userId    String
+  opcao     Int
+  criadoEm  DateTime @default(now())
+
+  votacao Votacao @relation(fields: [votacaoId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([votacaoId, userId])
+  @@map("votos")
+}
+
+// ---------- Codey ----------
+
+/// PC do aluno ligado ao portal. A chave fica no PC; aqui só o resumo.
+model Dispositivo {
+  id              String    @id @default(cuid())
+  userId          String
+  nomePc          String
+  chaveHash       String    @unique
+  ultimoContatoEm DateTime?
+  revogadoEm      DateTime?
+  criadoEm        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("dispositivos")
+}
+
+/// Só o que se vê de fora do projeto. Sem código, arquivos ou caminho da pasta.
+model ProjetoAluno {
+  id             String   @id @default(cuid())
+  userId         String
+  nome           String
+  /// Um dos modelos do contrato (`jogo-nave`, `pagina`...).
+  tipo           String
+  missaoAtualId  String?
+  linkPublicado  String?
+  linkGithub     String?
+  visivelFamilia Boolean  @default(false)
+  criadoEm       DateTime @default(now())
+  atualizadoEm   DateTime @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progresso ProgressoMissao[]
+
+  @@unique([userId, nome])
+  @@map("projetos_aluno")
+}
+
+/// `id` é o do contrato (s07-m1). `semana` e `ordem` saem dele.
+model Missao {
+  id       String @id
+  versao   Int
+  semana   Int
+  ordem    Int
+  conteudo Json
+
+  @@unique([semana, ordem])
+  @@map("missoes")
+}
+
+/// Um passo feito (ou começado) de uma missão. Nunca a conversa com a IA.
+model ProgressoMissao {
+  id            String    @id @default(cuid())
+  userId        String
+  projetoId     String
+  missaoId      String
+  versao        Int
+  passo         Int
+  comGuia       Boolean   @default(true)
+  ajudaPedidaEm DateTime?
+  iniciadoEm    DateTime  @default(now())
+  feitoEm       DateTime?
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projeto ProjetoAluno @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projetoId, missaoId, versao, passo])
+  @@map("progresso_missoes")
+}
+
+model PedidoAjuda {
+  id         String    @id @default(cuid())
+  userId     String
+  missaoId   String
+  passo      Int
+  abertoEm   DateTime  @default(now())
+  atendidoEm DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([atendidoEm])
+  @@map("pedidos_ajuda")
+}
+
+/// Os projetos mostrados são os com `visivelFamilia`. Sem contato do aluno.
+model PaginaFamilia {
+  id       String   @id @default(cuid())
+  userId   String   @unique
+  endereco String   @unique
+  ativa    Boolean  @default(false)
+  criadoEm DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("paginas_familia")
+}
