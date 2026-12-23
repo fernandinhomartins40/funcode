@@ -1,8 +1,12 @@
 import { prisma } from "@funcode/db";
-import { BlocoData, Cabecalho, Onde, Vazio } from "@/components/pecas";
-import { dataLonga, faixaHoraria } from "@/lib/datas";
-import { contagem, hoje, MODALIDADE, plural, PRESENCA } from "@/lib/texto";
+import { EntrarNaFilaDaCidade, EntrarNaFilaDaTurma } from "@/components/entrar-na-fila";
+import { ListaEncontros } from "@/components/lista-encontros";
+import { MeusLugares } from "@/components/meus-lugares";
+import { Cabecalho, Onde, Vazio } from "@/components/pecas";
+import { dataCurta } from "@/lib/datas";
+import { MODALIDADE, plural, PRESENCA } from "@/lib/texto";
 import { exigirSessao } from "@/server/guardas";
+import { filasDoAluno, turmasAbertas } from "@/server/turmas";
 
 export const metadata = { title: "Turma" };
 
@@ -10,25 +14,72 @@ const SELO = { PRESENTE: "selo-lima", FALTA: "selo-perigo", JUSTIFICADA: "selo-a
 
 export default async function MinhaTurma() {
   const eu = await exigirSessao();
-  const turmas = await prisma.cohort.findMany({
-    where: { membros: { some: { userId: eu.id } } },
-    include: {
-      instrutor: { select: { nome: true } },
-      encontros: { orderBy: { data: "asc" }, include: { presencas: { where: { userId: eu.id } } } },
-    },
-  });
+  const [turmas, lugares] = await Promise.all([
+    prisma.cohort.findMany({
+      where: { membros: { some: { userId: eu.id } } },
+      include: {
+        instrutor: { select: { nome: true } },
+        // Só a presença de quem está vendo: nada dos colegas.
+        encontros: { orderBy: { data: "asc" }, include: { presencas: { where: { userId: eu.id } } } },
+      },
+    }),
+    filasDoAluno(eu.id),
+  ]);
+  // Quem não tem turma vê o que está aberto e pode entrar numa fila. A equipe não entra.
+  const procura = turmas.length === 0 && eu.papel === "ALUNO";
+  const abertas = procura ? await turmasAbertas(eu.id) : [];
+  const naFila = new Set(lugares.map((l) => l.fila));
+
   return (
     <div className="space-y-5">
       <Cabecalho titulo="Turma" />
-      {turmas.length === 0 && (
+      {turmas.length === 0 && !lugares.length && (
         <Vazio titulo="Você ainda não está em uma turma" imagem="boas-vindas">
-          <p>Quando a equipe colocar você em uma turma, as datas, o local e a sua presença aparecem aqui.</p>
+          <p>{procura ? "A equipe inclui você na turma. Se ela estiver lotada, ou se a sua cidade ainda não tiver uma, entre na lista de espera abaixo." : "Quando a equipe colocar você em uma turma, as datas e o local aparecem aqui."}</p>
         </Vazio>
       )}
+      <MeusLugares lugares={lugares} />
+
+      {procura && (
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <section className="painel">
+            <h2 className="titulo-painel mb-3">Turmas com inscrições abertas</h2>
+            {abertas.length === 0 ? (
+              <p className="text-suave">Nenhuma turma aberta agora. Deixe a sua cidade ao lado para entrar na lista.</p>
+            ) : (
+              <ul className="lista">
+                {abertas.map((t) => (
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-titulo text-lg font-bold">{t.nome}</p>
+                      <p className="text-sm text-suave">
+                        {[MODALIDADE[t.modalidade], t.modalidade !== "ONLINE" && t.cidade ? [t.cidade, t.uf].filter(Boolean).join(", ") : null, t.inicioEm ? `começa em ${dataCurta(t.inicioEm)}` : null].filter(Boolean).join(" · ")}
+                      </p>
+                      <p className="mt-1">{t.lotada ? <span className="selo-alerta">Lotada</span> : <span className="selo">Com vaga</span>}</p>
+                    </div>
+                    {naFila.has(t.id) ? (
+                      <span className="selo-lima">Você está na lista</span>
+                    ) : t.lotada ? (
+                      <EntrarNaFilaDaTurma cohortId={t.id} nome={t.nome} />
+                    ) : (
+                      <p className="max-w-[220px] text-sm text-fraco">Quem inclui você é a equipe do Fun Code.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="painel">
+            <h2 className="titulo-painel">Não tem turma na sua cidade?</h2>
+            <p className="mb-4 mt-1 text-sm text-fraco">Deixe a cidade. A procura mostra à equipe onde abrir a próxima turma. Não há cobrança nem compromisso.</p>
+            <EntrarNaFilaDaCidade />
+          </section>
+        </div>
+      )}
+
       {turmas.map((t) => {
-        const chamadas = t.encontros.filter((e) => e.presencas[0]);
+        const chamadas = t.encontros.filter((e) => e.presencas[0] && !e.canceladoEm);
         const presente = chamadas.filter((e) => e.presencas[0]!.situacao === "PRESENTE").length;
-        const proximo = t.encontros.find((e) => !e.canceladoEm && e.data >= hoje());
         return (
           <div key={t.id} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
             <section className="painel xl:sticky xl:top-8 xl:order-2">
@@ -49,31 +100,11 @@ export default async function MinhaTurma() {
             </section>
             <section aria-label="Encontros" className="painel">
               <h2 className="titulo-painel mb-3">Encontros</h2>
-              {t.encontros.length === 0 && <p className="text-suave">As datas ainda não foram marcadas.</p>}
-              <ol className="lista">
-                {t.encontros.map((e) => {
-                  const eProximo = e.id === proximo?.id;
-                  const marcado = e.presencas[0]?.situacao;
-                  return (
-                    <li key={e.id} className="flex gap-4">
-                      <BlocoData data={e.data} destaque={eProximo} apagado={!eProximo && e.data < hoje()} />
-                      <div className="flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <p className={`font-semibold ${e.canceladoEm ? "text-fraco line-through" : ""}`}>{e.titulo || `Encontro ${e.ordem}`}</p>
-                          {e.canceladoEm ? <span className="selo-perigo">Cancelado</span> : marcado ? <span className={SELO[marcado]}>{PRESENCA[marcado]}</span> : eProximo ? <span className="selo-roxo">{contagem(e.data)}</span> : null}
-                        </div>
-                        <p className="text-sm text-suave">
-                          {dataLonga(e.data)}
-                          {e.horaInicio && `, ${faixaHoraria(e.horaInicio, e.horaFim)}`}
-                        </p>
-                        {e.pauta && !e.canceladoEm && <p className="mt-1 text-sm text-fraco">{e.pauta}</p>}
-                        {e.canceladoEm && e.motivoCancelamento && <p className="mt-1 text-sm text-fraco">Motivo: {e.motivoCancelamento}</p>}
-                        {eProximo && <div className="mt-1"><Onde {...e} /></div>}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+              {t.encontros.length === 0 ? (
+                <p className="text-suave">As datas ainda não foram marcadas.</p>
+              ) : (
+                <ListaEncontros encontros={t.encontros} selo={(e) => (e.presencas[0] ? <span className={SELO[e.presencas[0].situacao]}>{PRESENCA[e.presencas[0].situacao]}</span> : null)} />
+              )}
             </section>
           </div>
         );

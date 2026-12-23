@@ -27,3 +27,13 @@ test("página com formulário de ação não tem loading.tsx ao lado", () => {
     expect(readFileSync(new URL(`${pasta}page.tsx`, app), "utf8"), pasta).not.toMatch(/FormAcao|server\/acoes|TrocarSenha/);
   }
 });
+
+// A trava de vagas só vale se ninguém entrar numa turma por fora dela.
+test("só server/vagas.ts põe alguém numa turma", () => {
+  const src = new URL("../src/", import.meta.url);
+  const quem = (readdirSync(src, { recursive: true }) as string[])
+    .filter((a) => /\.tsx?$/.test(a))
+    .filter((a) => /cohortMember\.(create|createMany|upsert|update)|membros:\s*\{\s*(create|connect)/.test(readFileSync(new URL(a.replaceAll("\\", "/"), src), "utf8")))
+    .map((a) => a.replaceAll("\\", "/"));
+  expect(quem).toEqual(["server/vagas.ts"]);
+});

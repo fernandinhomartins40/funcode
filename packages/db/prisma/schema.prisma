@@ -538,6 +538,8 @@ model Inscricao {
   cohortId               String?
   /// Cidade sem turma entra em lista de espera, não em matrícula.
   listaDeEspera          Boolean         @default(false)
+  /// Fila em que a pessoa espera: o id da turma cheia ou "cidade:UF:nome". Nulo depois de chamada.
+  fila                   String?
   maioridadeConfirmadaEm DateTime
   aceiteEm               DateTime
   criadoEm               DateTime        @default(now())
@@ -545,6 +547,8 @@ model Inscricao {
   user  User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
   turma Cohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, fila])
+  @@index([fila, criadoEm])
   @@index([cohortId])
   @@map("inscricoes")
 }

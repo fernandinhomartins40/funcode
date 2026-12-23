@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { prisma } from "@funcode/db";
 import { Aviso } from "@/components/aviso";
 import { Jornada } from "@/components/jornada";
@@ -8,12 +9,13 @@ import { dataLonga, faixaHoraria } from "@/lib/datas";
 import { contagem, faz, hoje, plural } from "@/lib/texto";
 import { painelDoAluno } from "@/server/aluno";
 import { exigirSessao } from "@/server/guardas";
+import { filasDoAluno } from "@/server/turmas";
 
 export const metadata = { title: "Início" };
 
 export default async function InicioDoAluno({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const eu = await exigirSessao();
-  const [painel, encontros, avisos, novos, { erro }] = await Promise.all([
+  const [painel, encontros, avisos, novos, lugares, { erro }] = await Promise.all([
     painelDoAluno(eu.id),
     prisma.cohortMeeting.findMany({
       where: { cohort: { membros: { some: { userId: eu.id } } }, canceladoEm: null, data: { gte: hoje() } },
@@ -23,6 +25,7 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
     }),
     prisma.notification.findMany({ where: { userId: eu.id }, orderBy: { criadoEm: "desc" }, take: 3 }),
     prisma.notification.count({ where: { userId: eu.id, lidoEm: null } }),
+    filasDoAluno(eu.id),
     searchParams,
   ]);
   const { situacao, semanas, atual, proxima, total, feitas } = painel;
@@ -91,6 +94,17 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
           className="pointer-events-none ml-auto mr-4 -mt-2 h-48 w-auto sm:absolute sm:bottom-0 sm:right-14 sm:mr-0 sm:mt-0 sm:h-[280px]"
         />
       </section>
+
+      {lugares.map((l) => (
+        <Link key={l.id} href="/app/turma" className="painel flex items-center gap-4 !py-3 hover:bg-alto">
+          <span className="porta grid h-12 w-10 shrink-0 place-items-center bg-lima font-titulo text-lg font-extrabold text-noite">{l.posicao}º</span>
+          <span className="flex-1">
+            <span className="block font-semibold">Você está na lista de espera</span>
+            <span className="block text-sm text-suave">{l.porCidade ? `Próxima turma em ${l.nome}` : l.nome}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="h-5 w-5 text-fraco" />
+        </Link>
+      ))}
 
       <section aria-labelledby="jornada" className="painel">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">

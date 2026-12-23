@@ -8,13 +8,22 @@ import { prisma, type ModalidadeTurma, type Prisma, type SituacaoTurma } from "@
 import { deInputDate, gerarDatasSemanais, normalizarHora } from "@/lib/datas";
 import { registrarAcao } from "./auditoria";
 import { exigirAdmin, exigirInstrutor } from "./guardas";
+import { notificar } from "./notificacoes";
 import type { ResultadoTurma } from "./tipos";
+import { alterarTurma, chamarProximo, colocarNaTurma, type Recusa } from "./vagas";
 import { plural } from "@/lib/texto";
 
 const MODALIDADES: ModalidadeTurma[] = ["ONLINE", "PRESENCIAL", "HIBRIDA"];
 const SITUACOES: SituacaoTurma[] = ["RASCUNHO", "INSCRICOES_ABERTAS", "EM_ANDAMENTO", "CONCLUIDA", "CANCELADA"];
 
 const falha = (mensagem: string): ResultadoTurma => ({ ok: false, mensagem });
+const RECUSA: Partial<Record<Recusa, string>> = {
+  "nao-existe": "Turma não encontrada.",
+  encerrada: "Esta turma não recebe mais alunos.",
+  lotada: "A turma está lotada.",
+  "ja-na-turma": "Esta pessoa já está na turma.",
+  "fila-vazia": "Não há ninguém nesta fila para chamar.",
+};
 const campo = (d: FormData, nome: string) => String(d.get(nome) ?? "").trim().slice(0, 2000) || null;
 
 /** Link de sala só com https: ele vira um `href` na tela do aluno. */
@@ -26,8 +35,9 @@ function linkSeguro(d: FormData): string | null | false {
 
 function atualizarTelas(cohortId: string) {
   revalidatePath("/admin/turmas");
-  revalidatePath(`/admin/turmas/${cohortId}`);
-  revalidatePath(`/professor/turmas/${cohortId}`);
+  revalidatePath("/admin/turmas/espera");
+  revalidatePath(`/admin/turmas/${cohortId}`, "layout");
+  revalidatePath(`/professor/turmas/${cohortId}`, "layout");
 }
 
 export async function salvarTurma(_: ResultadoTurma | null, dados: FormData): Promise<ResultadoTurma> {
@@ -77,16 +87,17 @@ export async function salvarTurma(_: ResultadoTurma | null, dados: FormData): Pr
     sala: campo(dados, "sala"),
     observacoes: campo(dados, "observacoes"),
   };
-  if (id && vagas !== null) {
-    const inscritos = await prisma.cohortMember.count({ where: { cohortId: id } });
-    if (inscritos > vagas) return falha(`A turma já tem ${plural(inscritos, "inscrito", "inscritos")}. Não dá para limitar a ${vagas}.`);
+  let turmaId = id;
+  if (id) {
+    // Com a turma travada: ninguém entra entre a contagem e a gravação do novo limite.
+    const r = await alterarTurma(prisma, id, comuns);
+    if (!r.ok) return falha(r.inscritos ? `A turma já tem ${plural(r.inscritos, "inscrito", "inscritos")}. Não dá para limitar a ${vagas}.` : "Turma não encontrada.");
+  } else {
+    turmaId = (await prisma.cohort.create({ data: comuns })).id;
   }
-  const turma = id
-    ? await prisma.cohort.update({ where: { id }, data: comuns })
-    : await prisma.cohort.create({ data: comuns });
-  await registrarAcao(ator, { acao: id ? "turma.alterada" : "turma.criada", entidade: "Cohort", entidadeId: turma.id, resumo: nome });
-  atualizarTelas(turma.id);
-  return { ok: true, mensagem: id ? "Turma atualizada." : "Turma criada.", cohortId: turma.id };
+  await registrarAcao(ator, { acao: id ? "turma.alterada" : "turma.criada", entidade: "Cohort", entidadeId: turmaId, resumo: nome });
+  atualizarTelas(turmaId!);
+  return { ok: true, mensagem: id ? "Turma atualizada." : "Turma criada.", cohortId: turmaId! };
 }
 
 function dadosDoEncontro(dados: FormData, data: Date, linkOnline: string | null) {
@@ -237,26 +248,52 @@ export async function adicionarMembro(_: ResultadoTurma | null, dados: FormData)
   const cohortId = String(dados.get("cohortId") ?? "");
   const email = String(dados.get("email") ?? "").toLowerCase().trim();
   const pessoa = await prisma.user.findUnique({ where: { email }, select: { id: true, nome: true } });
-  const turma = await prisma.cohort.findUnique({ where: { id: cohortId }, include: { _count: { select: { membros: true } } } });
-  if (!pessoa || !turma) return falha("Não há conta com esse e-mail.");
-  if (turma.situacao === "CANCELADA" || turma.situacao === "CONCLUIDA") return falha("Esta turma não recebe mais alunos.");
-  // ponytail: a contagem e a entrada não são atômicas. A P4 pede trava e teste da última vaga.
-  if (turma.vagas !== null && turma._count.membros >= turma.vagas) return falha("A turma está lotada.");
-  await prisma.cohortMember.upsert({
-    where: { cohortId_userId: { cohortId, userId: pessoa.id } },
-    create: { cohortId, userId: pessoa.id },
-    update: {},
-  });
-  await registrarAcao(ator, { acao: "turma.aluno.adicionado", entidade: "Cohort", entidadeId: cohortId, resumo: `${pessoa.nome} em ${turma.nome}` });
+  if (!pessoa) return falha("Não há conta com esse e-mail.");
+  const r = await colocarNaTurma(prisma, cohortId, pessoa.id);
+  if (!r.ok) return falha(RECUSA[r.motivo]!);
+  await registrarAcao(ator, { acao: "turma.aluno.adicionado", entidade: "Cohort", entidadeId: cohortId, resumo: `${pessoa.nome} em ${r.turma.nome}` });
   atualizarTelas(cohortId);
   return { ok: true, mensagem: `${pessoa.nome} entrou na turma.` };
+}
+
+/** Quem está primeiro na fila (da turma ou da cidade dela) entra, se houver vaga. */
+export async function chamarDaFila(_: ResultadoTurma | null, dados: FormData): Promise<ResultadoTurma> {
+  const ator = await exigirAdmin();
+  const cohortId = String(dados.get("cohortId") ?? "");
+  const r = await chamarProximo(prisma, cohortId, String(dados.get("fila") ?? ""));
+  if (!r.ok) return falha(RECUSA[r.motivo]!);
+  const pessoa = await prisma.user.findUniqueOrThrow({ where: { id: r.userId }, select: { nome: true } });
+  await registrarAcao(ator, { acao: "turma.fila.chamado", entidade: "Cohort", entidadeId: cohortId, resumo: `${pessoa.nome} entrou em ${r.turma.nome}` });
+  await notificar({
+    userId: r.userId,
+    assunto: "fila.chamada",
+    titulo: "Abriu uma vaga: você está na turma",
+    corpo: `Você saiu da lista de espera e entrou na turma ${r.turma.nome}. As datas e o local estão na tela Turma.`,
+    link: "/app/turma",
+    porEmail: true,
+    autorNome: "Equipe Fun Code",
+  });
+  atualizarTelas(cohortId);
+  return { ok: true, mensagem: `${pessoa.nome} entrou na turma e recebeu o aviso.` };
+}
+
+export async function tirarDaFila(dados: FormData): Promise<void> {
+  const ator = await exigirAdmin();
+  const where = { id: String(dados.get("id") ?? ""), listaDeEspera: true };
+  const item = await prisma.inscricao.findFirst({ where, include: { turma: { select: { nome: true } } } });
+  if (!item) return;
+  await prisma.inscricao.deleteMany({ where });
+  await registrarAcao(ator, { acao: "turma.fila.removido", entidade: "Cohort", entidadeId: item.cohortId, resumo: `${item.nome} saiu da fila de ${item.turma?.nome ?? item.cidade}` });
+  revalidatePath("/admin/turmas", "layout");
 }
 
 export async function removerMembro(dados: FormData): Promise<void> {
   const ator = await exigirAdmin();
   const cohortId = String(dados.get("cohortId") ?? "");
   const userId = String(dados.get("userId") ?? "");
+  const membro = await prisma.cohortMember.findUnique({ where: { cohortId_userId: { cohortId, userId } }, include: { user: { select: { nome: true } }, cohort: { select: { nome: true } } } });
+  if (!membro) return;
   await prisma.cohortMember.deleteMany({ where: { cohortId, userId } });
-  await registrarAcao(ator, { acao: "turma.aluno.removido", entidade: "Cohort", entidadeId: cohortId, resumo: `Aluno ${userId} saiu da turma` });
+  await registrarAcao(ator, { acao: "turma.aluno.removido", entidade: "Cohort", entidadeId: cohortId, resumo: `${membro.user.nome} saiu de ${membro.cohort.nome}` });
   atualizarTelas(cohortId);
 }

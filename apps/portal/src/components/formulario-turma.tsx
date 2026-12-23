@@ -31,7 +31,7 @@ export type TurmaInicial = {
   inscritos?: number;
 };
 
-const VAZIA: TurmaInicial = {
+export const VAZIA: TurmaInicial = {
   nome: "",
   courseId: "",
   descricao: null,
@@ -148,14 +148,14 @@ export function FormularioTurma({
             defaultValue={inicial.situacao}
             className="campo"
           >
-            <option value="RASCUNHO">Rascunho, ninguém entra ainda</option>
+            <option value="RASCUNHO">Rascunho</option>
             <option value="INSCRICOES_ABERTAS">Inscrições abertas</option>
-            <option value="EM_ANDAMENTO">Em andamento, não aceita novos</option>
+            <option value="EM_ANDAMENTO">Em andamento</option>
             <option value="CONCLUIDA">Concluída</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
           <p className="mt-1 text-sm text-fraco">
-            Só turma com inscrições abertas recebe matrícula nova.
+            Com inscrições abertas, o aluno vê a turma e, se lotar, entra na lista de espera.
           </p>
         </div>
 
@@ -369,7 +369,7 @@ export function FormularioTurma({
 
         <div>
           <label htmlFor="instrutorId" className="rotulo">
-            Instrutor responsável
+            Professor responsável
           </label>
           <select
             id="instrutorId"
@@ -380,7 +380,7 @@ export function FormularioTurma({
             <option value="">Sem responsável definido</option>
             {instrutores.map((i) => (
               <option key={i.id} value={i.id}>
-                {i.nome} ({i.papel.toLowerCase()})
+                {i.nome} ({i.papel === "ADMIN" ? "admin" : "professor"})
               </option>
             ))}
           </select>

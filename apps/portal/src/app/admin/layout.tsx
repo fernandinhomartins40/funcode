@@ -11,8 +11,8 @@ export default async function AreaDoAdmin({ children }: { children: React.ReactN
         { href: "/admin", rotulo: "Visão geral", curto: "Geral", icone: "painel" },
         { href: "/admin/alunos", rotulo: "Pessoas", icone: "pessoas" },
         { href: "/admin/turmas", rotulo: "Turmas", icone: "turmas" },
+        { href: "/admin/curso", rotulo: "Curso", icone: "trilha" },
         { href: "/admin/avisos", rotulo: "Avisos", icone: "avisos" },
-        { href: "/admin/auditoria", rotulo: "Histórico", icone: "historico" },
       ]}
     >
       {children}

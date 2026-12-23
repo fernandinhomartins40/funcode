@@ -1,10 +1,10 @@
-import { Barra } from "./pecas";
+import { Avatar, Barra } from "./pecas";
 import { dataCurta, faixaHoraria } from "@/lib/datas";
 import { contagem, hoje, plural } from "@/lib/texto";
-import type { obterTurma } from "@/server/turmas";
+import type { Turma } from "@/server/turmas";
 
-/** Quatro números da turma, para admin e professor. */
-export function ResumoTurma({ turma }: { turma: NonNullable<Awaited<ReturnType<typeof obterTurma>>> }) {
+/** Quatro números da turma, para admin e professor. `naFila` é só do admin. */
+export function ResumoTurma({ turma, naFila = 0 }: { turma: Turma; naFila?: number }) {
   const validos = turma.encontros.filter((e) => !e.canceladoEm);
   const passados = validos.filter((e) => e.data < hoje()).length;
   const proximo = validos.filter((e) => e.data >= hoje()).sort((a, b) => a.data.getTime() - b.data.getTime())[0];
@@ -14,7 +14,7 @@ export function ResumoTurma({ turma }: { turma: NonNullable<Awaited<ReturnType<t
     {
       rotulo: "Alunos",
       valor: String(turma.membros.length),
-      contexto: turma.vagas ? `de ${plural(turma.vagas, "vaga", "vagas")}` : "Sem limite de vagas",
+      contexto: (turma.vagas ? `de ${plural(turma.vagas, "vaga", "vagas")}` : "Sem limite de vagas") + (naFila ? `, ${naFila} na fila` : ""),
       barra: turma.vagas ? [turma.membros.length, turma.vagas] : null,
     },
     { rotulo: "Encontros realizados", valor: String(passados), contexto: `de ${plural(validos.length, "marcado", "marcados")}`, barra: validos.length ? [passados, validos.length] : null },
@@ -42,5 +42,25 @@ export function ResumoTurma({ turma }: { turma: NonNullable<Awaited<ReturnType<t
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Presença de cada aluno, contando só os encontros que valem. */
+export function PresencaPorAluno({ turma }: { turma: Turma }) {
+  const marcas = turma.encontros.filter((e) => !e.canceladoEm).flatMap((e) => e.presencas);
+  return (
+    <ul className="lista">
+      {turma.membros.map((m) => {
+        const dele = marcas.filter((p) => p.userId === m.user.id);
+        const faltas = dele.filter((p) => p.situacao === "FALTA").length;
+        return (
+          <li key={m.id} className="flex items-center gap-3 text-sm">
+            <Avatar nome={m.user.nome} />
+            <span className="flex-1 font-semibold">{m.user.nome}</span>
+            <span className={faltas > 1 ? "selo-alerta" : "selo"}>{dele.length ? `${dele.filter((p) => p.situacao === "PRESENTE").length} de ${dele.length}` : "Sem chamada"}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

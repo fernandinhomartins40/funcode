@@ -1,39 +1,47 @@
 import Link from "next/link";
 import { Download, Search, UserPlus } from "lucide-react";
 import { prisma, type Prisma } from "@funcode/db";
+import { SenhaProvisoria, SuspenderOuReativar } from "@/components/acoes-pessoa";
+import { Dialogo } from "@/components/dialogo";
 import { FormAcao } from "@/components/form-acao";
+import { Paginacao } from "@/components/paginacao";
 import { Avatar, Barra, Cabecalho } from "@/components/pecas";
+import { paginar, POR_PAGINA } from "@/lib/paginas";
 import { faz, PAPEL, plural } from "@/lib/texto";
-import { criarPessoa } from "@/server/acoes-admin";
+import { criarPessoa, liberarAcesso } from "@/server/acoes-admin";
 import { exigirAdmin } from "@/server/guardas";
 import { comAcesso, FILTROS, licoesDoCurso, ondePessoas, type Filtro } from "@/server/painel";
 
 export const metadata = { title: "Pessoas" };
 
-export default async function Pessoas({ searchParams }: { searchParams: Promise<{ q?: string; filtro?: string }> }) {
-  await exigirAdmin();
+export default async function Pessoas({ searchParams }: { searchParams: Promise<{ q?: string; filtro?: string; pagina?: string }> }) {
+  const eu = await exigirAdmin();
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const filtro = (params.filtro && params.filtro in FILTROS ? params.filtro : "todos") as Filtro;
   const contem = { contains: q, mode: "insensitive" as const };
   const where: Prisma.UserWhereInput = { AND: [ondePessoas(filtro), q ? { OR: [{ nome: contem }, { email: contem }] } : {}] };
-  // ponytail: sem paginação; entra quando passar de 100 contas.
-  const [pessoas, total, ativos, licoes] = await Promise.all([
+  const total = await prisma.user.count({ where });
+  const pag = paginar(params.pagina, total);
+  const [pessoas, ativos, licoes, cursos] = await Promise.all([
     prisma.user.findMany({
       where,
-      orderBy: { criadoEm: "desc" },
-      take: 100,
+      // O id desempata: sem ele, contas criadas no mesmo instante trocam de página.
+      orderBy: [{ criadoEm: "desc" }, { id: "asc" }],
+      skip: pag.pular,
+      take: POR_PAGINA,
       include: {
         membroTurmas: { select: { cohort: { select: { nome: true } } } },
         matriculas: { select: { _count: { select: { progressos: { where: { status: "CONCLUIDA", lesson: { arquivada: false, module: { extra: false } } } } } } } },
       },
     }),
-    prisma.user.count({ where }),
     prisma.user.findMany({ where: comAcesso(), select: { id: true } }),
     licoesDoCurso(),
+    prisma.course.findMany({ orderBy: { ordem: "asc" }, select: { id: true, titulo: true } }),
   ]);
   const comCurso = new Set(ativos.map((a) => a.id));
-  const endereco = (f: string) => `/admin/alunos?${new URLSearchParams({ ...(f !== "todos" && { filtro: f }), ...(q && { q }) })}`;
+  // Trocar de filtro ou buscar volta para a primeira página.
+  const endereco = (f: string, pagina = 1) => `/admin/alunos?${new URLSearchParams({ ...(f !== "todos" && { filtro: f }), ...(q && { q }), ...(pagina > 1 && { pagina: String(pagina) }) })}`;
 
   return (
     <div className="space-y-5">
@@ -97,7 +105,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
         ) : (
           <table className="tabela">
             <thead>
-              <tr><th>Pessoa</th><th>Acesso</th><th>Turma</th><th>Lições</th><th>Último acesso</th></tr>
+              <tr><th>Pessoa</th><th>Acesso</th><th>Turma</th><th>Lições</th><th>Último acesso</th><th><span className="sr-only">Ações</span></th></tr>
             </thead>
             <tbody>
               {pessoas.map((p) => {
@@ -131,13 +139,33 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                       )}
                     </td>
                     <td data-l="Último acesso" className={p.ultimoAcessoEm ? "" : "text-fraco"}>{faz(p.ultimoAcessoEm)}</td>
+                    <td className="md:text-right">
+                      <Dialogo rotulo="Ações" nomeAcessivel={`Ações para ${p.nome}`} titulo={p.nome} classeBotao="btn-secundario text-sm max-md:w-full">
+                        <p className="break-all text-sm text-fraco">{p.email}</p>
+                        <div className="grid gap-2">
+                          <Link href={`/admin/alunos/${p.id}`} className="btn-secundario">Abrir a ficha</Link>
+                          {p.papel === "ALUNO" && p.situacao === "ATIVO" && !comCurso.has(p.id) && cursos[0] && (
+                            <FormAcao acao={liberarAcesso} botao="Liberar o curso por 1 ano" classeBotao="btn-primario w-full">
+                              <input type="hidden" name="id" value={p.id} />
+                              <input type="hidden" name="courseId" value={cursos[0].id} />
+                            </FormAcao>
+                          )}
+                          {p.id !== eu.id && (
+                            <>
+                              <SenhaProvisoria pessoa={p} />
+                              <SuspenderOuReativar pessoa={p} classeBotao={p.situacao === "SUSPENSO" ? "btn-secundario" : "btn-perigo"} />
+                            </>
+                          )}
+                        </div>
+                      </Dialogo>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         )}
-        {total > 100 && <p className="dica px-2">Mostrando as 100 mais recentes. Use a busca para achar as outras.</p>}
+        <Paginacao {...pag} total={total} endereco={(n) => endereco(filtro, n)} />
       </section>
     </div>
   );

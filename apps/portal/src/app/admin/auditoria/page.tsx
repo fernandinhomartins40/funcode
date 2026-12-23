@@ -7,7 +7,7 @@ import { exigirAdmin } from "@/server/guardas";
 
 export const metadata = { title: "Histórico" };
 
-const TIPOS = { "": "Tudo", conta: "Contas", acesso: "Acesso", turma: "Turmas", aviso: "Avisos" } as const;
+const TIPOS = { "": "Tudo", conta: "Contas", acesso: "Acesso", turma: "Turmas", curso: "Curso", aviso: "Avisos" } as const;
 
 export default async function Historico({ searchParams }: { searchParams: Promise<{ q?: string; tipo?: string }> }) {
   await exigirAdmin();

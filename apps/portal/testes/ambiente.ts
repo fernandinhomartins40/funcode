@@ -123,3 +123,28 @@ export function navegadorDe(base: string, ip = "10.0.0.1") {
     },
   };
 }
+
+const solto = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/**
+ * Os formulários que a página manda ao navegador, com os campos escondidos (inclusive os que o Next usa
+ * para saber qual ação do servidor chamar). `enviar` faz o que o navegador faria sem JavaScript.
+ */
+export async function formularios(n: ReturnType<typeof navegadorDe>, caminho: string) {
+  const html = await (await n.pedir(caminho)).text();
+  return [...html.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/g)].map((m) => {
+    const campos: [string, string][] = [];
+    for (const [tag] of m[1]!.matchAll(/<input\b[^>]*>/g)) {
+      const nome = /\sname="([^"]*)"/.exec(tag)?.[1];
+      if (nome && /\stype="hidden"/.test(tag)) campos.push([solto(nome), solto(/\svalue="([^"]*)"/.exec(tag)?.[1] ?? "")]);
+    }
+    const tem = (nome: string, valor?: string) => campos.some(([k, v]) => k === nome && (valor === undefined || v === valor));
+    const enviar = (quem: ReturnType<typeof navegadorDe>, mais: Record<string, string> = {}) => {
+      const corpo = new FormData();
+      for (const [k, v] of campos) corpo.append(k, v);
+      for (const [k, v] of Object.entries(mais)) corpo.set(k, v);
+      return quem.pedir(caminho, { method: "POST", body: corpo });
+    };
+    return { campos, tem, enviar, html: m[1]! };
+  });
+}

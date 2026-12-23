@@ -5,6 +5,7 @@ import type { ResultadoTurma } from "@/server/tipos";
 import { dataLonga, faixaHoraria, paraInputDate } from "@/lib/datas";
 import { hoje, plural } from "@/lib/texto";
 import { BlocoData } from "./pecas";
+import { Confirmar } from "./dialogo";
 import { useEnvio } from "./envio";
 
 type AcaoEstado = (
@@ -297,7 +298,7 @@ export function EditorEncontros({
                       <Aviso estado={estadoEditar} />
                     </form>
 
-                    <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-linha pt-4">
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-linha pt-4">
                       {cancelado ? (
                         <form action={acaoReativar}>
                           <input type="hidden" name="id" value={e.id} />
@@ -305,23 +306,19 @@ export function EditorEncontros({
                           <button type="submit" className="btn-secundario">Reativar encontro</button>
                         </form>
                       ) : (
-                        <form action={acaoCancelar} className="flex flex-1 basis-64 flex-wrap items-end gap-2">
-                          <input type="hidden" name="id" value={e.id} />
-                          <input type="hidden" name="cohortId" value={cohortId} />
-                          <label className="flex-1 basis-40">
-                            <span className="rotulo">Motivo do cancelamento (o aluno vê)</span>
+                        <Confirmar acao={acaoCancelar} campos={{ id: e.id, cohortId }} rotulo="Cancelar encontro" titulo={`Cancelar ${nome}?`} confirmar="Cancelar o encontro">
+                          <p>O aluno vê o encontro riscado, com o motivo. A chamada deste dia deixa de contar, e dá para reativar depois.</p>
+                          <label className="block">
+                            <span className="rotulo">Motivo (o aluno vê)</span>
                             <input name="motivo" className="campo" />
                           </label>
-                          <button type="submit" className="btn-perigo">Cancelar encontro</button>
-                        </form>
+                        </Confirmar>
                       )}
                       {/* Só some de vez o que ainda não tem chamada registrada. */}
                       {e.presencasRegistradas === 0 && (
-                        <form action={acaoRemover}>
-                          <input type="hidden" name="id" value={e.id} />
-                          <input type="hidden" name="cohortId" value={cohortId} />
-                          <button type="submit" className="btn-perigo">Excluir</button>
-                        </form>
+                        <Confirmar acao={acaoRemover} campos={{ id: e.id, cohortId }} rotulo="Excluir" nomeAcessivel={`Excluir ${nome}`} titulo={`Excluir ${nome}?`} confirmar="Excluir o encontro">
+                          <p>O encontro some da turma e da tela do aluno. Não dá para desfazer. Para avisar que não vai ter aula, prefira cancelar.</p>
+                        </Confirmar>
                       )}
                     </div>
                   </div>

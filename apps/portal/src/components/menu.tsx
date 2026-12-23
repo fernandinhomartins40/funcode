@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, CalendarDays, ClipboardList, History, House, LayoutDashboard, Route, UserRound, Users } from "lucide-react";
+import { Bell, CalendarDays, ClipboardList, House, LayoutDashboard, Route, UserRound, Users } from "lucide-react";
 
-const ICONES = { inicio: House, trilha: Route, turma: CalendarDays, avisos: Bell, perfil: UserRound, painel: LayoutDashboard, pessoas: Users, turmas: CalendarDays, historico: History, aulas: ClipboardList };
+const ICONES = { inicio: House, trilha: Route, turma: CalendarDays, avisos: Bell, perfil: UserRound, painel: LayoutDashboard, pessoas: Users, turmas: CalendarDays, aulas: ClipboardList };
 
 export type ItemMenu = { href: string; rotulo: string; curto?: string; icone: keyof typeof ICONES; contador?: number };
 

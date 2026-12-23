@@ -1,19 +1,22 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@funcode/db";
+import { SenhaProvisoria, SuspenderOuReativar } from "@/components/acoes-pessoa";
+import { Confirmar } from "@/components/dialogo";
 import { FormAcao } from "@/components/form-acao";
 import { Avatar, Barra, Cabecalho } from "@/components/pecas";
 import { dataCurta } from "@/lib/datas";
 import { ROTULO_STATUS } from "@/lib/assinaturas";
 import { faz, nomeDaAcao, PAPEL, PRESENCA } from "@/lib/texto";
-import { alternarSituacao, definirPapel, encerrarAcesso, liberarAcesso, redefinirSenhaDe } from "@/server/acoes-admin";
+import { definirPapel, encerrarAcesso, liberarAcesso } from "@/server/acoes-admin";
 import { painelDoAluno } from "@/server/aluno";
 import { exigirAdmin } from "@/server/guardas";
+import { filasDoAluno } from "@/server/turmas";
 
 export const metadata = { title: "Pessoa" };
 
 export default async function Pessoa({ params }: { params: Promise<{ id: string }> }) {
-  await exigirAdmin();
+  const eu = await exigirAdmin();
   const { id } = await params;
   const [p, cursos, historico] = await Promise.all([
     prisma.user.findUnique({
@@ -28,6 +31,7 @@ export default async function Pessoa({ params }: { params: Promise<{ id: string 
     prisma.adminAuditLog.findMany({ where: { entidade: "User", entidadeId: id }, orderBy: { criadoEm: "desc" }, take: 8 }),
   ]);
   if (!p) notFound();
+  const lugares = await filasDoAluno(p.id);
   const painel = p.papel === "ALUNO" ? await painelDoAluno(p.id) : null;
   const suspensa = p.situacao === "SUSPENSO";
   const semAcesso = painel?.situacao === "sem-acesso";
@@ -69,11 +73,9 @@ export default async function Pessoa({ params }: { params: Promise<{ id: string 
                   </span>
                   <span className={a.status === "ATIVA" ? "selo-lima" : "selo"}>{ROTULO_STATUS[a.status]}</span>
                   {a.status === "ATIVA" && (
-                    <form action={encerrarAcesso}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <input type="hidden" name="assinaturaId" value={a.id} />
-                      <button type="submit" className="btn-perigo">Encerrar</button>
-                    </form>
+                    <Confirmar acao={encerrarAcesso} campos={{ id: p.id, assinaturaId: a.id }} rotulo="Encerrar" titulo={`Encerrar o acesso de ${p.nome}?`} confirmar="Encerrar o acesso">
+                      <p>{a.plan.nome} deixa de valer agora. O progresso fica guardado, e dá para liberar de novo depois.</p>
+                    </Confirmar>
                   )}
                 </li>
               ))}
@@ -127,6 +129,17 @@ export default async function Pessoa({ params }: { params: Promise<{ id: string 
                 ))}
               </p>
             )}
+            {lugares.length > 0 && (
+              <ul className="mt-3 grid gap-2">
+                {lugares.map((l) => (
+                  <li key={l.id}>
+                    <Link href={l.porCidade ? "/admin/turmas/espera" : `/admin/turmas/${l.fila}/espera`} className="link text-sm">
+                      {l.posicao}º na lista de espera de {l.nome}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
             {p.presencas.length > 0 && (
               <ul className="lista mt-4">
                 {p.presencas.map((r) => (
@@ -154,19 +167,14 @@ export default async function Pessoa({ params }: { params: Promise<{ id: string 
                 </select>
               </div>
             </FormAcao>
-            <div className="border-t border-linha pt-4">
-              <p className="mb-2 text-sm text-fraco">Gera uma senha nova e tira a pessoa de todos os aparelhos.</p>
-              <FormAcao acao={redefinirSenhaDe} botao="Gerar senha provisória" classeBotao="btn-secundario">
-                <input type="hidden" name="id" value={p.id} />
-              </FormAcao>
-            </div>
-            <div className="border-t border-linha pt-4">
-              <p className="mb-2 text-sm text-fraco">{suspensa ? "A conta está suspensa: nenhum curso abre." : "Suspender fecha o curso e guarda o progresso."}</p>
-              <FormAcao acao={alternarSituacao} botao={suspensa ? "Reativar acesso" : "Suspender acesso"} classeBotao={suspensa ? "btn-secundario" : "btn-perigo"}>
-                <input type="hidden" name="id" value={p.id} />
-                <input type="hidden" name="situacao" value={suspensa ? "ATIVO" : "SUSPENSO"} />
-              </FormAcao>
-            </div>
+            {p.id === eu.id ? (
+              <p className="border-t border-linha pt-4 text-sm text-fraco">Esta é a sua conta: a senha se troca no <Link href="/app/perfil" className="link min-h-0">perfil</Link>.</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 border-t border-linha pt-4">
+                <SenhaProvisoria pessoa={p} />
+                <SuspenderOuReativar pessoa={p} />
+              </div>
+            )}
           </section>
 
           <section className="painel">

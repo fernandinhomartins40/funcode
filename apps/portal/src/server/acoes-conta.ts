@@ -13,6 +13,7 @@ import { responder, type Retorno } from "./exercicios";
 import { exigirSessao } from "./guardas";
 import { licaoDo } from "./trilha";
 import type { Resultado } from "./tipos";
+import { esperarCidade, esperarTurma, type Recusa } from "./vagas";
 
 export async function sair(): Promise<void> {
   await exigirSessao({ permitirSenhaProvisoria: true });
@@ -90,4 +91,48 @@ export async function concluirLicao(dados: FormData): Promise<void> {
     data: { progressoPct, concluidoEm: progressoPct === 100 ? new Date() : null },
   });
   revalidatePath("/app", "layout");
+}
+
+const FILA: Partial<Record<Recusa, string>> = {
+  "nao-existe": "Esta turma não está mais com inscrições abertas.",
+  "ja-na-turma": "Você já está nesta turma.",
+  "com-vaga": "Ainda há vaga. Quem inclui você na turma é a equipe do Fun Code.",
+  "ja-na-fila": "Você já está nesta lista de espera.",
+};
+const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+
+/** Entra na fila de uma turma lotada (`cohortId`) ou de uma cidade sem turma (`cidade` e `uf`). */
+export async function entrarNaFila(_: Resultado | null, dados: FormData): Promise<Resultado> {
+  const eu = await exigirSessao();
+  const falha = (mensagem: string) => ({ ok: false, mensagem });
+  if (!permitir(`fila:${eu.id}`, 20, 15 * 60_000)) return falha("Muitas tentativas. Aguarde alguns minutos.");
+  const pessoa = await prisma.user.findUniqueOrThrow({
+    where: { id: eu.id },
+    select: { id: true, nome: true, email: true, telefone: true, maioridadeConfirmadaEm: true, situacao: true, papel: true },
+  });
+  if (pessoa.papel !== "ALUNO" || pessoa.situacao !== "ATIVO") return falha("A lista de espera é só para contas de aluno ativas.");
+  if (dados.get("maior") !== "on") return falha("Confirme que você tem 18 anos ou mais.");
+
+  const cohortId = String(dados.get("cohortId") ?? "");
+  let r;
+  if (cohortId) r = await esperarTurma(prisma, cohortId, pessoa);
+  else {
+    const cidade = String(dados.get("cidade") ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const uf = String(dados.get("uf") ?? "");
+    if (cidade.length < 3 || !/\p{L}/u.test(cidade)) return falha("Escreva o nome da cidade.");
+    if (!UFS.includes(uf)) return falha("Escolha o estado.");
+    r = await esperarCidade(prisma, cidade, uf, pessoa);
+  }
+  if (!r.ok) return falha(FILA[r.motivo]!);
+  revalidatePath("/app", "layout");
+  revalidatePath("/admin/turmas", "layout");
+  return { ok: true, mensagem: "Pronto: você entrou na lista de espera." };
+}
+
+export async function sairDaFila(dados: FormData): Promise<void> {
+  const eu = await exigirSessao();
+  // O dono vem da sessão: o id de outra pessoa não apaga nada.
+  await prisma.inscricao.deleteMany({ where: { id: String(dados.get("id") ?? ""), userId: eu.id, listaDeEspera: true } });
+  revalidatePath("/app", "layout");
+  revalidatePath("/admin/turmas", "layout");
 }

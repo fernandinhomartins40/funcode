@@ -26,11 +26,15 @@ export default async function PainelAdmin() {
       ? { rotulo: "Vagas ocupadas", valor: ocupadas, contexto: `de ${vagas}, em ${plural(comVagas.length, "turma", "turmas")}`, barra: [ocupadas, vagas], href: "/admin/turmas" }
       : { rotulo: "Turmas ativas", valor: v.turmas.filter((t) => t.situacao !== "RASCUNHO").length, contexto: "Nenhuma com limite de vagas", href: "/admin/turmas" },
   ];
+  const pessoas = (f: string) => `/admin/alunos?filtro=${f}`;
   const atencao = [
-    { n: v.semAcesso, um: "aluno sem acesso ao curso", muitos: "alunos sem acesso ao curso", filtro: "sem-acesso", acao: "Liberar" },
-    { n: v.semEntrar, um: "com acesso, sem entrar há 7 dias", muitos: "com acesso, sem entrar há 7 dias", filtro: "sem-entrar", acao: "Ver" },
-    ...(v.licoes ? [{ n: v.parados, um: "entrou, mas não concluiu lição em 7 dias", muitos: "entraram, mas não concluíram lição em 7 dias", filtro: "parados", acao: "Ver" }] : []),
-    { n: v.semTurma, um: "com acesso e sem turma", muitos: "com acesso e sem turma", filtro: "sem-turma", acao: "Ver" },
+    { n: v.cursoFechado, um: "curso com lições ainda em rascunho", muitos: "cursos com lições ainda em rascunho", href: "/admin/curso", acao: "Publicar" },
+    ...v.paraChamar.map((t) => ({ n: t.vagas === null ? 1 : t.vagas - t._count.membros, um: `vaga com fila em ${t.nome}`, muitos: `vagas com fila em ${t.nome}`, href: `/admin/turmas/${t.id}/espera`, acao: "Chamar" })),
+    { n: v.esperando, um: "lugar na lista de espera", muitos: "lugares na lista de espera", href: "/admin/turmas/espera", acao: "Ver" },
+    { n: v.semAcesso, um: "aluno sem acesso ao curso", muitos: "alunos sem acesso ao curso", href: pessoas("sem-acesso"), acao: "Liberar" },
+    { n: v.semEntrar, um: "com acesso, sem entrar há 7 dias", muitos: "com acesso, sem entrar há 7 dias", href: pessoas("sem-entrar"), acao: "Ver" },
+    ...(v.licoes ? [{ n: v.parados, um: "entrou, mas não concluiu lição em 7 dias", muitos: "entraram, mas não concluíram lição em 7 dias", href: pessoas("parados"), acao: "Ver" }] : []),
+    { n: v.semTurma, um: "com acesso e sem turma", muitos: "com acesso e sem turma", href: pessoas("sem-turma"), acao: "Ver" },
   ].filter((a) => a.n > 0);
   const pico = Math.max(1, ...v.porSemana.map((s) => s.quantos));
 
@@ -68,8 +72,8 @@ export default async function PainelAdmin() {
             ) : (
               <ul className="grid gap-1.5">
                 {atencao.map((a) => (
-                  <li key={a.filtro}>
-                    <Link href={`/admin/alunos?filtro=${a.filtro}`} className="flex min-h-[56px] items-center gap-4 rounded-xl bg-chao px-4 py-2 hover:bg-alto">
+                  <li key={a.href}>
+                    <Link href={a.href} className="flex min-h-[56px] items-center gap-4 rounded-xl bg-chao px-4 py-2 hover:bg-alto">
                       <span className="w-10 shrink-0 font-titulo text-2xl font-extrabold text-alerta">{a.n}</span>
                       <span className="flex-1 text-[15px]">{a.n === 1 ? a.um : a.muitos}</span>
                       <span className="flex items-center gap-1 text-sm font-semibold text-lilas">

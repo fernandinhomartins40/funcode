@@ -118,6 +118,24 @@ export async function encerrarAcesso(dados: FormData): Promise<void> {
   atualizar(userId);
 }
 
+/** Mostra o curso aos alunos com acesso, ou volta para rascunho. O progresso não muda. */
+export async function publicarCurso(_: Resultado | null, dados: FormData): Promise<Resultado> {
+  const ator = await exigirAdmin();
+  const publicado = dados.get("publicado") === "sim";
+  const curso = await prisma.course.findUnique({ where: { id: String(dados.get("courseId") ?? "") } });
+  if (!curso) return falha("Curso não encontrado.");
+  if (publicado && !(await prisma.lesson.count({ where: { arquivada: false, module: { courseId: curso.id } } }))) {
+    return falha("Este curso ainda não tem lição nenhuma: não há o que mostrar ao aluno.");
+  }
+  // Só grava (e registra) se mudou: dois cliques não viram duas linhas no histórico.
+  const { count } = await prisma.course.updateMany({ where: { id: curso.id, publicado: !publicado }, data: { publicado } });
+  if (count) {
+    await registrarAcao(ator, { acao: publicado ? "curso.publicado" : "curso.despublicado", entidade: "Course", entidadeId: curso.id, resumo: curso.titulo });
+    revalidatePath("/", "layout");
+  }
+  return { ok: true, mensagem: publicado ? "Curso publicado." : "Curso voltou para rascunho." };
+}
+
 export async function enviarAviso(_: Resultado | null, dados: FormData): Promise<Resultado> {
   const ator = await exigirAdmin();
   const titulo = String(dados.get("titulo") ?? "").trim().slice(0, 120);

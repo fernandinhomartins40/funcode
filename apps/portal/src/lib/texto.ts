@@ -59,6 +59,10 @@ export const ACAO: Record<string, string> = {
   "turma.alterada": "Turma alterada",
   "turma.aluno.adicionado": "Aluno entrou na turma",
   "turma.aluno.removido": "Aluno saiu da turma",
+  "turma.fila.chamado": "Chamado da lista de espera",
+  "turma.fila.removido": "Tirado da lista de espera",
+  "curso.publicado": "Curso publicado",
+  "curso.despublicado": "Curso voltou para rascunho",
 };
 
 /** O nome de ações que não estão na lista (ex.: vindas da API de fora) aparece como foi gravado. */
