@@ -1,0 +1,13 @@
+{
+  "numero": 9,
+  "titulo": "Jogo completo",
+  "projeto": "o jogo da semana 7 ou o mundo da semana 8, agora inteiro",
+  "entrega": "jogo publicado, com tela inicial, partida, fim, placar no Supabase e três pessoas de fora que jogaram e deram retorno",
+  "objetivos": [
+    "Organiza o jogo em estados: menu, jogando, pausado e fim.",
+    "Guarda o placar no Supabase sem deixar qualquer um escrever qualquer número.",
+    "Faz um teste com quem nunca jogou, anota o que viu e conserta o que mais atrapalha.",
+    "Publica uma versão que outra pessoa entende sem explicação."
+  ],
+  "licoes": []
+}

@@ -1,0 +1,13 @@
+{
+  "numero": 10,
+  "titulo": "Seu próprio servidor, por dentro",
+  "projeto": "API de tarefas com banco PostgreSQL, rodando no seu PC dentro do Docker",
+  "entrega": "`docker compose up` sobe a API e o banco; quatro testes automáticos passando; repositório sem nenhuma senha",
+  "objetivos": [
+    "Explica o que é uma API e lê um pedido e uma resposta HTTP.",
+    "Cria rotas que leem e gravam no PostgreSQL sem abrir brecha para injeção de SQL.",
+    "Sobe API e banco com Docker Compose, com a senha fora do código.",
+    "Escreve testes automáticos e roda com um comando."
+  ],
+  "licoes": []
+}

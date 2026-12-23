@@ -1,0 +1,13 @@
+{
+  "numero": 2,
+  "titulo": "Do seu PC para a internet",
+  "projeto": "a mesma página, agora com endereço público",
+  "entrega": "link aberto no celular de outra pessoa e uma segunda versão publicada",
+  "objetivos": [
+    "Explica o que acontece entre digitar um endereço e ver a página.",
+    "Separa o que roda no navegador do que roda no servidor.",
+    "Publica, confere no celular e atualiza.",
+    "Encontra o motivo de uma página que funciona no PC e falha no ar."
+  ],
+  "licoes": []
+}

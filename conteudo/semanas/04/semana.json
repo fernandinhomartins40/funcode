@@ -1,0 +1,14 @@
+{
+  "numero": 4,
+  "titulo": "Telas que respondem",
+  "projeto": "aplicativo de tarefas",
+  "entrega": "app publicado, que cria, marca, filtra e apaga, com boa leitura no celular",
+  "objetivos": [
+    "Desenha as telas antes de pedir código.",
+    "Divide a tela em componentes.",
+    "Entende o que é estado e por que a tela muda sozinha.",
+    "Trata tela vazia, erro e texto longo.",
+    "Ajusta o mesmo app para celular e computador."
+  ],
+  "licoes": []
+}

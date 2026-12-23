@@ -1,0 +1,13 @@
+{
+  "numero": 3,
+  "titulo": "Pensar em passos e achar o erro",
+  "projeto": "quiz com perguntas, pontos e resultado",
+  "entrega": "quiz publicado, com cinco perguntas e três erros consertados pelo aluno",
+  "objetivos": [
+    "Descreve um programa em passos antes de pedir.",
+    "Lê condições, repetições, listas e funções.",
+    "Usa a mensagem de erro para chegar ao arquivo e à linha.",
+    "Conserta com método, sem pedir \"conserta aí\"."
+  ],
+  "licoes": []
+}

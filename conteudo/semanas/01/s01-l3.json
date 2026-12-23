@@ -1,0 +1,84 @@
+{
+  "id": "s01-l3",
+  "titulo": "Do que uma página é feita",
+  "subtitulo": "HTML é o conteúdo, CSS é a aparência, JavaScript é o que acontece no clique.",
+  "minutos": 20,
+  "blocos": [
+    {
+      "tipo": "texto",
+      "texto": "Quando a IA cria uma página, ela escreve três tipos de texto. Você não precisa decorar nada. Precisa reconhecer qual é qual, para saber onde mexer."
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "**HTML** é o conteúdo: título, parágrafo, botão.",
+        "**CSS** é a aparência: cor, tamanho, posição.",
+        "**JavaScript** é o comportamento: o que acontece quando alguém clica."
+      ]
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Uma página inteira"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Este é um arquivo completo. Nele, os três aparecem juntos."
+    },
+    {
+      "tipo": "codigo",
+      "linguagem": "html",
+      "codigo": "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Vôlei de quinta</title>\n  <style>\n    h1 { color: darkgreen; }\n  </style>\n</head>\n<body>\n  <h1>Vôlei de quinta</h1>\n  <p>Todo mundo pode jogar.</p>\n  <button id=\"entrar\">Quero entrar</button>\n  <script>\n    const botao = document.querySelector(\"#entrar\");\n    botao.addEventListener(\"click\", () => {\n      botao.textContent = \"Te esperamos na quinta\";\n    });\n  </script>\n</body>\n</html>"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Os nomes entre `<` e `>` se chamam **marcas**. Quase todas vêm em par: `<h1>` abre o título e `</h1>` fecha."
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "Dentro de `<style>` está o CSS. A linha do `h1` pinta o título de verde escuro.",
+        "Dentro de `<body>` está o que aparece na tela.",
+        "Dentro de `<script>` está o JavaScript. Ele acha o botão e troca o texto dele quando há um clique."
+      ]
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Veja no seu computador"
+    },
+    {
+      "tipo": "lista",
+      "numerada": true,
+      "itens": [
+        "Abra o Bloco de Notas do Windows.",
+        "Copie o código acima e cole.",
+        "Salve como `teste.html`. Em **Tipo**, escolha **Todos os arquivos**.",
+        "Dê dois cliques no arquivo. Ele abre no navegador.",
+        "Clique no botão e veja o texto mudar."
+      ]
+    },
+    {
+      "tipo": "dica",
+      "texto": "Para mudar algo, edite no Bloco de Notas, salve e atualize a página no navegador com a tecla F5."
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e4"
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e5"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Um erro para caçar"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Este botão deveria contar os cliques. Ele para no 1. Ache a linha que causa isso."
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e6"
+    }
+  ]
+}

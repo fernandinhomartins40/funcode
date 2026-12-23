@@ -126,12 +126,18 @@ importers:
 
   packages/db:
     dependencies:
+      '@funcode/contratos':
+        specifier: workspace:*
+        version: link:../contratos
       '@prisma/client':
         specifier: ^6.19.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/bcryptjs':
         specifier: ^2.4.6

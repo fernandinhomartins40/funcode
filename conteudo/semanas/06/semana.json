@@ -1,0 +1,13 @@
+{
+  "numero": 6,
+  "titulo": "Dados protegidos",
+  "projeto": "o app de tarefas aprovado em um teste de ataque",
+  "entrega": "relatório com cinco tentativas de invasão ao próprio app, todas barradas",
+  "objetivos": [
+    "Escreve regras separadas para ler, criar, mudar e apagar.",
+    "Testa o próprio app com duas contas, tentando burlar.",
+    "Sabe qual chave pode aparecer e o que fazer se vazar.",
+    "Faz uma cópia de segurança e restaura."
+  ],
+  "licoes": []
+}

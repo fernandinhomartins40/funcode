@@ -1,0 +1,14 @@
+{
+  "numero": 12,
+  "titulo": "Deploy automático e apresentação",
+  "projeto": "publicar com um `git push`, parar se o teste falhar, voltar versão em minutos, e mostrar tudo para a turma",
+  "entrega": "workflow do GitHub Actions funcionando; um deploy quebrado de propósito que não foi ao ar; uma volta de versão feita; apresentação de 5 minutos com o projeto no domínio próprio",
+  "objetivos": [
+    "Explica o caminho do `git push` até o sistema no ar.",
+    "Monta um workflow que testa, constrói a imagem e publica na VPS.",
+    "Faz o deploy parar sozinho quando um teste falha ou quando a nova versão não responde.",
+    "Volta para a versão anterior em minutos, de dois jeitos.",
+    "Apresenta o próprio projeto em público, com demonstração ao vivo."
+  ],
+  "licoes": []
+}

@@ -1,0 +1,19 @@
+{
+  "numero": 1,
+  "titulo": "Seu primeiro projeto salvo",
+  "projeto": "página sobre algo de que o aluno gosta",
+  "entrega": "página funcionando no PC, com três versões salvas no GitHub",
+  "objetivos": [
+    "Escreve um pedido com objetivo, público e critério de pronto.",
+    "Lê o plano da IA antes de autorizar e recusa o que não pediu.",
+    "Reconhece HTML, CSS e JavaScript em um projeto.",
+    "Salva versões no GitHub e volta para uma delas."
+  ],
+  "licoes": [
+    "s01-l1",
+    "s01-l2",
+    "s01-l3",
+    "s01-l4",
+    "s01-l5"
+  ]
+}

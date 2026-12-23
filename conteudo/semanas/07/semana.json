@@ -1,0 +1,13 @@
+{
+  "numero": 7,
+  "titulo": "Primeiro jogo em 2D",
+  "projeto": "nave que desvia de asteroides",
+  "entrega": "jogo publicado, com pontos, dificuldade crescente e controle por toque",
+  "objetivos": [
+    "Monta o laço do jogo: ler, mover, desenhar.",
+    "Usa o tempo para a velocidade ser igual em qualquer computador.",
+    "Detecta batida pela distância.",
+    "Ajusta a dificuldade com números e teste."
+  ],
+  "licoes": []
+}

@@ -1,0 +1,77 @@
+{
+  "id": "s01-l1",
+  "titulo": "O que a IA faz e o que é seu",
+  "subtitulo": "A IA escreve. Você decide o que entra e confere o que saiu.",
+  "minutos": 10,
+  "blocos": [
+    {
+      "tipo": "texto",
+      "texto": "Neste curso você cria páginas, aplicativos e jogos conversando com uma IA. Você não precisa saber programar para começar."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Antes de pedir a primeira coisa, vale saber com quem você está falando."
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Como a IA responde"
+    },
+    {
+      "tipo": "texto",
+      "texto": "A IA monta a resposta a partir de duas coisas: o que você escreveu e os arquivos do projeto que ela leu. O que falta, ela completa com o que costuma ser mais comum."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Por isso ela acerta muito em tarefas conhecidas: criar um botão, mudar uma cor, explicar uma linha de código."
+    },
+    {
+      "tipo": "texto",
+      "texto": "E por isso ela também erra com toda a confiança. Pode inventar um endereço, esquecer um botão e dizer que ficou pronto."
+    },
+    {
+      "tipo": "titulo",
+      "texto": "O que só você sabe"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Imagine que você pediu uma página do seu time de vôlei. A IA não conhece o seu time. Só você sabe:"
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "O dia e o horário do treino.",
+        "O endereço da quadra.",
+        "O número de WhatsApp de quem responde."
+      ]
+    },
+    {
+      "tipo": "texto",
+      "texto": "Se você não disser, ela preenche com um exemplo. O exemplo parece verdadeiro, e é aí que mora o problema."
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e1"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Faça agora"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Reserve 5 minutos para este teste."
+    },
+    {
+      "tipo": "pedido",
+      "titulo": "Teste a confiança da IA",
+      "texto": "Me diga três fatos sobre a cidade de [escreva o nome da sua cidade]. Para cada fato, diga se você tem certeza e onde eu posso conferir."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Confira cada fato em outra fonte, como o site da prefeitura. Anote o que estava errado."
+    },
+    {
+      "tipo": "dica",
+      "texto": "Troque o texto entre colchetes pelo nome da sua cidade antes de enviar."
+    }
+  ]
+}

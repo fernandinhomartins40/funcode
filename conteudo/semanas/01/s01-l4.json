@@ -1,0 +1,45 @@
+{
+  "id": "s01-l4",
+  "titulo": "Sua primeira página no Codey",
+  "subtitulo": "Criar, testar item por item e mudar uma palavra com a mão.",
+  "minutos": 30,
+  "blocos": [
+    {
+      "tipo": "texto",
+      "texto": "Agora é com você. O Codey é o aplicativo do curso para Windows. Nele, você conversa com a IA que já usa, com a sua conta."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Se é a primeira vez, siga os passos que o Codey mostra: conta da IA, Git, pasta dos projetos e primeiro projeto. O **Git** é o programa que guarda as versões do seu trabalho."
+    },
+    {
+      "tipo": "missao",
+      "id": "s01-m1"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Se algo falhar"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Peça **um conserto por vez**. Diga o que você fez, o que esperava e o que aconteceu. Assim a IA não precisa adivinhar."
+    },
+    {
+      "tipo": "pedido",
+      "titulo": "Pedir um conserto",
+      "texto": "Cliquei no botão Quero entrar. Eu esperava abrir o WhatsApp, mas nada aconteceu. Conserte só isso e me diga o que mudou."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Quando a IA quiser rodar um comando, o Codey mostra **Permitir** ou **Negar**. Se não entender o pedido, use o botão **Me explica** antes de decidir."
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Desafio"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Coloque na sua página um botão que conta os cliques. Depois ache, no arquivo, a linha que soma mais um."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "s01-l5",
+  "titulo": "Salvar versões e voltar",
+  "subtitulo": "Com uma versão salva, um erro deixa de ser um desastre.",
+  "minutos": 25,
+  "blocos": [
+    {
+      "tipo": "texto",
+      "texto": "Em um jogo, você salva antes da fase difícil. Em um projeto é igual. Três palavras resolvem a maior parte:"
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "**Repositório:** a pasta do projeto junto com o histórico dela.",
+        "**Commit:** uma versão salva, com uma frase que diz o que mudou.",
+        "**Push:** o envio das versões do seu PC para o GitHub."
+      ]
+    },
+    {
+      "tipo": "texto",
+      "texto": "O **GitHub** é um site que guarda uma cópia do repositório fora do seu computador. A conta é sua."
+    },
+    {
+      "tipo": "titulo",
+      "texto": "A frase do commit"
+    },
+    {
+      "tipo": "texto",
+      "texto": "A frase é para você, daqui a um mês. **Adiciona botão do WhatsApp** explica. **mudanças** não explica nada."
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Como são os comandos"
+    },
+    {
+      "tipo": "texto",
+      "texto": "A IA pode rodar estes comandos por você, com a sua permissão. Vale reconhecer o que cada um faz."
+    },
+    {
+      "tipo": "codigo",
+      "linguagem": "terminal",
+      "codigo": "git add index.html\ngit commit -m \"Adiciona botão do WhatsApp\"\ngit push"
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "`git add` escolhe o que entra na versão.",
+        "`git commit` salva a versão no seu PC.",
+        "`git push` envia para o GitHub."
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e7"
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e8"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Agora no seu projeto"
+    },
+    {
+      "tipo": "missao",
+      "id": "s01-m2"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Pronto quando"
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "A sua página abre e todos os itens do pedido funcionam.",
+        "Há três commits no GitHub, com frases que outra pessoa entende.",
+        "Você consegue voltar uma versão e conferir o resultado."
+      ]
+    }
+  ]
+}

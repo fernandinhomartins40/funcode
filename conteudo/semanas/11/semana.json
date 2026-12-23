@@ -1,0 +1,14 @@
+{
+  "numero": 11,
+  "titulo": "Sua VPS",
+  "projeto": "a API da semana 10 no ar, em um servidor seu, com domínio e cadeado",
+  "entrega": "`https://seudominio` abre a API; entrar no servidor só por chave; firewall com três portas abertas; cópia do banco feita e restaurada",
+  "objetivos": [
+    "Escolhe e contrata uma VPS do tamanho certo.",
+    "Entra no servidor por chave SSH e desliga a entrada por senha sem se trancar para fora.",
+    "Fecha as portas que não usa e entende por que o Docker pode furar o firewall.",
+    "Aponta o domínio, coloca HTTPS automático e confere de fora.",
+    "Faz cópia do banco todos os dias e testa a volta."
+  ],
+  "licoes": []
+}

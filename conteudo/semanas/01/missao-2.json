@@ -1,0 +1,52 @@
+{
+  "id": "s01-m2",
+  "versao": 1,
+  "titulo": "Três versões no GitHub",
+  "modelo": "pagina",
+  "passos": [
+    {
+      "titulo": "Crie o repositório",
+      "fazer": "No site do GitHub, crie um repositório vazio chamado minha-pagina e copie o endereço dele.",
+      "porque": "É o lugar, fora do seu PC, que vai guardar as versões.",
+      "dica": "Não marque a opção de criar README. O repositório precisa começar vazio.",
+      "pedidoPronto": null,
+      "prova": {
+        "tipo": "marcou"
+      }
+    },
+    {
+      "titulo": "Salve a primeira versão",
+      "fazer": "Envie o pedido abaixo, trocando o endereço. Leia o que o Codey pedir para permitir.",
+      "porque": "A primeira versão é o primeiro ponto para voltar.",
+      "dica": "No primeiro envio, o Git pode abrir uma janela para você entrar no GitHub. A senha é digitada lá, nunca na conversa.",
+      "pedidoPronto": "Salve uma versão deste projeto no Git com a frase Cria a primeira página. Se o Git ainda não foi iniciado aqui, inicie. Depois ligue o projeto ao repositório [cole o endereço] e envie.",
+      "prova": {
+        "tipo": "salvou-github"
+      }
+    },
+    {
+      "titulo": "Salve mais duas",
+      "fazer": "Mude uma cor, confira e peça um commit com push. Depois mude um texto e faça o mesmo.",
+      "porque": "Versões pequenas, com frase clara, são fáceis de entender e de voltar.",
+      "dica": "Use uma frase que diga o que mudou, como Muda a cor do título.",
+      "pedidoPronto": null,
+      "prova": {
+        "tipo": "salvou-github"
+      }
+    },
+    {
+      "titulo": "Quebre e volte",
+      "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago no navegador. Depois peça para voltar.",
+      "porque": "Voltar uma vez, sem pressa, tira o medo de errar.",
+      "dica": "Depois de voltar, atualize o navegador e confira se o título reapareceu.",
+      "pedidoPronto": "Volte o arquivo index.html para como está no último commit. Não apague o histórico e me diga qual comando usou.",
+      "prova": {
+        "tipo": "marcou"
+      }
+    }
+  ],
+  "exercicios": [
+    "s01-e7",
+    "s01-e8"
+  ]
+}

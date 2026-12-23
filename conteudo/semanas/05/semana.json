@@ -1,0 +1,13 @@
+{
+  "numero": 5,
+  "titulo": "Apps que lembram",
+  "projeto": "o app de tarefas, agora com login e banco de dados",
+  "entrega": "a mesma lista aberta no PC e no celular, com a conta do aluno",
+  "objetivos": [
+    "Modela uma tabela com colunas, tipos e regras.",
+    "Faz as quatro operações: criar, ler, mudar e apagar.",
+    "Liga login por e-mail ao aplicativo.",
+    "Segue um dado do botão até o banco e de volta."
+  ],
+  "licoes": []
+}

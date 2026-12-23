@@ -1,0 +1,66 @@
+{
+  "id": "s01-l2",
+  "titulo": "Um pedido claro tem três partes",
+  "subtitulo": "O quê, para quem e pronto quando.",
+  "minutos": 15,
+  "blocos": [
+    {
+      "tipo": "texto",
+      "texto": "Um pedido como **faz uma página pra mim** funciona. A IA entrega alguma coisa. Só que ela escolhe o tema, o texto e a cor por você."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Para receber o que você quer, diga três coisas."
+    },
+    {
+      "tipo": "lista",
+      "itens": [
+        "**O quê:** o que deve existir. Exemplo: uma página do meu time de vôlei.",
+        "**Para quem:** quem vai usar. Exemplo: quem quer entrar no time.",
+        "**Pronto quando:** como você confere. Exemplo: tem dia, horário, endereço e um botão que abre o WhatsApp."
+      ]
+    },
+    {
+      "tipo": "texto",
+      "texto": "A terceira parte é a mais esquecida. Sem ela, qualquer resultado parece pronto. Com ela, você tem uma lista para testar."
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e2"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Peça o plano antes"
+    },
+    {
+      "tipo": "texto",
+      "texto": "No Codey, a IA pode criar e mudar arquivos da pasta do projeto. Para conferir antes, termine o pedido pedindo o plano."
+    },
+    {
+      "tipo": "pedido",
+      "titulo": "Pedido completo, com plano",
+      "texto": "O quê: uma página do meu time de vôlei.\nPara quem: pessoas da cidade que querem entrar no time.\nPronto quando: a página mostra o dia, o horário, o endereço e um botão que abre o WhatsApp.\nAntes de criar qualquer arquivo, me mostre o plano em poucas linhas e espere a minha resposta."
+    },
+    {
+      "tipo": "texto",
+      "texto": "Leia o plano com calma. Se aparecer algo que você não pediu, como uma área de login ou uma loja, responda que não quer. Depois autorize o resto."
+    },
+    {
+      "tipo": "pedido",
+      "titulo": "Recusar o que sobra",
+      "texto": "Pode seguir, mas sem a galeria de fotos e sem o formulário. Faça só o que está no meu pedido."
+    },
+    {
+      "tipo": "exercicio",
+      "id": "s01-e3"
+    },
+    {
+      "tipo": "titulo",
+      "texto": "Faça agora"
+    },
+    {
+      "tipo": "texto",
+      "texto": "Escreva as três partes do pedido da **sua** página. Pode ser sobre um time, um bicho de estimação, uma banda ou um jogo de que você gosta. Guarde o texto: você vai enviar na lição 4."
+    }
+  ]
+}

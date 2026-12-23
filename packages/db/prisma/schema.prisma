@@ -42,25 +42,25 @@ model User {
   atualizadoEm   DateTime  @updatedAt
   ultimoAcessoEm DateTime?
 
-  sessoes          Session[]
-  tokensSenha      PasswordResetToken[]
-  matriculas       Enrollment[]
-  assinaturas      Subscription[]
-  pagamentos       Payment[]
-  membroTurmas     CohortMember[]
-  turmasQueMinistro Cohort[]           @relation("TurmasQueMinistro")
-  presencas        MeetingAttendance[]
-  notificacoes     Notification[]
-  inscricoesPush   PushSubscription[]
-  acoesAdmin       AdminAuditLog[]
-  dispositivos     Dispositivo[]
-  projetos         ProjetoAluno[]
-  progressoMissoes ProgressoMissao[]
-  votos            Voto[]
-  pedidosAjuda     PedidoAjuda[]
-  paginaFamilia    PaginaFamilia?
-  inscricoes       Inscricao[]
-  modulosExtras    ModuloExtra[]
+  sessoes           Session[]
+  tokensSenha       PasswordResetToken[]
+  matriculas        Enrollment[]
+  assinaturas       Subscription[]
+  pagamentos        Payment[]
+  membroTurmas      CohortMember[]
+  turmasQueMinistro Cohort[]             @relation("TurmasQueMinistro")
+  presencas         MeetingAttendance[]
+  notificacoes      Notification[]
+  inscricoesPush    PushSubscription[]
+  acoesAdmin        AdminAuditLog[]
+  dispositivos      Dispositivo[]
+  projetos          ProjetoAluno[]
+  progressoMissoes  ProgressoMissao[]
+  votos             Voto[]
+  pedidosAjuda      PedidoAjuda[]
+  paginaFamilia     PaginaFamilia?
+  inscricoes        Inscricao[]
+  modulosExtras     ModuloExtra[]
 
   @@index([papel])
   @@index([situacao])
@@ -144,13 +144,16 @@ model Course {
 
 /// Uma semana do curso ou um módulo extra.
 model Module {
-  id        String  @id @default(cuid())
+  id        String   @id @default(cuid())
   courseId  String
   titulo    String
   descricao String?
   ordem     Int
+  /// Projeto da semana e o que o aluno sai fazendo (vêm de conteudo/semanas).
+  projeto   String?
+  objetivos String[] @default([])
   /// Módulo pago à parte: exige `ModuloExtra` ou plano que o liste.
-  extra     Boolean @default(false)
+  extra     Boolean  @default(false)
 
   course  Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
   licoes  Lesson[]
@@ -170,6 +173,8 @@ model Lesson {
   /// Conteúdo da lição. O formato é definido na P3.
   conteudo      Json
   tempoEstimado Int     @default(5)
+  /// Saiu dos arquivos: some das telas e o progresso fica.
+  arquivada     Boolean @default(false)
 
   module     Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   exercicios Exercise[]
@@ -189,13 +194,14 @@ enum TipoExercicio {
 
 model Exercise {
   /// Identificador do contrato, ex.: s07-e1.
-  id       String        @id
-  lessonId String?
-  versao   Int
-  tipo     TipoExercicio
+  id        String        @id
+  lessonId  String?
+  versao    Int
+  tipo      TipoExercicio
   /// O exercício inteiro, já validado pelo contrato.
-  conteudo Json
-  ordem    Int           @default(0)
+  conteudo  Json
+  ordem     Int           @default(0)
+  arquivado Boolean       @default(false)
 
   lesson    Lesson?            @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   respostas ExerciseResponse[]
@@ -332,23 +338,23 @@ model PlanModule {
 }
 
 model Subscription {
-  id            String           @id @default(cuid())
-  userId        String
-  planId        String
-  status        StatusAssinatura @default(PENDENTE)
-  precoCentavos Int
-  periodicidade Periodicidade
-  inicioEm      DateTime         @default(now())
-  cicloFimEm    DateTime?
-  semExpiracao  Boolean          @default(false)
+  id                   String           @id @default(cuid())
+  userId               String
+  planId               String
+  status               StatusAssinatura @default(PENDENTE)
+  precoCentavos        Int
+  periodicidade        Periodicidade
+  inicioEm             DateTime         @default(now())
+  cicloFimEm           DateTime?
+  semExpiracao         Boolean          @default(false)
   /// Dada pelo admin, sem cobrança.
-  concedidaManualmente Boolean   @default(false)
-  canceladoEm   DateTime?
-  gatewayProvedor String?
-  gatewayId       String?
-  gatewayStatus   String?
-  criadoEm      DateTime         @default(now())
-  atualizadoEm  DateTime         @updatedAt
+  concedidaManualmente Boolean          @default(false)
+  canceladoEm          DateTime?
+  gatewayProvedor      String?
+  gatewayId            String?
+  gatewayStatus        String?
+  criadoEm             DateTime         @default(now())
+  atualizadoEm         DateTime         @updatedAt
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan      @relation(fields: [planId], references: [id])
@@ -431,26 +437,26 @@ enum PresencaEncontro {
 }
 
 model Cohort {
-  id          String          @id @default(cuid())
-  courseId    String
-  nome        String
-  descricao   String?
-  inicioEm    DateTime?
-  fimEm       DateTime?
-  modalidade  ModalidadeTurma @default(ONLINE)
-  situacao    SituacaoTurma   @default(RASCUNHO)
-  local       String?
-  endereco    String?
-  cidade      String?
-  uf          String?
-  sala        String?
-  linkOnline  String?
+  id           String          @id @default(cuid())
+  courseId     String
+  nome         String
+  descricao    String?
+  inicioEm     DateTime?
+  fimEm        DateTime?
+  modalidade   ModalidadeTurma @default(ONLINE)
+  situacao     SituacaoTurma   @default(RASCUNHO)
+  local        String?
+  endereco     String?
+  cidade       String?
+  uf           String?
+  sala         String?
+  linkOnline   String?
   /// Nulo = sem limite.
-  vagas       Int?
-  instrutorId String?
-  observacoes String?
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
+  vagas        Int?
+  instrutorId  String?
+  observacoes  String?
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @updatedAt
 
   course     Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   instrutor  User?           @relation("TurmasQueMinistro", fields: [instrutorId], references: [id], onDelete: SetNull)
@@ -522,19 +528,19 @@ model CohortMember {
 
 /// Pedido de matrícula. CPF nunca entra aqui: vai direto ao meio de pagamento.
 model Inscricao {
-  id        String          @id @default(cuid())
-  userId    String?
-  nome      String
-  email     String
-  telefone  String?
-  modalidade ModalidadeTurma
-  cidade    String?
-  cohortId  String?
+  id                     String          @id @default(cuid())
+  userId                 String?
+  nome                   String
+  email                  String
+  telefone               String?
+  modalidade             ModalidadeTurma
+  cidade                 String?
+  cohortId               String?
   /// Cidade sem turma entra em lista de espera, não em matrícula.
-  listaDeEspera Boolean  @default(false)
+  listaDeEspera          Boolean         @default(false)
   maioridadeConfirmadaEm DateTime
-  aceiteEm  DateTime
-  criadoEm  DateTime        @default(now())
+  aceiteEm               DateTime
+  criadoEm               DateTime        @default(now())
 
   user  User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
   turma Cohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
@@ -607,10 +613,10 @@ model LessonScript {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  course   Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  meeting  CohortMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
-  passos   ScriptStep[]
-  sessoes  LiveSession[]
+  course  Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  meeting CohortMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  passos  ScriptStep[]
+  sessoes LiveSession[]
 
   @@map("lesson_scripts")
 }
@@ -716,11 +722,12 @@ model ProjetoAluno {
 
 /// `id` é o do contrato (s07-m1). `semana` e `ordem` saem dele.
 model Missao {
-  id       String @id
-  versao   Int
-  semana   Int
-  ordem    Int
-  conteudo Json
+  id        String  @id
+  versao    Int
+  semana    Int
+  ordem     Int
+  conteudo  Json
+  arquivada Boolean @default(false)
 
   @@unique([semana, ordem])
   @@map("missoes")

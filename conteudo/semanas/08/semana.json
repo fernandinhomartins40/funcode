@@ -1,0 +1,13 @@
+{
+  "numero": 8,
+  "titulo": "Um mundo em 3D",
+  "projeto": "ilha que dá para explorar",
+  "entrega": "mundo publicado, com personagem, objetos, um portal e 30 quadros por segundo em um computador comum",
+  "objetivos": [
+    "Posiciona objetos usando x, y e z.",
+    "Monta cena, câmera, luz e malhas com Three.js.",
+    "Move um personagem e limita onde ele pode andar.",
+    "Mede o desempenho e corta o que pesa."
+  ],
+  "licoes": []
+}
