@@ -1,6 +1,6 @@
 {
   "name": "codey",
-  "version": "1.7.0",
+  "version": "0.1.0",
   "private": true,
   "productName": "Codey",
   "description": "Codey: o app do curso Fun Code",
@@ -15,7 +15,7 @@
     "test": "tsx --test src/**/*.test.ts electron/**/*.test.ts",
     "build:electron": "esbuild src/servidor.ts electron/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outdir=dist --entry-names=[name]",
     "app": "npm run build && npm run build:electron && electron .",
-    "dist": "npm run build && npm run build:electron && electron-builder --win nsis --x64"
+    "dist": "npm run build && npm run build:electron && electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.318",
@@ -53,5 +53,9 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.5"
+  },
+  "allowScripts": {
+    "electron-winstaller": false,
+    "esbuild": false
   }
 }

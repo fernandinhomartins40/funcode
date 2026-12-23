@@ -1,0 +1,46 @@
+# Checagem do Codey (npm, fora do workspace): tipos, testes e build. Só roda quando apps/codey muda: docs/ e conteudo/ não disparam.
+# Windows porque o app e os testes são de lá (cofre, processos, caminhos). O instalador tem o próprio workflow, só por tag.
+name: Checagem do Codey
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/codey/**"
+      - "!apps/codey/**/*.md"
+      - ".github/workflows/checagem-codey.yml"
+  pull_request:
+    paths:
+      - "apps/codey/**"
+      - "!apps/codey/**/*.md"
+      - ".github/workflows/checagem-codey.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checagem-codey-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checar:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/codey
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/codey/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:electron

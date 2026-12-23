@@ -4,7 +4,7 @@ const CELULAR = 760; // largura da área; igual ao corte do CSS
 const POUCOS: Record<number, number[]> = { 1: [-1.57], 2: [-2.55, -0.6], 3: [-2.55, -1.57, -0.6], 4: [-3.53, -2.55, -0.6, 0.39] };
 const FOLGA = 18; // entre o anel e a legenda
 const RODAPE = 10;
-const CARTAO_DE_CIMA = 66; // onde acaba o cartão que fica no alto
+const CARTAO_DE_CIMA = 76; // onde acaba o cartão que fica no alto
 
 /**
  * Lugar do núcleo e de cada projeto. Computador: elipse em volta do anel, da esquerda embaixo à direita embaixo

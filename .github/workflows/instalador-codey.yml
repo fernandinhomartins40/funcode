@@ -1,0 +1,53 @@
+# Instalador do Codey. Só por tag codey-v* ou à mão: um push comum nunca chega aqui.
+# O arquivo sai como artifact da execução, por 7 dias. Nada é publicado: falta a assinatura (Z3) e a autorização do login (D3).
+#   git tag codey-v0.1.0-teste.1 && git push origin codey-v0.1.0-teste.1
+name: Instalador do Codey
+
+on:
+  push:
+    tags: ["codey-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-codey
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/codey
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/codey/package-lock.json
+      - name: A tag tem a versão do package.json
+        if: github.ref_type == 'tag'
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -notmatch "^codey-v$([regex]::Escape($v))(-teste\.\d+)?$") { throw "A tag $env:GITHUB_REF_NAME não combina com a versão $v." }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: npm run dist
+      - name: Abrir o app montado
+        run: node scripts/testar-app.mjs release/win-unpacked
+      - name: Instalar, abrir e desinstalar
+        run: node scripts/testar-app.mjs (Get-Item "release/Codey Setup *.exe").FullName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codey-instalador
+          path: apps/codey/release/Codey Setup *.exe
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error

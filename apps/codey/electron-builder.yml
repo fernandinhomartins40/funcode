@@ -37,6 +37,8 @@ win:
     - target: nsis
       arch: [x64]
   icon: build/icon.ico
+# O nome que aparece em Propriedades do arquivo; o editor (Fun Code) vem do "author" do package.json.
+copyright: Copyright © 2026 Fun Code
 nsis:
   oneClick: false
   perMachine: false
