@@ -89,6 +89,8 @@ export function ProjetoAberto({
   onEntrar,
   onContas,
   onVoltar,
+  focarPedido,
+  onFocado,
 }: {
   projeto: ProjetoResumo;
   projetos: ProjetoResumo[]; // para trocar de projeto pelo nome
@@ -105,6 +107,8 @@ export function ProjetoAberto({
   onEntrar: (perfilId: string) => void; // conta sem login leva ao login
   onContas: () => void;
   onVoltar: () => void; // todos os projetos
+  focarPedido?: boolean; // veio das boas-vindas
+  onFocado?: () => void;
 }) {
   const [gaveta, setGaveta] = useState<Aberta>(null);
   const [noPlano, setNoPlano] = useState<"aberto" | "saindo" | null>(null);
@@ -118,6 +122,13 @@ export function ProjetoAberto({
   const { ultima, recente } = useResposta(assistente);
   const conversaRef = useRef<HTMLDivElement>(null);
   const campoRef = useRef<HTMLInputElement>(null);
+  // Veio das boas-vindas: o foco cai no campo, pronto para o primeiro pedido.
+  useEffect(() => {
+    if (!focarPedido) return;
+    campoRef.current?.focus();
+    onFocado?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focarPedido]);
   const varios = p.agentes.length > 1;
   const trabalhando = p.agentes.filter((x) => x.status === "trabalhando");
   const juntos = naMesmaPasta(p);

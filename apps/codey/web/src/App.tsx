@@ -109,6 +109,7 @@ export default function App() {
   const emUso = projetos.find((p) => p.id === ultimoAberto.current) ?? projetos[0];
   const login = useLogin(estado?.perfis ?? [], recarregar);
   const primeiroUso = useInicio(!!estado);
+  const [focarPedido, setFocarPedido] = useState(false); // fim das boas-vindas: foco no campo do projeto
   useEffect(() => iniciarVidro(), []);
   const { projetoNaTela } = assistente;
   const naTela = aba === "projetos" ? aberto?.id : undefined;
@@ -260,7 +261,11 @@ export default function App() {
           atualizar={primeiroUso.atualizar}
           perfis={estado.perfis}
           login={login}
-          onPronto={(id) => (id ? abrir(id) : irPara("central"))}
+          onPronto={(id) => {
+            if (!id) return irPara("central");
+            setFocarPedido(true);
+            abrir(id);
+          }}
         />
       </div>
     );
@@ -377,6 +382,8 @@ export default function App() {
             irPara("projetos");
           }}
           onEntrar={entrar}
+          focarPedido={focarPedido}
+          onFocado={() => setFocarPedido(false)}
         />
       ) : projetos.length > 0 ? (
         <ListaProjetos projetos={projetos} agora={agora} onAbrir={abrir} onNovo={novoProjeto} fila={{ posicao: fila.posicao, total: fila.total, onProximo: fila.proximo }} />
