@@ -295,7 +295,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 
 ## 6. Só o dono pode fazer
 
-- [ ] **D3:** pedir a autorização da Anthropic e conferir os termos da OpenAI e do Google. Pode demorar, então é o primeiro da lista.
+- **D3 (fora da lista):** autorização da Anthropic e termos da OpenAI e do Google. O dono disse em 23/12/2026 que o projeto é um conceito, sem venda. Só volta se um dia for vender ou distribuir ao público.
 - [ ] Criar a conta Asaas do Fun Code e a chave de testes (antes de P6).
 - [ ] Comprar a assinatura digital do instalador (antes de Z3).
 - [ ] Fechar o percentual com a faculdade e o preço do só online.

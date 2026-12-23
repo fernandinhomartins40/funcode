@@ -230,7 +230,7 @@ Enquanto o dono não disser outra coisa, os agentes usam a coluna "Padrão".
 |---|---|---|---|
 | D1 | Computador dos alunos | Notebook do aluno | Nada |
 | D2 | IA das aulas | A que o aluno tiver; aulas gravadas no Codex | Z1 |
-| D3 | **Autorização da Anthropic** para login do Claude em produto vendido, e termos equivalentes da OpenAI e do Google | Pedir já. Sem resposta, o Codey sai sem o Claude | Venda |
+| D3 | **Autorização da Anthropic** para login do Claude em produto vendido, e termos equivalentes da OpenAI e do Google | Não pedir agora: projeto é conceito, sem venda (dono, 23/12/2026). Rever só se for vender | Venda, se houver |
 | D4 | Servidor do Publicar | Cloudflare Pages | E5 |
 | D5 | Percentual da faculdade | Registrar o valor pago; dividir fora do sistema | Nada |
 | D6 | Extras entram na divisão | Não | X1 e X2 |
