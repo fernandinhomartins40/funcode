@@ -193,7 +193,8 @@ export async function reativarEncontro(dados: FormData): Promise<void> {
 export async function removerEncontro(dados: FormData): Promise<void> {
   await exigirAdmin();
   const cohortId = String(dados.get("cohortId") ?? "");
-  await prisma.cohortMeeting.deleteMany({ where: { id: String(dados.get("id") ?? ""), cohortId } });
+  // Encontro com chamada só se cancela: excluir apagaria a presença.
+  await prisma.cohortMeeting.deleteMany({ where: { id: String(dados.get("id") ?? ""), cohortId, presencas: { none: {} } } });
   atualizarTelas(cohortId);
 }
 

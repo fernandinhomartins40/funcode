@@ -302,7 +302,7 @@ export function EditorEncontros({
                     )}
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap gap-2 nao-imprimir">
+                  <div className="flex max-w-full flex-wrap items-center gap-2 nao-imprimir">
                     <button
                       onClick={() => setEmEdicao(editando ? null : e.id)}
                       className="btn-fantasma text-sm"
