@@ -1,7 +1,36 @@
 {
   "name": "@funcode/auth",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Login. Vazio até a tarefa P1.",
-  "type": "module"
+  "description": "Login, sessão, permissão e recuperação de senha.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./permissao": "./src/permissao.ts",
+    "./senha": "./src/senha.ts",
+    "./limite": "./src/limite.ts",
+    "./email": "./src/email.ts",
+    "./recuperacao": "./src/recuperacao.ts",
+    "./validacao": "./src/validacao.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && vitest run"
+  },
+  "dependencies": {
+    "@funcode/db": "workspace:*",
+    "bcryptjs": "^2.4.3",
+    "next-auth": "5.0.0-beta.31",
+    "nodemailer": "^8.0.11",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.1",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "peerDependencies": {
+    "next": "^15.5.0"
+  }
 }
