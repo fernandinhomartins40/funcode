@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: C5.**
+**Próxima tarefa: C6.**
 
 ## 1. Como lançar sem estourar o limite
 
@@ -259,7 +259,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 5 | C2 | pronta | `57e782f` | não medido | `check`, `test` (222 de 229; 7 de voz pulados) e builds passam. A busca só acha um falso positivo: um hash `integrity` do `package-lock.json`. Conversa livre e plano automático ficam indisponíveis até a C3 (CONTEXTO, seção 20). Ícone, nome "Fuseco" nas telas e palavra de ativação seguem para C3 e C5 |
 | 6 | C3 | pronta | `0154fe3` | não medido | **Falta o teste com contas de verdade**, que é do dono (roteiro em CONTEXTO, seção 21). Conversa, plano e permissão conferidos no app com o Claude e o Codex instalados, ligados a um modelo falso local; sem login, a esfera explica como entrar. `check`, `test` (251 de 258; 7 de voz pulados) e builds passam; um teste antigo falha às vezes com o PC carregado (seção 21). O dono decide se "Trabalhar sem pedir permissão" continua ligado por padrão: ligado, o cartão Permitir/Negar não aparece |
 | 7 | C4 | pronta | `8f02277` | não medido | Critério provado com simulação: app empacotado sem instalar, usuário de teste, sem Git nem CLIs, só teclado, do primeiro clique ao primeiro pedido (modelo falso). **Ressalva:** falta o teste em um usuário novo do Windows e um login completado com conta real (dono ou C6); o login real foi conferido só até o link. "Trabalhar sem pedir permissão" passou a vir desligado (CONTEXTO, seção 21) e o teste intermitente do portão foi resolvido. Detalhes e notas para C5 e C6 na seção 22 |
-| 8 | C5 | a fazer | | | |
+| 8 | C5 | pronta | `e5b980f` | não medido | **Aguarda o olhar do dono** nos prints de 1280 e 1920. Missão, painel e exercícios são exemplo; prévia, Painel e Código de projeto real chegam depois. Falta medir a esfera em PC fraco (CONTEXTO, seção 23). `check`, `test` (285 passam, 7 de voz pulados) e builds passam |
 | 9 | C6 | a fazer | | | |
 | 10 | P1 | a fazer | | | |
 | 11 | P2 | a fazer | | | |
