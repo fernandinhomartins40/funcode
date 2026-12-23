@@ -6,22 +6,69 @@
 @tailwind utilities;
 
 @layer base {
-  body { @apply bg-lavanda font-corpo text-tinta; }
-  h1, h2, h3 { @apply font-titulo; }
-  :focus-visible { outline: 3px solid #6339f5; outline-offset: 2px; }
+  :root { color-scheme: dark; --porta: polygon(0 12%, 100% 0, 100% 100%, 0 88%); }
+  * { min-width: 0; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-noite font-corpo text-texto antialiased; }
+  h1, h2, h3, h4 { @apply font-titulo; letter-spacing: -0.02em; text-wrap: balance; }
+  :focus-visible { outline: 3px solid #c9fa45; outline-offset: 2px; }
+  ::placeholder { @apply text-fraco; opacity: 1; }
+  ::selection { @apply bg-roxo text-white; }
+  /* Âncoras não se escondem atrás do topo do celular. */
+  [id] { scroll-margin-top: 80px; }
 }
 
 @layer components {
-  .card { @apply min-w-0 rounded-xl border border-borda bg-white p-5; }
-  .campo { @apply min-h-[44px] w-full rounded-md border-2 border-borda bg-white px-3 py-2 text-base focus:border-indigo; }
+  /* Superfícies. A luz vem de cima: um fio claro na borda e sombra embaixo. */
+  .painel { @apply rounded-2xl bg-painel p-5; box-shadow: inset 0 0 0 1px rgba(214, 204, 255, 0.1), 0 18px 40px -28px rgba(0, 0, 0, 0.9); }
+  .titulo-painel { @apply font-titulo text-lg font-bold; }
+  .lista { @apply divide-y divide-linha; }
+  .lista > li { @apply py-3 first:pt-0 last:pb-0; }
+
+  /* Ações */
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2 text-center font-titulo text-[15px] font-bold transition-colors disabled:cursor-wait disabled:opacity-60; }
+  .btn-primario { @apply btn bg-lima text-noite hover:bg-lima-claro; }
+  .btn-secundario { @apply btn text-texto hover:bg-alto; box-shadow: inset 0 0 0 1.5px #766bb0; }
+  .btn-fantasma { @apply btn px-3 text-suave hover:bg-alto hover:text-texto; }
+  .btn-perigo { @apply btn px-3 text-perigo hover:bg-alto; }
+  .link { @apply inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-lilas underline-offset-4 hover:text-texto hover:underline; }
+
+  /* Formulários */
+  .campo { @apply min-h-[46px] w-full rounded-xl border border-contorno bg-chao px-3.5 py-2 text-base text-texto focus:border-lima; }
   .campo-com-acao { @apply pr-14; }
-  .btn-primario { @apply inline-flex min-h-[44px] items-center justify-center rounded-md bg-indigo px-5 py-2 font-titulo font-bold text-white hover:bg-indigo-dark disabled:opacity-60; }
-  .btn-secundario { @apply inline-flex min-h-[44px] items-center justify-center rounded-md border-2 border-indigo px-4 py-2 font-titulo font-bold text-indigo hover:bg-indigo-soft; }
-  .btn-fantasma { @apply inline-flex min-h-[44px] items-center justify-center rounded-md px-3 py-2 font-titulo font-bold text-tinta-clara hover:bg-indigo-soft; }
-  .selo-cinza { @apply inline-flex items-center gap-1 rounded-full bg-indigo-soft px-3 py-1 text-sm text-tinta; }
-  .rotulo { @apply mb-1 block font-titulo text-sm font-bold; }
-  .titulo-pagina { @apply mb-6 font-titulo text-2xl font-extrabold sm:text-3xl; }
-  .tabela { @apply w-full text-left text-sm [&_td]:border-t [&_td]:border-borda [&_td]:p-2 [&_th]:p-2 [&_th]:font-titulo; }
+  .rotulo { @apply mb-1.5 block text-sm font-semibold text-suave; }
+  .dica { @apply mt-1.5 text-sm text-fraco; }
+  .marcar { @apply flex min-h-[44px] items-center gap-3 text-sm text-suave; }
+  .marcar input { @apply h-5 w-5 shrink-0; accent-color: #c9fa45; }
+
+  /* Etiquetas */
+  .selo { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-alto px-2.5 py-0.5 text-[13px] font-semibold text-suave; }
+  .selo-lima { @apply selo bg-lima text-noite; }
+  .selo-roxo { @apply selo bg-roxo text-white; }
+  .selo-perigo { @apply selo text-perigo; }
+  .selo-alerta { @apply selo text-alerta; }
+
+  /* Tabela densa. No celular cada linha vira um bloco, com o nome da coluna em cada campo. */
+  .tabela { @apply w-full text-left text-sm; }
+  .tabela th { @apply px-3 py-2.5 text-[13px] font-semibold text-fraco; }
+  .tabela td { @apply border-t border-linha px-3 py-2.5 align-middle; }
+  .tabela tbody tr:hover { @apply bg-alto/50; }
+  @media (max-width: 759px) {
+    .tabela thead { @apply sr-only; }
+    .tabela, .tabela tbody, .tabela tr { @apply block; }
+    .tabela tr { @apply grid grid-cols-2 gap-x-3 gap-y-2 border-t border-linha py-3 first:border-t-0; }
+    .tabela td { @apply block border-0 px-1 py-0; }
+    .tabela td::before { content: attr(data-l); @apply block text-[12px] text-fraco; }
+    .tabela td:first-child { grid-column: 1 / -1; }
+    .tabela td:first-child::before { content: none; }
+  }
+
+  .porta { clip-path: var(--porta); }
+  .esqueleto { @apply animate-pulse rounded-2xl bg-painel; }
 }
 
-@media print { .nao-imprimir { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print { .nao-imprimir { display: none !important; } }

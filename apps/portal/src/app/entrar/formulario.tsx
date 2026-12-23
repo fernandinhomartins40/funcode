@@ -40,16 +40,16 @@ export function FormularioEntrar({ destino }: { destino: string }) {
         <input id="email" name="email" type="email" required autoComplete="username" className="campo" />
       </div>
       <CampoSenha id="senha" name="senha" rotulo="Senha" required />
-      <label className="flex min-h-[44px] items-center gap-3 text-sm">
-        <input type="checkbox" name="manter" className="h-5 w-5 accent-indigo" />
-        Manter conectado por 30 dias (não marque em computador de outra pessoa)
+      <label className="marcar">
+        <input type="checkbox" name="manter" />
+        <span>Manter conectado por 30 dias. Não marque em computador de outra pessoa.</span>
       </label>
       <button type="submit" disabled={carregando} className="btn-primario w-full">
-        {carregando ? "Entrando..." : "Entrar"}
+        {carregando ? "Entrando…" : "Entrar"}
       </button>
       <p className="flex flex-wrap justify-between gap-2 text-sm">
-        <Link href="/recuperar-senha" className="inline-flex min-h-[44px] items-center text-indigo underline">Esqueci a senha</Link>
-        <Link href="/cadastro" className="inline-flex min-h-[44px] items-center font-bold text-indigo underline">Criar conta</Link>
+        <Link href="/recuperar-senha" className="link">Esqueci a senha</Link>
+        <Link href="/cadastro" className="link">Criar conta</Link>
       </p>
     </form>
   );

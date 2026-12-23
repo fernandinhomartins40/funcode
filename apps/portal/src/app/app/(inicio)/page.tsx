@@ -1,0 +1,166 @@
+import Link from "next/link";
+import { prisma } from "@funcode/db";
+import { Aviso } from "@/components/aviso";
+import { Jornada } from "@/components/jornada";
+import { Barra, BlocoData, Onde } from "@/components/pecas";
+import { dataLonga, faixaHoraria } from "@/lib/datas";
+import { contagem, faz, hoje, plural } from "@/lib/texto";
+import { painelDoAluno } from "@/server/aluno";
+import { exigirSessao } from "@/server/guardas";
+
+export const metadata = { title: "Início" };
+
+export default async function InicioDoAluno({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const eu = await exigirSessao();
+  const [painel, encontros, avisos, novos, { erro }] = await Promise.all([
+    painelDoAluno(eu.id),
+    prisma.cohortMeeting.findMany({
+      where: { cohort: { membros: { some: { userId: eu.id } } }, canceladoEm: null, data: { gte: hoje() } },
+      include: { cohort: { select: { nome: true } } },
+      orderBy: [{ data: "asc" }, { horaInicio: "asc" }],
+      take: 3,
+    }),
+    prisma.notification.findMany({ where: { userId: eu.id }, orderBy: { criadoEm: "desc" }, take: 3 }),
+    prisma.notification.count({ where: { userId: eu.id, lidoEm: null } }),
+    searchParams,
+  ]);
+  const { situacao, semanas, atual, proxima, total, feitas } = painel;
+  const [encontro, ...depois] = encontros;
+
+  const posicao = atual?.modulo && proxima ? atual.modulo.licoes.findIndex((l) => l.id === proxima.id) + 1 : 0;
+  const destaque = {
+    "em-curso": {
+      titulo: proxima?.titulo,
+      texto: atual && `Semana ${atual.numero}, lição ${posicao} de ${atual.modulo!.licoes.length}. Cerca de ${proxima?.tempoEstimado} minutos.`,
+      imagem: "apontando",
+      acao: proxima && { href: `/app/licao/${proxima.id}`, rotulo: feitas ? "Continuar" : "Começar" },
+    },
+    concluido: {
+      titulo: "Você concluiu todas as lições publicadas",
+      texto: "Reveja o que quiser na trilha. Lições novas aparecem aqui.",
+      imagem: "comemorando",
+      acao: { href: "/app/trilha", rotulo: "Rever a trilha" },
+    },
+    "sem-conteudo": {
+      titulo: "As aulas ainda não foram publicadas",
+      texto: "Seu acesso está ativo. Assim que a primeira semana sair, ela aparece aqui.",
+      imagem: "programando",
+      acao: null,
+    },
+    "sem-acesso": {
+      titulo: "Seu acesso ao curso ainda não foi liberado",
+      texto: `Falta a equipe do Fun Code liberar o curso para ${eu.email}. Depois disso, a primeira lição aparece aqui.`,
+      imagem: "pensativo",
+      acao: { href: "/app/perfil", rotulo: "Conferir meus dados" },
+    },
+    suspenso: {
+      titulo: "Seu acesso está suspenso",
+      texto: "Seu progresso continua guardado. Fale com a equipe do Fun Code para reativar.",
+      imagem: "pensativo",
+      acao: null,
+    },
+  }[situacao];
+
+  return (
+    <div className="space-y-5">
+      {erro === "sem-permissao" && <Aviso>Sua conta não tem acesso àquela área.</Aviso>}
+      <p className="text-suave">Olá, {eu.nome.split(" ")[0]}.</p>
+
+      <section aria-labelledby="destaque" className="relative isolate !mt-2 overflow-hidden rounded-[22px] bg-roxo text-white shadow-[0_30px_60px_-34px_rgba(99,57,245,.9)]">
+        {/* A porta da marca atrás do Codey. */}
+        <div aria-hidden="true" className="porta absolute -bottom-6 -right-3 -z-10 h-52 w-52 bg-lima sm:right-6 sm:top-5 sm:h-auto sm:w-[300px]" />
+        <div aria-hidden="true" className="porta absolute -bottom-6 right-0 -z-10 h-48 w-[184px] bg-roxo-fundo sm:right-9 sm:top-8 sm:h-auto sm:w-[276px]" />
+        <div className="grid min-h-[300px] content-center justify-items-start gap-4 p-6 sm:p-9 sm:pr-[340px]">
+          <h1 id="destaque" className="text-[28px] font-extrabold leading-[1.1] sm:text-[40px]">
+            {destaque.titulo}
+          </h1>
+          {destaque.texto && <p className="max-w-md text-[17px] text-[#efeaff]">{destaque.texto}</p>}
+          {destaque.acao && (
+            <Link href={destaque.acao.href} className="btn-primario mt-1 min-h-[52px] px-7 text-base">
+              {destaque.acao.rotulo}
+            </Link>
+          )}
+        </div>
+        <img
+          src={`/arte/codey-${destaque.imagem}.webp`}
+          alt=""
+          className="pointer-events-none ml-auto mr-4 -mt-2 h-48 w-auto sm:absolute sm:bottom-0 sm:right-14 sm:mr-0 sm:mt-0 sm:h-[280px]"
+        />
+      </section>
+
+      <section aria-labelledby="jornada" className="painel">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="jornada" className="titulo-painel">Suas {semanas.length} semanas</h2>
+          <p className="text-sm text-suave">{total ? `${feitas} de ${plural(total, "lição concluída", "lições concluídas")}` : "Nenhuma lição liberada ainda"}</p>
+        </div>
+        <Jornada semanas={semanas} />
+        {total > 0 && <Barra valor={feitas} total={total} rotulo="Lições concluídas" className="mt-4 h-2" />}
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <section aria-labelledby="encontro" className="painel">
+          <h2 id="encontro" className="titulo-painel mb-4">Próximo encontro</h2>
+          {encontro ? (
+            <>
+              <div className="flex gap-4">
+                <BlocoData data={encontro.data} destaque />
+                <div className="flex-1">
+                  <p className="font-titulo text-2xl font-extrabold text-lima">{contagem(encontro.data)}</p>
+                  <p className="font-semibold">{encontro.titulo || `Encontro ${encontro.ordem}`}</p>
+                  <p className="text-sm text-suave">
+                    {dataLonga(encontro.data)}
+                    {encontro.horaInicio && `, ${faixaHoraria(encontro.horaInicio, encontro.horaFim)}`}
+                  </p>
+                  <div className="mt-1"><Onde {...encontro} /></div>
+                </div>
+              </div>
+              {encontro.pauta && <p className="mt-4 rounded-xl bg-chao p-3.5 text-sm text-suave">{encontro.pauta}</p>}
+              {depois.length > 0 && (
+                <ul className="lista mt-4 border-t border-linha pt-3">
+                  {depois.map((e) => (
+                    <li key={e.id} className="flex justify-between gap-3 text-sm">
+                      <span>{e.titulo || `Encontro ${e.ordem}`}</span>
+                      <span className="shrink-0 text-fraco">{dataLonga(e.data)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link href="/app/turma" className="link mt-2 text-sm">Ver a turma</Link>
+            </>
+          ) : (
+            <p className="text-suave">Nenhum encontro marcado. Quando a sua turma tiver datas, elas aparecem aqui.</p>
+          )}
+        </section>
+
+        <section aria-labelledby="avisos" className="painel">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 id="avisos" className="titulo-painel">Avisos</h2>
+            {novos > 0 && <span className="selo-lima">{plural(novos, "novo", "novos")}</span>}
+          </div>
+          {avisos.length === 0 ? (
+            <p className="text-suave">Nenhum aviso por enquanto.</p>
+          ) : (
+            <>
+              <ul className="lista">
+                {avisos.map((a) => (
+                  <li key={a.id} className="flex gap-3">
+                    <span aria-hidden="true" className={`mt-2 h-2 w-2 shrink-0 rounded-full ${a.lidoEm ? "bg-linha" : "bg-lima"}`} />
+                    <div>
+                      <p className="font-semibold">
+                        {a.titulo}
+                        {!a.lidoEm && <span className="sr-only"> (não lido)</span>}
+                      </p>
+                      <p className="line-clamp-2 text-sm text-suave">{a.corpo}</p>
+                      <p className="text-[13px] text-fraco">{faz(a.criadoEm)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/app/notificacoes" className="link mt-2 text-sm">Ver todos os avisos</Link>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

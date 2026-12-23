@@ -12,7 +12,7 @@ export default async function PaginaTrocarSenha() {
     <Moldura titulo="Trocar a senha" subtitulo={eu.precisaTrocarSenha ? "Sua senha é provisória. Crie a sua para continuar." : undefined}>
       <TrocarSenha />
       <div className="mt-4 flex justify-between">
-        <Link href="/entrar/destino" className="inline-flex min-h-[44px] items-center text-indigo underline">Continuar</Link>
+        <Link href="/entrar/destino" className="link">Continuar</Link>
         <form action={sair}>
           <button type="submit" className="btn-fantasma">Sair</button>
         </form>

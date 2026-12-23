@@ -136,9 +136,9 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
 
   if (estado === "ios_precisa_instalar") {
     return (
-      <div className="rounded-xl border-2 border-borda bg-white p-4">
-        <p className="font-titulo text-sm font-bold text-tinta">Receba os avisos no iPhone</p>
-        <p className="mt-1 text-sm text-tinta-clara">
+      <div className="painel">
+        <p className="font-titulo text-sm font-bold text-texto">Receba os avisos no iPhone</p>
+        <p className="mt-1 text-sm text-suave">
           No iPhone, os avisos só funcionam com o aplicativo na tela de início.
           Toque em Compartilhar e escolha{" "}
           <strong className="font-semibold">Adicionar à Tela de Início</strong>; depois
@@ -147,7 +147,7 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
         <button
           type="button"
           onClick={dispensar}
-          className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-tinta-clara"
+          className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-suave"
         >
           Entendi
         </button>
@@ -156,16 +156,16 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
   }
 
   return (
-    <div className="rounded-xl border-2 border-indigo-soft bg-indigo-soft/40 p-4">
-      <p className="font-titulo text-sm font-bold text-indigo-dark">
-        Quer receber os avisos?
+    <div className="painel">
+      <p className="font-titulo text-sm font-bold text-texto">
+        Receber os avisos neste aparelho?
       </p>
-      <p className="mt-1 text-sm text-tinta-clara">
+      <p className="mt-1 text-sm text-suave">
         Avisamos sobre a sua turma e o seu acesso. Só o necessário.
       </p>
 
       {estado === "erro" && (
-        <p role="alert" className="mt-2 text-sm font-semibold text-vermelho-dark">
+        <p role="alert" className="mt-2 text-sm font-semibold text-perigo">
           {mensagem}
         </p>
       )}
@@ -175,14 +175,14 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
           type="button"
           onClick={ativar}
           disabled={estado === "salvando"}
-          className="btn-primario min-h-[44px] px-4 text-sm"
+          className="btn-primario"
         >
           {estado === "salvando" ? "Ativando…" : "Ativar avisos"}
         </button>
         <button
           type="button"
           onClick={dispensar}
-          className="inline-flex min-h-[44px] items-center px-3 text-sm font-semibold text-tinta-clara"
+          className="inline-flex min-h-[44px] items-center px-3 text-sm font-semibold text-suave"
         >
           Agora não
         </button>

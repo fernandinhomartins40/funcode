@@ -15,7 +15,7 @@ export default async function RedefinirSenha({ params }: { params: Promise<{ tok
       ) : (
         <div className="space-y-4">
           <Aviso>Este link não vale mais.</Aviso>
-          <Link href="/recuperar-senha" className="inline-flex min-h-[44px] items-center font-bold text-indigo underline">
+          <Link href="/recuperar-senha" className="link">
             Pedir outro
           </Link>
         </div>

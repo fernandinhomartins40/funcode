@@ -1,8 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { ResultadoTurma } from "@/server/tipos";
 import { dataLonga, faixaHoraria, paraInputDate } from "@/lib/datas";
+import { hoje, plural } from "@/lib/texto";
+import { BlocoData } from "./pecas";
+import { useEnvio } from "./envio";
 
 type AcaoEstado = (
   anterior: ResultadoTurma | null,
@@ -33,10 +36,10 @@ function Aviso({ estado }: { estado: ResultadoTurma | null }) {
   return (
     <p
       role="status"
-      className={`mt-3 rounded-md border-l-4 px-4 py-2 text-sm ${
+      className={`mt-3 rounded-xl border px-4 py-2 text-sm ${
         estado.ok
-          ? "border-verde bg-verde-soft text-verde-dark"
-          : "border-vermelho bg-vermelho-soft text-vermelho-dark"
+          ? "border-lima bg-alto text-texto"
+          : "border-perigo bg-alto text-texto"
       }`}
     >
       {estado.mensagem}
@@ -76,24 +79,25 @@ export function EditorEncontros({
   const [estadoAdd, adicionar, adicionando] = useActionState(acaoAdicionar, null);
   const [estadoEditar, editar, editandoAcao] = useActionState(acaoEditar, null);
 
+  const envioGerar = useEnvio(gerar, estadoGerar);
+  const envioAdd = useEnvio(adicionar, estadoAdd);
   const [mostrarGerador, setMostrarGerador] = useState(encontros.length === 0);
   const [mostrarAvulso, setMostrarAvulso] = useState(false);
   const [emEdicao, setEmEdicao] = useState<string | null>(null);
 
   const ativos = encontros.filter((e) => !e.canceladoEm).length;
+  const proximoId = encontros.filter((e) => !e.canceladoEm && e.data >= hoje()).sort((a, b) => a.data.getTime() - b.data.getTime())[0]?.id;
 
   return (
-    <section className="card">
+    <section className="painel">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-titulo text-xl font-extrabold">Encontros</h2>
-          <p className="mt-1 text-tinta-clara">
+          <h2 className="titulo-painel">Encontros</h2>
+          <p className="mt-1 text-suave">
             {encontros.length === 0
               ? "Nenhum encontro marcado ainda."
-              : `${ativos} encontro(s) ativo(s)${
-                  encontros.length - ativos > 0
-                    ? ` · ${encontros.length - ativos} cancelado(s)`
-                    : ""
+              : `${plural(ativos, "encontro ativo", "encontros ativos")}${
+                  encontros.length - ativos > 0 ? `, ${plural(encontros.length - ativos, "cancelado", "cancelados")}` : ""
                 }`}
           </p>
         </div>
@@ -114,7 +118,7 @@ export function EditorEncontros({
             }}
             className="btn-secundario text-sm"
           >
-            + Um encontro
+            Um encontro
           </button>
         </div>
       </div>
@@ -123,13 +127,14 @@ export function EditorEncontros({
       {mostrarGerador && (
         <form
           action={gerar}
-          className="mb-5 rounded-md border-2 border-indigo-line bg-indigo-soft p-4"
+          {...envioGerar}
+          className="mb-5 rounded-xl border-2 border-linha bg-alto p-4"
         >
           <input type="hidden" name="cohortId" value={cohortId} />
-          <p className="mb-3 font-titulo text-sm font-bold text-indigo-dark">
+          <p className="mb-3 font-titulo text-sm font-bold text-texto">
             Encontros semanais
           </p>
-          <p className="mb-3 text-sm text-indigo-dark">
+          <p className="mb-3 text-sm text-texto">
             O dia da semana vem da primeira data. Depois de gerar, cada encontro
             pode ser ajustado individualmente.
           </p>
@@ -138,7 +143,7 @@ export function EditorEncontros({
             <div>
               <label
                 htmlFor="primeiraData"
-                className="mb-1 block font-titulo text-xs font-bold"
+                className="rotulo"
               >
                 Primeiro encontro
               </label>
@@ -153,7 +158,7 @@ export function EditorEncontros({
             <div>
               <label
                 htmlFor="quantidade"
-                className="mb-1 block font-titulo text-xs font-bold"
+                className="rotulo"
               >
                 Quantos
               </label>
@@ -171,7 +176,7 @@ export function EditorEncontros({
             <div>
               <label
                 htmlFor="intervaloSemanas"
-                className="mb-1 block font-titulo text-xs font-bold"
+                className="rotulo"
               >
                 A cada
               </label>
@@ -190,7 +195,7 @@ export function EditorEncontros({
             <div>
               <label
                 htmlFor="horaInicioSerie"
-                className="mb-1 block font-titulo text-xs font-bold"
+                className="rotulo"
               >
                 Início
               </label>
@@ -204,7 +209,7 @@ export function EditorEncontros({
             <div>
               <label
                 htmlFor="horaFimSerie"
-                className="mb-1 block font-titulo text-xs font-bold"
+                className="rotulo"
               >
                 Fim
               </label>
@@ -218,7 +223,7 @@ export function EditorEncontros({
           </div>
 
           <button type="submit" disabled={gerando} className="btn-primario mt-3">
-            {gerando ? "Gerando..." : "Gerar encontros"}
+            {gerando ? "Gerando…" : "Gerar encontros"}
           </button>
           <Aviso estado={estadoGerar} />
         </form>
@@ -226,11 +231,11 @@ export function EditorEncontros({
 
       {/* ---------- Encontro avulso ---------- */}
       {mostrarAvulso && (
-        <form action={adicionar} className="mb-5 rounded-md border-2 border-borda p-4">
+        <form action={adicionar} {...envioAdd} className="mb-5 rounded-xl border-2 border-linha p-4">
           <input type="hidden" name="cohortId" value={cohortId} />
           <CamposEncontro modalidadeTurma={modalidadeTurma} />
           <button type="submit" disabled={adicionando} className="btn-primario mt-3">
-            {adicionando ? "Adicionando..." : "Adicionar encontro"}
+            {adicionando ? "Adicionando…" : "Adicionar encontro"}
           </button>
           <Aviso estado={estadoAdd} />
         </form>
@@ -238,138 +243,88 @@ export function EditorEncontros({
 
       {/* ---------- Lista ---------- */}
       {encontros.length === 0 ? (
-        <p className="py-6 text-center text-cinza">
+        <p className="py-6 text-center text-fraco">
           Use “Gerar em série” para criar os encontros de uma vez.
         </p>
       ) : (
-        <ol className="space-y-3">
+        <ol className="lista">
           {encontros.map((e) => {
             const cancelado = Boolean(e.canceladoEm);
             const editando = emEdicao === e.id;
+            const nome = e.titulo || `Encontro ${e.ordem}`;
+            const onde = e.modalidade === "REMOTO" ? "Remoto" : [e.local, e.sala].filter(Boolean).join(", ") || "Presencial";
 
             return (
-              <li
-                key={e.id}
-                className={`rounded-md border-2 p-4 ${
-                  cancelado ? "border-borda bg-fundo opacity-70" : "border-borda"
-                }`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-titulo font-bold">
-                        {e.titulo || `Encontro ${e.ordem}`}
-                      </span>
-                      <span
-                        className={
-                          e.modalidade === "REMOTO" ? "selo-indigo" : "selo-verde"
-                        }
-                      >
-                        {e.modalidade === "REMOTO" ? "Remoto" : "Presencial"}
-                      </span>
-                      {cancelado && <span className="selo-vermelho">Cancelado</span>}
-                      {e.presencasRegistradas > 0 && (
-                        <span className="selo-cinza">
-                          chamada feita ({e.presencasRegistradas})
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="mt-1 text-tinta-clara">
-                      {dataLonga(e.data)}
-                      {faixaHoraria(e.horaInicio, e.horaFim) &&
-                        ` · ${faixaHoraria(e.horaInicio, e.horaFim)}`}
+              <li key={e.id}>
+                <div className="flex items-start gap-3">
+                  <BlocoData data={e.data} apagado={cancelado || e.data < hoje()} destaque={e.id === proximoId} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-semibold ${cancelado ? "text-fraco line-through" : ""}`}>{nome}</p>
+                    <p className="text-[13px] text-fraco">{[dataLonga(e.data), faixaHoraria(e.horaInicio, e.horaFim), onde].filter(Boolean).join(", ")}</p>
+                    <p className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
+                      {cancelado && <span className="selo-perigo">Cancelado</span>}
+                      {e.presencasRegistradas > 0 && <span className="selo">Chamada feita ({e.presencasRegistradas})</span>}
                     </p>
-
-                    {e.modalidade === "REMOTO"
-                      ? e.linkOnline && (
-                          <p className="mt-1 truncate text-sm text-cinza">
-                            {e.linkOnline}
-                          </p>
-                        )
-                      : (e.local || e.sala) && (
-                          <p className="mt-1 text-sm text-cinza">
-                            {[e.local, e.sala, e.endereco].filter(Boolean).join(" · ")}
-                          </p>
-                        )}
-
-                    {e.pauta && <p className="mt-2 text-sm">{e.pauta}</p>}
-
-                    {cancelado && e.motivoCancelamento && (
-                      <p className="mt-2 text-sm text-vermelho-dark">
-                        Motivo: {e.motivoCancelamento}
-                      </p>
-                    )}
+                    {cancelado && e.motivoCancelamento && <p className="text-sm text-suave">Motivo: {e.motivoCancelamento}</p>}
                   </div>
-
-                  <div className="flex max-w-full flex-wrap items-center gap-2 nao-imprimir">
-                    <button
-                      onClick={() => setEmEdicao(editando ? null : e.id)}
-                      className="btn-fantasma text-sm"
-                    >
-                      {editando ? "Fechar" : "Editar"}
-                    </button>
-
-                    {cancelado ? (
-                      <form action={acaoReativar}>
-                        <input type="hidden" name="id" value={e.id} />
-                        <input type="hidden" name="cohortId" value={cohortId} />
-                        <button type="submit" className="btn-fantasma text-sm">
-                          Reativar
-                        </button>
-                      </form>
-                    ) : (
-                      <form action={acaoCancelar} className="flex items-center gap-1">
-                        <input type="hidden" name="id" value={e.id} />
-                        <input type="hidden" name="cohortId" value={cohortId} />
-                        <input
-                          name="motivo"
-                          placeholder="Motivo"
-                          aria-label={`Motivo do cancelamento do encontro ${e.ordem}`}
-                          className="w-28 rounded-md border-2 border-borda px-2 py-1.5 text-sm"
-                        />
-                        <button
-                          type="submit"
-                          className="rounded-md px-2 py-1.5 text-sm font-bold text-vermelho-dark hover:bg-vermelho-soft"
-                        >
-                          Cancelar
-                        </button>
-                      </form>
-                    )}
-
-                    {/* Só some de vez o que ainda não tem chamada registrada. */}
-                    {e.presencasRegistradas === 0 && (
-                      <form action={acaoRemover}>
-                        <input type="hidden" name="id" value={e.id} />
-                        <input type="hidden" name="cohortId" value={cohortId} />
-                        <button
-                          type="submit"
-                          className="rounded-md px-2 py-1.5 text-sm text-cinza hover:text-vermelho-dark"
-                        >
-                          Excluir
-                        </button>
-                      </form>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEmEdicao(editando ? null : e.id)}
+                    aria-expanded={editando}
+                    aria-label={`${editando ? "Fechar" : "Editar"} ${nome}`}
+                    className="btn-fantasma nao-imprimir shrink-0 text-sm"
+                  >
+                    {editando ? "Fechar" : "Editar"}
+                  </button>
                 </div>
 
                 {editando && (
-                  <form
-                    action={editar}
-                    className="mt-4 border-t border-borda pt-4 nao-imprimir"
-                  >
-                    <input type="hidden" name="id" value={e.id} />
-                    <input type="hidden" name="cohortId" value={cohortId} />
-                    <CamposEncontro modalidadeTurma={modalidadeTurma} encontro={e} />
-                    <button
-                      type="submit"
-                      disabled={editandoAcao}
-                      className="btn-primario mt-3"
+                  <div className="nao-imprimir mt-3 rounded-xl bg-chao/60 p-4">
+                    <form
+                      action={editar}
+                      onSubmit={(ev) => {
+                        ev.preventDefault();
+                        const dados = new FormData(ev.currentTarget);
+                        startTransition(() => editar(dados));
+                      }}
                     >
-                      {editandoAcao ? "Salvando..." : "Salvar encontro"}
-                    </button>
-                    <Aviso estado={estadoEditar} />
-                  </form>
+                      <input type="hidden" name="id" value={e.id} />
+                      <input type="hidden" name="cohortId" value={cohortId} />
+                      <CamposEncontro modalidadeTurma={modalidadeTurma} encontro={e} />
+                      <button type="submit" disabled={editandoAcao} className="btn-primario mt-3">
+                        {editandoAcao ? "Salvando…" : "Salvar encontro"}
+                      </button>
+                      <Aviso estado={estadoEditar} />
+                    </form>
+
+                    <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-linha pt-4">
+                      {cancelado ? (
+                        <form action={acaoReativar}>
+                          <input type="hidden" name="id" value={e.id} />
+                          <input type="hidden" name="cohortId" value={cohortId} />
+                          <button type="submit" className="btn-secundario">Reativar encontro</button>
+                        </form>
+                      ) : (
+                        <form action={acaoCancelar} className="flex flex-1 basis-64 flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={e.id} />
+                          <input type="hidden" name="cohortId" value={cohortId} />
+                          <label className="flex-1 basis-40">
+                            <span className="rotulo">Motivo do cancelamento (o aluno vê)</span>
+                            <input name="motivo" className="campo" />
+                          </label>
+                          <button type="submit" className="btn-perigo">Cancelar encontro</button>
+                        </form>
+                      )}
+                      {/* Só some de vez o que ainda não tem chamada registrada. */}
+                      {e.presencasRegistradas === 0 && (
+                        <form action={acaoRemover}>
+                          <input type="hidden" name="id" value={e.id} />
+                          <input type="hidden" name="cohortId" value={cohortId} />
+                          <button type="submit" className="btn-perigo">Excluir</button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
                 )}
               </li>
             );
@@ -396,7 +351,7 @@ function CamposEncontro({
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className="mb-1 block font-titulo text-xs font-bold">Data</label>
+          <label className="rotulo">Data</label>
           <input
             name="data"
             type="date"
@@ -406,7 +361,7 @@ function CamposEncontro({
           />
         </div>
         <div>
-          <label className="mb-1 block font-titulo text-xs font-bold">Início</label>
+          <label className="rotulo">Início</label>
           <input
             name="horaInicio"
             placeholder="19:00"
@@ -415,7 +370,7 @@ function CamposEncontro({
           />
         </div>
         <div>
-          <label className="mb-1 block font-titulo text-xs font-bold">Fim</label>
+          <label className="rotulo">Fim</label>
           <input
             name="horaFim"
             placeholder="22:00"
@@ -424,7 +379,7 @@ function CamposEncontro({
           />
         </div>
         <div>
-          <label className="mb-1 block font-titulo text-xs font-bold">Modalidade</label>
+          <label className="rotulo">Modalidade</label>
           <select
             name="modalidade"
             value={modalidade}
@@ -438,12 +393,12 @@ function CamposEncontro({
       </div>
 
       <div>
-        <label className="mb-1 block font-titulo text-xs font-bold">
-          Tema <span className="font-normal text-cinza">(opcional)</span>
+        <label className="rotulo">
+          Tema <span className="font-normal text-fraco">(opcional)</span>
         </label>
         <input
           name="titulo"
-          placeholder="Ex: Encontro 1 — O que é IA"
+          placeholder="Ex: O que é IA"
           defaultValue={encontro?.titulo ?? ""}
           className="campo"
         />
@@ -451,7 +406,7 @@ function CamposEncontro({
 
       {modalidade === "REMOTO" ? (
         <div>
-          <label className="mb-1 block font-titulo text-xs font-bold">
+          <label className="rotulo">
             Link da sala
           </label>
           <input
@@ -464,8 +419,8 @@ function CamposEncontro({
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block font-titulo text-xs font-bold">
-              Local <span className="font-normal text-cinza">(se diferente)</span>
+            <label className="rotulo">
+              Local <span className="font-normal text-fraco">(se diferente)</span>
             </label>
             <input
               name="local"
@@ -474,11 +429,11 @@ function CamposEncontro({
             />
           </div>
           <div>
-            <label className="mb-1 block font-titulo text-xs font-bold">Sala</label>
+            <label className="rotulo">Sala</label>
             <input name="sala" defaultValue={encontro?.sala ?? ""} className="campo" />
           </div>
           <div>
-            <label className="mb-1 block font-titulo text-xs font-bold">Endereço</label>
+            <label className="rotulo">Endereço</label>
             <input
               name="endereco"
               defaultValue={encontro?.endereco ?? ""}
@@ -489,8 +444,8 @@ function CamposEncontro({
       )}
 
       <div>
-        <label className="mb-1 block font-titulo text-xs font-bold">
-          Pauta <span className="font-normal text-cinza">(o aluno vê)</span>
+        <label className="rotulo">
+          Pauta <span className="font-normal text-fraco">(o aluno vê)</span>
         </label>
         <textarea
           name="pauta"

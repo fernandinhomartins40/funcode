@@ -2,7 +2,9 @@
 
 import { useActionState, useState } from "react";
 import type { ResultadoTurma } from "@/server/tipos";
-import { dataCurta, faixaHoraria } from "@/lib/datas";
+import { dataCurta } from "@/lib/datas";
+import { useEnvio } from "./envio";
+import { hoje } from "@/lib/texto";
 
 type Acao = (
   anterior: ResultadoTurma | null,
@@ -23,9 +25,9 @@ type EncontroChamada = {
 };
 
 const OPCOES = [
-  { v: "PRESENTE", r: "P", titulo: "Presente", cor: "bg-verde text-white" },
-  { v: "FALTA", r: "F", titulo: "Falta", cor: "bg-vermelho text-white" },
-  { v: "JUSTIFICADA", r: "J", titulo: "Falta justificada", cor: "bg-amarelo text-white" },
+  { v: "PRESENTE", r: "P", titulo: "Presente", cor: "bg-lima text-noite" },
+  { v: "FALTA", r: "F", titulo: "Falta", cor: "bg-perigo text-noite" },
+  { v: "JUSTIFICADA", r: "J", titulo: "Falta justificada", cor: "bg-alerta text-noite" },
 ] as const;
 
 /**
@@ -48,8 +50,14 @@ export function ChamadaEncontro({
 }) {
   const [estado, enviar, pendente] = useActionState(acao, null);
 
+  // A chamada marcada continua na tela depois de registrar.
+  const envio = useEnvio(enviar, null);
   const disponiveis = encontros.filter((e) => !e.canceladoEm);
-  const [encontroId, setEncontroId] = useState(disponiveis[0]?.id ?? "");
+  const [encontroId, setEncontroId] = useState(() => {
+    // Abre no encontro que falta chamar: o último que já chegou sem chamada; senão, o próximo.
+    const pendente = disponiveis.filter((e) => e.data <= hoje() && e.presencas.length === 0).at(-1);
+    return (pendente ?? disponiveis.find((e) => e.data >= hoje()) ?? disponiveis.at(-1))?.id ?? "";
+  });
   const encontro = disponiveis.find((e) => e.id === encontroId);
 
   /**
@@ -89,9 +97,9 @@ export function ChamadaEncontro({
 
   if (alunos.length === 0) {
     return (
-      <section className="card">
-        <h2 className="font-titulo text-xl font-extrabold">Chamada</h2>
-        <p className="py-6 text-center text-cinza">
+      <section className="painel">
+        <h2 className="titulo-painel">Chamada</h2>
+        <p className="py-6 text-center text-fraco">
           Cadastre alunos na turma para fazer a chamada.
         </p>
       </section>
@@ -100,9 +108,9 @@ export function ChamadaEncontro({
 
   if (disponiveis.length === 0) {
     return (
-      <section className="card">
-        <h2 className="font-titulo text-xl font-extrabold">Chamada</h2>
-        <p className="py-6 text-center text-cinza">
+      <section className="painel">
+        <h2 className="titulo-painel">Chamada</h2>
+        <p className="py-6 text-center text-fraco">
           Marque os encontros da turma para poder registrar presença.
         </p>
       </section>
@@ -110,20 +118,20 @@ export function ChamadaEncontro({
   }
 
   return (
-    <section className="card">
+    <section className="painel">
       <div className="mb-4">
-        <h2 className="font-titulo text-xl font-extrabold">Chamada</h2>
-        <p className="mt-1 text-tinta-clara">
+        <h2 className="titulo-painel">Chamada</h2>
+        <p className="mt-1 text-suave">
           O que não for marcado fica como “não chamado”, e não como falta.
         </p>
       </div>
 
-      <form action={enviar}>
+      <form action={enviar} {...envio}>
         <input type="hidden" name="cohortId" value={cohortId} />
         <input type="hidden" name="meetingId" value={encontroId} />
 
         <div className="mb-4">
-          <label htmlFor="encontro" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="encontro" className="rotulo">
             Encontro
           </label>
           <select
@@ -134,11 +142,7 @@ export function ChamadaEncontro({
           >
             {disponiveis.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.titulo || `Encontro ${e.ordem}`} · {dataCurta(e.data)}
-                {faixaHoraria(e.horaInicio, e.horaFim)
-                  ? ` · ${faixaHoraria(e.horaInicio, e.horaFim)}`
-                  : ""}
-                {e.presencas.length > 0 ? " · chamada feita" : ""}
+                {`${dataCurta(e.data).slice(0, 5)} ${e.titulo || `Encontro ${e.ordem}`}${e.presencas.length > 0 ? " (feita)" : ""}`}
               </option>
             ))}
           </select>
@@ -146,12 +150,12 @@ export function ChamadaEncontro({
 
         <div className="mb-3 flex flex-wrap gap-2 text-sm">
           {totais.map((t) => (
-            <span key={t.v} className="selo-cinza">
+            <span key={t.v} className="selo">
               {t.titulo}: <strong>{t.quantos}</strong>
             </span>
           ))}
           {naoChamados > 0 && (
-            <span className="selo-cinza">Não chamados: {naoChamados}</span>
+            <span className="selo">Não chamados: {naoChamados}</span>
           )}
         </div>
 
@@ -176,13 +180,13 @@ export function ChamadaEncontro({
           </button>
         </div>
 
-        <ul className="divide-y divide-borda rounded-md border-2 border-borda">
+        <ul className="divide-y divide-linha rounded-xl border-2 border-linha">
           {alunos.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{a.nome}</p>
                 {a.telefone && (
-                  <p className="font-mono text-sm text-cinza">{a.telefone}</p>
+                  <p className="text-sm text-fraco">{a.telefone}</p>
                 )}
               </div>
 
@@ -210,10 +214,10 @@ export function ChamadaEncontro({
                           [a.id]: ativo ? "" : o.v,
                         }))
                       }
-                      className={`h-11 w-11 rounded-md border-2 font-titulo font-bold transition-colors ${
+                      className={`h-11 w-11 rounded-xl border-2 font-titulo font-bold transition-colors ${
                         ativo
                           ? `${o.cor} border-transparent`
-                          : "border-borda text-cinza hover:border-indigo"
+                          : "border-linha text-fraco hover:border-lilas"
                       }`}
                     >
                       {o.r}
@@ -226,16 +230,16 @@ export function ChamadaEncontro({
         </ul>
 
         <button type="submit" disabled={pendente} className="btn-primario mt-4">
-          {pendente ? "Registrando..." : "Registrar chamada"}
+          {pendente ? "Registrando…" : "Registrar chamada"}
         </button>
 
         {estado && (
           <p
             role="status"
-            className={`mt-3 rounded-md border-l-4 px-4 py-2 text-sm ${
+            className={`mt-3 rounded-xl border px-4 py-2 text-sm ${
               estado.ok
-                ? "border-verde bg-verde-soft text-verde-dark"
-                : "border-vermelho bg-vermelho-soft text-vermelho-dark"
+                ? "border-lima bg-alto text-texto"
+                : "border-perigo bg-alto text-texto"
             }`}
           >
             {estado.mensagem}

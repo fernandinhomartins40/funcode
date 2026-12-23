@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { Resultado } from "@/server/tipos";
 import { Aviso } from "./aviso";
+import { useEnvio } from "./envio";
 
 /** Formulário de uma ação do servidor, com a resposta dela embaixo. */
 export function FormAcao({
@@ -19,11 +20,12 @@ export function FormAcao({
   children?: React.ReactNode;
 }) {
   const [estado, enviar, pendente] = useActionState(acao, null);
+  const envio = useEnvio(enviar, estado);
   return (
-    <form action={enviar} className={className}>
+    <form action={enviar} {...envio} className={className}>
       {children}
       <button type="submit" disabled={pendente} className={classeBotao}>
-        {pendente ? "Aguarde..." : botao}
+        {pendente ? "Aguarde…" : botao}
       </button>
       {estado && <Aviso ok={estado.ok}>{estado.mensagem}</Aviso>}
     </form>

@@ -32,7 +32,7 @@ export default function RecuperarSenha() {
           <input id="email" name="email" type="email" required autoComplete="email" className="campo" />
         </div>
         <button type="submit" className="btn-primario w-full">Enviar</button>
-        <Link href="/entrar" className="inline-flex min-h-[44px] items-center text-sm text-indigo underline">Voltar para entrar</Link>
+        <Link href="/entrar" className="link text-sm">Voltar para entrar</Link>
       </form>
     </Moldura>
   );

@@ -125,8 +125,8 @@ export function textoVencimento(d: Date | null | undefined): string {
   const dias = diasAte(d);
   if (dias === null) return "sem data";
   if (dias === 0) return "vence hoje";
-  if (dias < 0) return `${Math.abs(dias)} dia(s) em atraso`;
-  return `em ${dias} dia(s)`;
+  if (dias < 0) return `${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"} em atraso`;
+  return `em ${dias} ${dias === 1 ? "dia" : "dias"}`;
 }
 
 /** Slug a partir do nome do plano, para o campo não ser digitado à mão. */

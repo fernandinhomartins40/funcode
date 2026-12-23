@@ -35,7 +35,7 @@ export default function Cadastro() {
   }
 
   return (
-    <Moldura titulo="Criar conta">
+    <Moldura titulo="Criar conta" subtitulo="Para maiores de 18 anos. O acesso ao curso é liberado depois da matrícula.">
       <form method="post" onSubmit={criar} className="space-y-4">
         <Aviso>{erro}</Aviso>
         <div>
@@ -48,22 +48,22 @@ export default function Cadastro() {
         </div>
         <div>
           <label htmlFor="telefone" className="rotulo">
-            Telefone <span className="font-normal text-cinza">(opcional)</span>
+            Telefone <span className="font-normal text-fraco">(opcional)</span>
           </label>
           <input id="telefone" name="telefone" type="tel" autoComplete="tel" className="campo" />
         </div>
         <CampoSenha id="senha" name="senha" rotulo="Senha (ao menos 8 caracteres)" required minLength={8} autoComplete="new-password" />
         <CampoSenha id="confirmarSenha" name="confirmarSenha" rotulo="Repita a senha" required autoComplete="new-password" />
-        <label className="flex min-h-[44px] items-center gap-3 text-sm">
-          <input type="checkbox" name="maior" required className="h-5 w-5 accent-indigo" />
+        <label className="marcar">
+          <input type="checkbox" name="maior" required />
           Tenho 18 anos ou mais
         </label>
         <button type="submit" disabled={carregando} className="btn-primario w-full">
-          {carregando ? "Criando..." : "Criar conta"}
+          {carregando ? "Criando…" : "Criar conta"}
         </button>
-        <p className="text-center text-sm">
+        <p className="text-center text-sm text-suave">
           Já tem conta?{" "}
-          <Link href="/entrar" className="inline-flex min-h-[44px] items-center font-bold text-indigo underline">Entrar</Link>
+          <Link href="/entrar" className="link">Entrar</Link>
         </p>
       </form>
     </Moldura>

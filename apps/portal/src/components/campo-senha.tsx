@@ -45,7 +45,7 @@ export function CampoSenha({
 
   return (
     <div>
-      <label htmlFor={idCampo} className="mb-1.5 block font-titulo text-sm font-bold">
+      <label htmlFor={idCampo} className="rotulo">
         {rotulo}
       </label>
 
@@ -70,7 +70,7 @@ export function CampoSenha({
           // anuncia quando o usuário chega ao botão.
           aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
           aria-pressed={visivel}
-          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-cinza transition-colors hover:text-indigo"
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-fraco transition-colors hover:text-texto"
         >
           {visivel ? (
             <EyeOff className="h-5 w-5" aria-hidden="true" />

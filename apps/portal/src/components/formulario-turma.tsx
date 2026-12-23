@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from "react";
 import type { ResultadoTurma } from "@/server/tipos";
+import { plural } from "@/lib/texto";
+import { useEnvio } from "./envio";
 
 type Acao = (
   anterior: ResultadoTurma | null,
@@ -77,21 +79,23 @@ export function FormularioTurma({
     null,
   );
 
+  // Aqui os campos ficam sempre: quem remonta o formulário depois de salvar é a `key` da página.
+  const envio = useEnvio(enviar, null);
   const [modalidade, setModalidade] = useState(inicial.modalidade);
   const ehOnline = modalidade === "ONLINE";
   const editando = Boolean(inicial.id);
 
   return (
-    <form action={enviar} className="space-y-5">
+    <form action={enviar} {...envio} className="space-y-5">
       {inicial.id && <input type="hidden" name="id" value={inicial.id} />}
 
       {estado && (
         <div
           role="status"
-          className={`rounded-md border-l-4 px-4 py-3 ${
+          className={`rounded-xl border px-4 py-3 ${
             estado.ok
-              ? "border-verde bg-verde-soft text-verde-dark"
-              : "border-vermelho bg-vermelho-soft text-vermelho-dark"
+              ? "border-lima bg-alto text-texto"
+              : "border-perigo bg-alto text-texto"
           }`}
         >
           {estado.mensagem}
@@ -101,7 +105,7 @@ export function FormularioTurma({
       {/* ---- Identificação ---- */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="nome" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="nome" className="rotulo">
             Nome da turma
           </label>
           <input
@@ -116,7 +120,7 @@ export function FormularioTurma({
         </div>
 
         <div>
-          <label htmlFor="courseId" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="courseId" className="rotulo">
             Curso
           </label>
           <select
@@ -135,7 +139,7 @@ export function FormularioTurma({
         </div>
 
         <div>
-          <label htmlFor="situacao" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="situacao" className="rotulo">
             Situação
           </label>
           <select
@@ -144,20 +148,20 @@ export function FormularioTurma({
             defaultValue={inicial.situacao}
             className="campo"
           >
-            <option value="RASCUNHO">Rascunho — ninguém entra ainda</option>
+            <option value="RASCUNHO">Rascunho, ninguém entra ainda</option>
             <option value="INSCRICOES_ABERTAS">Inscrições abertas</option>
-            <option value="EM_ANDAMENTO">Em andamento — não aceita novos</option>
+            <option value="EM_ANDAMENTO">Em andamento, não aceita novos</option>
             <option value="CONCLUIDA">Concluída</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
-          <p className="mt-1 text-sm text-cinza">
+          <p className="mt-1 text-sm text-fraco">
             Só turma com inscrições abertas recebe matrícula nova.
           </p>
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="descricao" className="mb-1 block font-titulo text-sm font-bold">
-            Descrição <span className="font-normal text-cinza">(o aluno vê)</span>
+          <label htmlFor="descricao" className="rotulo">
+            Descrição <span className="font-normal text-fraco">(o aluno vê)</span>
           </label>
           <textarea
             id="descricao"
@@ -171,7 +175,7 @@ export function FormularioTurma({
       </div>
 
       {/* ---- Modalidade e lugar ---- */}
-      <fieldset className="rounded-md border-2 border-indigo-line p-4">
+      <fieldset className="rounded-xl border-2 border-linha p-4">
         <legend className="px-2 font-titulo text-sm font-bold">
           Como e onde acontece
         </legend>
@@ -184,10 +188,10 @@ export function FormularioTurma({
           ].map((o) => (
             <label
               key={o.v}
-              className={`min-h-[44px] cursor-pointer rounded-md border-2 px-4 py-2 ${
+              className={`min-h-[44px] cursor-pointer rounded-xl border-2 px-4 py-2 ${
                 modalidade === o.v
-                  ? "border-indigo bg-indigo-soft"
-                  : "border-borda hover:border-indigo"
+                  ? "border-lima bg-alto"
+                  : "border-linha hover:border-lilas"
               }`}
             >
               <input
@@ -199,14 +203,14 @@ export function FormularioTurma({
                 className="sr-only"
               />
               <span className="font-titulo text-sm font-bold">{o.r}</span>
-              <span className="block text-xs text-cinza">{o.d}</span>
+              <span className="block text-xs text-fraco">{o.d}</span>
             </label>
           ))}
         </div>
 
         {ehOnline ? (
           <div>
-            <label htmlFor="linkOnline" className="mb-1 block font-titulo text-sm font-bold">
+            <label htmlFor="linkOnline" className="rotulo">
               Link da sala virtual
             </label>
             <input
@@ -217,7 +221,7 @@ export function FormularioTurma({
               placeholder="https://meet.google.com/..."
               className="campo"
             />
-            <p className="mt-1 text-sm text-cinza">
+            <p className="mt-1 text-sm text-fraco">
               Cada encontro pode ter um link próprio, se preferir.
             </p>
           </div>
@@ -225,7 +229,7 @@ export function FormularioTurma({
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="local" className="mb-1 block font-titulo text-sm font-bold">
+                <label htmlFor="local" className="rotulo">
                   Local
                 </label>
                 <input
@@ -238,7 +242,7 @@ export function FormularioTurma({
                 />
               </div>
               <div>
-                <label htmlFor="sala" className="mb-1 block font-titulo text-sm font-bold">
+                <label htmlFor="sala" className="rotulo">
                   Sala / bloco
                 </label>
                 <input
@@ -252,7 +256,7 @@ export function FormularioTurma({
             </div>
 
             <div>
-              <label htmlFor="endereco" className="mb-1 block font-titulo text-sm font-bold">
+              <label htmlFor="endereco" className="rotulo">
                 Endereço
               </label>
               <input
@@ -266,7 +270,7 @@ export function FormularioTurma({
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label htmlFor="cidade" className="mb-1 block font-titulo text-sm font-bold">
+                <label htmlFor="cidade" className="rotulo">
                   Cidade
                 </label>
                 <input
@@ -277,7 +281,7 @@ export function FormularioTurma({
                 />
               </div>
               <div>
-                <label htmlFor="uf" className="mb-1 block font-titulo text-sm font-bold">
+                <label htmlFor="uf" className="rotulo">
                   UF
                 </label>
                 <input
@@ -295,7 +299,7 @@ export function FormularioTurma({
               <div>
                 <label
                   htmlFor="linkOnline"
-                  className="mb-1 block font-titulo text-sm font-bold"
+                  className="rotulo"
                 >
                   Link para os encontros remotos
                 </label>
@@ -315,7 +319,7 @@ export function FormularioTurma({
       {/* ---- Período, vagas, instrutor ---- */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="inicioEm" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="inicioEm" className="rotulo">
             Início
           </label>
           <input
@@ -325,13 +329,13 @@ export function FormularioTurma({
             defaultValue={inicial.inicioEm}
             className="campo"
           />
-          <p className="mt-1 text-sm text-cinza">
+          <p className="mt-1 text-sm text-fraco">
             Preenchido sozinho ao gerar os encontros.
           </p>
         </div>
 
         <div>
-          <label htmlFor="fimEm" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="fimEm" className="rotulo">
             Término
           </label>
           <input
@@ -344,8 +348,8 @@ export function FormularioTurma({
         </div>
 
         <div>
-          <label htmlFor="vagas" className="mb-1 block font-titulo text-sm font-bold">
-            Vagas <span className="font-normal text-cinza">(vazio = sem limite)</span>
+          <label htmlFor="vagas" className="rotulo">
+            Vagas <span className="font-normal text-fraco">(vazio = sem limite)</span>
           </label>
           <input
             id="vagas"
@@ -357,15 +361,14 @@ export function FormularioTurma({
             className="campo"
           />
           {editando && inicial.inscritos ? (
-            <p className="mt-1 text-sm text-cinza">
-              {inicial.inscritos} aluno(s) já inscrito(s) — o limite não pode
-              ficar abaixo disso.
+            <p className="mt-1 text-sm text-fraco">
+              O limite não pode ficar abaixo de {plural(inicial.inscritos, "aluno inscrito", "alunos inscritos")}.
             </p>
           ) : null}
         </div>
 
         <div>
-          <label htmlFor="instrutorId" className="mb-1 block font-titulo text-sm font-bold">
+          <label htmlFor="instrutorId" className="rotulo">
             Instrutor responsável
           </label>
           <select
@@ -385,9 +388,9 @@ export function FormularioTurma({
       </div>
 
       <div>
-        <label htmlFor="observacoes" className="mb-1 block font-titulo text-sm font-bold">
+        <label htmlFor="observacoes" className="rotulo">
           Observações internas{" "}
-          <span className="font-normal text-cinza">(o aluno não vê)</span>
+          <span className="font-normal text-fraco">(o aluno não vê)</span>
         </label>
         <textarea
           id="observacoes"
@@ -401,7 +404,7 @@ export function FormularioTurma({
 
       <button type="submit" disabled={pendente} className="btn-primario">
         {pendente
-          ? "Salvando..."
+          ? "Salvando…"
           : editando
             ? "Salvar alterações"
             : "Criar turma"}
