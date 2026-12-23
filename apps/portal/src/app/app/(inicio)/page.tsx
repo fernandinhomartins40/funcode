@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@funcode/db";
 import { Aviso } from "@/components/aviso";
 import { Jornada } from "@/components/jornada";
-import { Barra, BlocoData, Onde } from "@/components/pecas";
+import { BlocoData, Onde } from "@/components/pecas";
 import { dataLonga, faixaHoraria } from "@/lib/datas";
 import { contagem, faz, hoje, plural } from "@/lib/texto";
 import { painelDoAluno } from "@/server/aluno";
@@ -71,6 +71,7 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
         <div aria-hidden="true" className="porta absolute -bottom-6 -right-3 -z-10 h-52 w-52 bg-lima sm:right-6 sm:top-5 sm:h-auto sm:w-[300px]" />
         <div aria-hidden="true" className="porta absolute -bottom-6 right-0 -z-10 h-48 w-[184px] bg-roxo-fundo sm:right-9 sm:top-8 sm:h-auto sm:w-[276px]" />
         <div className="grid min-h-[300px] content-center justify-items-start gap-4 p-6 sm:p-9 sm:pr-[340px]">
+          {situacao === "em-curso" && <p className="-mb-2 font-semibold text-lima">{feitas ? "Continue daqui" : "Comece por aqui"}</p>}
           <h1 id="destaque" className="text-[28px] font-extrabold leading-[1.1] sm:text-[40px]">
             {destaque.titulo}
           </h1>
@@ -94,7 +95,6 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
           <p className="text-sm text-suave">{total ? `${feitas} de ${plural(total, "lição concluída", "lições concluídas")}` : "Nenhuma lição liberada ainda"}</p>
         </div>
         <Jornada semanas={semanas} />
-        {total > 0 && <Barra valor={feitas} total={total} rotulo="Lições concluídas" className="mt-4 h-2" />}
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

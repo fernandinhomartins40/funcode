@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, Lock, Play } from "lucide-react";
 import { Jornada } from "@/components/jornada";
-import { Barra, Cabecalho, Vazio } from "@/components/pecas";
+import { Cabecalho, Vazio } from "@/components/pecas";
 import { plural } from "@/lib/texto";
 import { painelDoAluno, type Semana } from "@/server/aluno";
 import { exigirSessao } from "@/server/guardas";
@@ -27,7 +27,6 @@ export default async function Trilha() {
 
       <section aria-label="Progresso" className="painel">
         <Jornada semanas={semanas} emTrilha />
-        {total > 0 && <Barra valor={feitas} total={total} rotulo="Lições concluídas" className="mt-4 h-2" />}
       </section>
 
       {situacao === "sem-acesso" && (

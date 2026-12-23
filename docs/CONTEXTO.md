@@ -304,6 +304,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - Link para e-mail usa `PUBLIC_APP_URL`, nunca o cabeçalho `Host`.
 - **P2:** as cores estão em `apps/portal/tailwind.config.ts` e os componentes em `globals.css`. As telas copiadas (turma, encontros, chamada) usam os mesmos nomes de classe. Os formulários do servidor limpam os campos depois de enviar, até quando dá erro.
 - **P3:** o curso tem `slug` `fun-code` (criado por `admin:criar`) e nasce não publicado; o seed deve atualizar esse mesmo. A lição mostra só `conteudo.texto`: definir o formato e a tela. `Exercise.id` e `Missao.id` são os do contrato.
+- **P4 (página da turma no admin):** comprida demais e com a coluna da direita vazia; dividir em abas (Chamada, Encontros, Alunos, Dados).
 - **P4:** adicionar aluno à turma conta e grava sem trava: falta a trava e o teste da última vaga. A lista de pessoas mostra 100, sem páginas. Inscrição e lista de espera têm tabela (`inscricoes`), sem tela.
 - **P5:** variáveis em `apps/portal/.env.example`. O nginx precisa sobrescrever `X-Real-IP` e passar `X-Forwarded-Proto` (sem isso o limite por IP e o cookie seguro falham). Aplicar a migração com `pnpm --filter @funcode/db deploy` e criar o admin com `admin:criar`. O `start` escuta só em `127.0.0.1`: no contêiner, ajustar. Falta o Dockerfile (o `next.config` não usa `standalone`).
 - **Testes:** usam `embedded-postgres` (baixa o Postgres pelo npm), sem Docker. Rodam contra o portal construído.

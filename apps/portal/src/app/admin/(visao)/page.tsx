@@ -129,27 +129,6 @@ export default async function PainelAdmin() {
               </ul>
             </section>
           )}
-
-          <section aria-labelledby="atividade" className="painel">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 id="atividade" className="titulo-painel">Atividade recente</h2>
-              <Link href="/admin/auditoria" className="link min-h-0 text-sm">Histórico</Link>
-            </div>
-            {v.atividade.length === 0 ? (
-              <p className="text-suave">Nada registrado ainda.</p>
-            ) : (
-              <ol className="relative ml-1 border-l border-linha">
-                {v.atividade.map((r) => (
-                  <li key={r.id} className="relative pb-4 pl-4 last:pb-0">
-                    <span aria-hidden="true" className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-roxo" />
-                    <p className="text-sm font-semibold">{nomeDaAcao(r.acao)}</p>
-                    <p className="break-words text-sm text-suave">{r.resumo}</p>
-                    <p className="text-[13px] text-fraco">{faz(r.criadoEm)}, por {r.atorNome}</p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
         </div>
 
         <div className="space-y-5">
@@ -198,6 +177,26 @@ export default async function PainelAdmin() {
           </a>
         </div>
       </div>
+
+      <section aria-labelledby="atividade" className="painel">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="atividade" className="titulo-painel">Atividade recente</h2>
+          <Link href="/admin/auditoria" className="link min-h-0 text-sm">Histórico</Link>
+        </div>
+        {v.atividade.length === 0 ? (
+          <p className="text-suave">Nada registrado ainda.</p>
+        ) : (
+          <ol className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+            {v.atividade.slice(0, 6).map((r) => (
+              <li key={r.id} className="border-l-2 border-roxo pl-3">
+                <p className="text-sm font-semibold">{nomeDaAcao(r.acao)}</p>
+                <p className="break-words text-sm text-suave">{r.resumo}</p>
+                <p className="text-[13px] text-fraco">{faz(r.criadoEm)}, por {r.atorNome}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

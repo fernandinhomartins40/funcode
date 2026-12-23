@@ -72,3 +72,9 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media print { .nao-imprimir { display: none !important; } }
+
+/* Caixa de marcar: escura como os outros campos, lima quando marcada. */
+input[type="checkbox"] { appearance: none; display: grid; place-content: center; flex: none; width: 22px; height: 22px; border: 1.5px solid theme("colors.contorno"); border-radius: 6px; background: theme("colors.chao"); cursor: pointer; }
+input[type="checkbox"]::before { content: ""; width: 12px; height: 12px; background: theme("colors.noite"); clip-path: polygon(14% 47%, 0 62%, 40% 98%, 100% 20%, 85% 6%, 39% 68%); transform: scale(0); }
+input[type="checkbox"]:checked { border-color: theme("colors.lima"); background: theme("colors.lima"); }
+input[type="checkbox"]:checked::before { transform: scale(1); }

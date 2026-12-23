@@ -11,7 +11,7 @@ import { registrarAcao } from "./auditoria";
 import { exigirAdmin } from "./guardas";
 import { notificar } from "./notificacoes";
 import type { Resultado } from "./tipos";
-import { plural } from "@/lib/texto";
+import { PAPEL, plural } from "@/lib/texto";
 
 const PAPEIS: Papel[] = ["ALUNO", "INSTRUTOR", "ADMIN"];
 const falha = (mensagem: string): Resultado => ({ ok: false, mensagem });
@@ -33,7 +33,7 @@ export async function criarPessoa(_: Resultado | null, dados: FormData): Promise
   const nova = await prisma.user.create({
     data: { nome, email: email.data, papel, senhaHash: await gerarHashSenha(senha), precisaTrocarSenha: true },
   });
-  await registrarAcao(ator, { acao: "conta.criada", entidade: "User", entidadeId: nova.id, resumo: `${nome} (${papel})` });
+  await registrarAcao(ator, { acao: "conta.criada", entidade: "User", entidadeId: nova.id, resumo: `${nome} (${PAPEL[papel]})` });
   atualizar();
   return { ok: true, mensagem: `Conta criada. Senha provisória, mostrada só agora: ${senha}` };
 }
@@ -59,7 +59,7 @@ export async function definirPapel(_: Resultado | null, dados: FormData): Promis
   if (!papel) return falha("Papel inválido.");
   if (id === ator.id) return falha("Você não pode mudar o próprio papel.");
   const pessoa = await prisma.user.update({ where: { id }, data: { papel } });
-  await registrarAcao(ator, { acao: "conta.papel.alterado", entidade: "User", entidadeId: id, resumo: `${pessoa.nome}: ${papel}` });
+  await registrarAcao(ator, { acao: "conta.papel.alterado", entidade: "User", entidadeId: id, resumo: `${pessoa.nome}: ${PAPEL[papel]}` });
   atualizar(id);
   return { ok: true, mensagem: "Papel alterado." };
 }
@@ -70,7 +70,7 @@ export async function alternarSituacao(_: Resultado | null, dados: FormData): Pr
   if (id === ator.id) return falha("Você não pode suspender a própria conta.");
   const situacao = dados.get("situacao") === "SUSPENSO" ? "SUSPENSO" : "ATIVO";
   const pessoa = await prisma.user.update({ where: { id }, data: { situacao } });
-  await registrarAcao(ator, { acao: "conta.situacao.alterada", entidade: "User", entidadeId: id, resumo: `${pessoa.nome}: ${situacao}` });
+  await registrarAcao(ator, { acao: "conta.situacao.alterada", entidade: "User", entidadeId: id, resumo: `${pessoa.nome}: ${situacao === "SUSPENSO" ? "suspenso" : "ativo"}` });
   atualizar(id);
   return { ok: true, mensagem: situacao === "SUSPENSO" ? "Acesso suspenso." : "Acesso reativado." };
 }
