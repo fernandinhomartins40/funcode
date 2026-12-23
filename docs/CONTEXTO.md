@@ -249,3 +249,16 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 8. Fazer uma pergunta longa e apertar Esc: a resposta para.
 9. Em Ajustes > Voz, trocar "IA que conversa" para o Codex e repetir 5 a 8 num projeto com o Codex.
 10. Apagar a pasta `%TEMP%\codey-teste` no fim. O login das contas novas fica em pastas `.codey-*` do usuário.
+
+## 22. Primeira abertura (C4)
+
+- **Caminho:** boas-vindas e quatro passos (IA, Git, Pasta, Primeiro projeto) em `web/src/components/Inicio.tsx`; o campo do primeiro pedido recebe o foco. Todo passo tem volta, o ponto em que parou fica em `config/aluno.json` e quem já tem projeto não vê as boas-vindas. Em Ajustes > Este computador dá para refazer as checagens e ver as boas-vindas de novo.
+- **Login na própria tela** (`src/login-ia.ts`): o CLI que vem com o app (`claude auth login`, `codex app-server`) abre o navegador; o Codey mostra o link para copiar, aceita o código do Claude, cancela e desiste em 10 minutos. Link e código não são gravados nem vão para o log. O túnel (`ponte.ts`) recusa `/api/login*`. Só se entra em conta nova da IA oferecida.
+- **Contas já logadas neste PC:** mantido como estava. Só aparecem pastas `.codey-*`; o aluno entra de novo dentro do Codey, separado do Fuseco e do CLI dele.
+- **Desligar uma IA (D3):** `src/ofertas.ts`, campo `oferecida`. Nada foi retirado agora. O Antigravity aparece só em Ajustes.
+- **Git:** o app procura no PATH e nas pastas de instalação, leva à página oficial de download (não instala nada) e confere de novo sem precisar reabrir. Dá para adiar e criar mesmo assim, sem histórico de versões nem envio ao GitHub. Nome e e-mail só são pedidos se faltarem e vão apenas para o `.git` dos repositórios que o Codey cria; a configuração global não é tocada.
+- **Pasta dos projetos:** sugestão `%USERPROFILE%\ProjetosCodey`. Recusa raiz de disco, pasta sem permissão de escrita e menos de 0,5 GB livres; avisa abaixo de 5 GB e em pasta do OneDrive. Nada é apagado nem movido.
+- **Dados de quem usa:** `apps/codey/config/*` fica fora do Git, menos `perfis.json` e `projetos.json`, que são os únicos dessa pasta que entram no instalador. **Para a C6:** arquivo novo de configuração que precise ir no pacote tem de ser listado em `electron-builder.yml`.
+- **Como foi provado:** app empacotado sem instalar (`electron-builder --dir`), com usuário e pastas de teste, PATH sem Git nem CLIs, só pelo teclado, em 1280 x 800. O Git "aparecendo" foi simulado com uma junção; o login concluído, com credencial falsa e um modelo falso local. O login real foi aberto até o link e cancelado. **Falta (dono ou C6):** um usuário novo do Windows de verdade e um login completado com conta real.
+- **Conversa e plano não leem o `settings.json` da conta** (turno fechado); o trabalho no projeto lê.
+- **Para a C5:** sem conta, a Central não convida a conectar a IA (só "Nenhum projeto ainda"; o Novo projeto manda ir a Ajustes, Contas); o aviso "Falta baixar a voz" continua fixo; os títulos de Ajustes > Este computador ficam apagados; sem a voz, cada resposta falada gera o 409 da seção 21 no console.
