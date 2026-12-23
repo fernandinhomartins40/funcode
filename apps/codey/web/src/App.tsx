@@ -4,7 +4,7 @@ import { ProjetoAberto } from "@/components/ProjetoAberto";
 import { CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { aoErro, post, responder, useEstado } from "@/lib/socket";
 import { avisoFalado, falar, notificar, pedirNotificacaoNoPrimeiroClique, textoFalado } from "@/lib/avisos";
-import { agenteAberto, agenteOcupado, ordenar, primeiroPedido, rotaAgente } from "@/lib/projetos";
+import { agenteAberto, agenteOcupado, ordenar, pedidoDaTela, rotaAgente } from "@/lib/projetos";
 import { Button } from "@/components/ui/button";
 import { BotaoMicCampo, FaixaVoz } from "@/components/Voz";
 import { useVoz } from "@/lib/voz";
@@ -25,6 +25,10 @@ import { useGuia, useMissao } from "@/lib/ensino";
 import { Topo, type Aba } from "@/components/Topo";
 import { X } from "lucide-react";
 import type { ProjetoResumo, Provedor } from "../../src/tipos";
+
+/** O pedido que se vê: o do foco ou o primeiro que não está escondido. */
+const pidNaTela = (foco: Element | null) =>
+  (foco?.closest<HTMLElement>("[data-pid]") ?? [...document.querySelectorAll<HTMLElement>("[data-pid]")].find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })))?.dataset.pid;
 
 // O projeto aberto fica no hash, para o Voltar do navegador funcionar.
 const projetoDoHash = () => decodeURIComponent(location.hash.match(/^#projeto-(.+)/)?.[1] ?? "") || undefined;
@@ -180,8 +184,8 @@ export default function App() {
   }, [erro]);
 
   // Atalhos de teclado. Lidos via ref para não religar o listener a cada evento do servidor.
-  // Enter e Esc respondem só ao pedido que está na tela: na Central é o da pílula (o primeiro); em Contas, nenhum.
-  const emTela = aba === "projetos" ? aberto : aba === "central" ? projetos.find((p) => p.permissoes.length) : undefined;
+  // Enter e Esc respondem só ao pedido que se vê (data-pid): nunca a um de outro projeto ou de uma vista escondida.
+  const emTela = aba === "projetos" ? aberto : undefined;
   const abasEmTela = aba === "projetos" ? abas : {};
   const podeResponder = aba === "central" || aba === "projetos";
   const teclado = { projetos, aberto: emTela, busca, abas: abasEmTela, abrir, podeResponder, podeParar: aba === "projetos" };
@@ -219,21 +223,18 @@ export default function App() {
       if (e.repeat || campoDeTexto(foco) || foco?.closest("[role=menu]")) return;
       // Enter em link, aba, opção ou campo de marcar também já tem ação própria: não aprova um pedido junto.
       if (e.key === "Enter" && !foco?.closest("button, a, summary, input, [role]:not([role=log]):not([role=group])")) {
-        const alvo = aberto?.permissoes.length ? aberto : projetos.find((p) => p.permissoes.length);
-        const q = alvo && primeiroPedido(alvo, abas[alvo.id]);
-        if (alvo && q) {
+        const q = pedidoDaTela(projetos, pidNaTela(foco));
+        if (q) {
           e.preventDefault();
-          void responder(alvo.id, q.provedor, q.pedido.id, true);
+          void responder(q.projeto, q.provedor, q.pid, true);
         }
       }
-      if (e.key === "Escape" && aberto?.permissoes.length) {
-        // Pedido em foco primeiro; ele pode não ser o primeiro da aba.
-        const emFoco = foco?.closest<HTMLElement>("[data-pid]")?.dataset.pid;
-        const dono = aberto.agentes.find((a) => a.permissoes.some((x) => x.id === emFoco));
-        const q = primeiroPedido(aberto, abas[aberto.id]);
-        e.preventDefault();
-        if (dono && emFoco) void responder(aberto.id, dono.provedor, emFoco, false);
-        else if (q) void responder(aberto.id, q.provedor, q.pedido.id, false);
+      if (e.key === "Escape" && !foco?.closest("[role=dialog]")) {
+        const q = pedidoDaTela(projetos, pidNaTela(foco));
+        if (q) {
+          e.preventDefault();
+          void responder(q.projeto, q.provedor, q.pid, false);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -410,7 +411,6 @@ export default function App() {
           focarPedido={focarPedido}
           onFocado={() => setFocarPedido(false)}
           guia={guia}
-          missao={missao}
           onExemplo={() => irPara("oficina")}
         />
       ) : projetos.length > 0 ? (

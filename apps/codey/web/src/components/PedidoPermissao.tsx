@@ -2,6 +2,7 @@ import type { PermissaoResumo, Provedor } from "../../../src/tipos";
 import { NOME_PROVEDOR } from "@/lib/projetos";
 import { PontoIa } from "./Gaveta";
 import { MeExplica } from "./MeExplica";
+import { TextoDoPedido } from "./TextoDoPedido";
 
 /** Cada motor nomeia a ferramenta do seu jeito: Bash, shell e apply_patch; o Antigravity manda um título pronto. */
 function titulo(ferramenta: string, provedor: Provedor) {
@@ -19,7 +20,7 @@ export function PedidoPermissao({ pedido, provedor, outros, pasta, onResponder }
         <b>{NOME_PROVEDOR[provedor]}</b> {titulo(pedido.ferramenta, provedor)}
         {outros > 0 && <span className="ml-auto">mais {outros}</span>}
       </div>
-      <code title={pedido.resumo}>{pedido.resumo}</code>
+      <TextoDoPedido texto={pedido.resumo} />
       <MeExplica ferramenta={pedido.ferramenta} resumo={pedido.resumo} pasta={pasta}>
         <button type="button" className="botao claro" title="Enter" onClick={() => onResponder(true)}>
           Permitir

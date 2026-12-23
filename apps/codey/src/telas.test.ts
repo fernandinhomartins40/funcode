@@ -1,0 +1,58 @@
+// O que as telas mostram, montadas pelo mesmo Vite do painel e sem navegador.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer, type ViteDevServer } from "vite";
+
+let vite: ViteDevServer;
+before(async () => {
+  const guardado = { getItem: () => null, setItem() {}, removeItem() {} };
+  Object.assign(globalThis, { localStorage: guardado, sessionStorage: guardado });
+  vite = await createServer({ configFile: fileURLToPath(new URL("../web/vite.config.ts", import.meta.url)), server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
+});
+after(() => vite.close());
+
+const nada = () => {};
+const pedido = { id: "p1", ferramenta: "Bash", resumo: "echo ok\nrm -rf segredo-no-fim", podeSempre: true };
+const agente = { provedor: "claude", perfil: "a", status: "aguardando_permissao", atividade: "", ultimoResumo: "", atualizadoEm: 0, permissoes: [pedido], log: [], filaPendente: 0, cobranca: "assinatura", temChave: false, pasta: "C:\\loja", isolado: false };
+const projeto = { id: "loja", nome: "Loja", pasta: "C:\\loja", prioridade: 1, status: "aguardando_permissao", atividade: "", permissoes: [pedido], agentes: [agente] };
+const assistente = { fase: "parado", falas: [], estado: { preferencias: {} } };
+
+test("projeto seu, sem missão: o guia diz isso e não mostra os passos do exemplo", async () => {
+  const { ProjetoAberto } = await vite.ssrLoadModule("/src/components/ProjetoAberto.tsx");
+  const { MISSAO_EXEMPLO } = await import("./ensino/exemplo.js");
+  const missao = { missao: MISSAO_EXEMPLO, passo: 0, irPara: nada, feitos: [], exercicios: [] };
+  const html = renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, guia: true, missao, onExemplo: nada }));
+  for (const p of MISSAO_EXEMPLO.passos) assert.ok(!html.includes(p.titulo), p.titulo);
+  assert.match(html, /Este projeto não tem missão/);
+  assert.match(html, /Abrir a missão de exemplo/);
+});
+
+test("pedido no Início: o comando aparece inteiro e com a marca que o teclado procura", async () => {
+  const { Central } = await vite.ssrLoadModule("/src/components/Central.tsx");
+  const { MISSAO_EXEMPLO } = await import("./ensino/exemplo.js");
+  const html = renderToStaticMarkup(createElement(Central, { projetos: [projeto], perfis: [], assistente, conectado: true, onEscolher: nada, onMic: nada, onAbrir: nada, onNovo: nada, onProjetos: nada, onBaixarVoz: nada, semConta: false, onContas: nada, guia: true, missao: { missao: MISSAO_EXEMPLO, passo: 0, irPara: nada, feitos: [], exercicios: [] }, onOficina: nada, onExercicios: nada, reserva: 0 }));
+  assert.match(html, /<code[^>]*>[^<]*rm -rf segredo-no-fim[^<]*<\/code>/);
+  assert.match(html, /data-pid="p1"/);
+});
+
+test("Enter e Esc: só o pedido que está na tela; sem pedido à vista, nada", async () => {
+  const { pedidoDaTela } = await vite.ssrLoadModule("/src/lib/projetos.ts");
+  assert.deepEqual(pedidoDaTela([projeto], "p1"), { projeto: "loja", provedor: "claude", pid: "p1" });
+  assert.equal(pedidoDaTela([projeto], undefined), undefined);
+  assert.equal(pedidoDaTela([projeto], "outro"), undefined);
+});
+
+test("legenda nunca sobe na esfera, em qualquer altura de janela e de legenda", async () => {
+  const { posicoes } = await vite.ssrLoadModule("/src/lib/orbita.ts");
+  for (const [w, h] of [[1280, 560], [1280, 620], [1920, 900], [1000, 480]])
+    for (const leg of [60, 120, 180, 260, 340, 420]) {
+      const p = posicoes(w, h, 3, leg);
+      if (p.cabe) assert.ok(p.legenda >= p.base, `${w}x${h}, legenda de ${leg}`);
+      assert.ok(p.legenda + leg <= h || p.legenda === 0);
+    }
+  const solta = posicoes(1280, 560, 3, 60); // com espaço, o desenho aprovado não muda
+  assert.equal(solta.cy, 560 * 0.43);
+});

@@ -124,7 +124,7 @@ test("turno com texto em pedaços e tool call", async () => {
 test("permissão aprovada uma vez, sempre e negada", async () => {
   for (const [resposta, esperado] of [
     [{ permitir: true }, "escolha:sim"],
-    [{ permitir: true, sempre: true }, "escolha:sempre"],
+    [{ permitir: true, sempre: true }, "escolha:sim"], // quem lembra o "sempre" é o Codey, pelo pedido exato
     [{ permitir: false }, "escolha:nao"],
   ] as const) {
     const { p, visto } = turno("permissao", { resposta });

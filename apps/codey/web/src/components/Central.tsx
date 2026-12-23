@@ -8,12 +8,13 @@ import { useLinha } from "@/lib/socket";
 import { COR_IA, criarNucleo, type EstadoNucleo } from "@/lib/nucleo";
 import { nivelMicrofone, nivelVoz } from "@/lib/nivel";
 import { responder } from "@/lib/socket";
+import { posicoes } from "@/lib/orbita";
 import { MeExplica } from "./MeExplica";
+import { TextoDoPedido } from "./TextoDoPedido";
 import { CicloPedido } from "./CicloPedido";
 import type { MissaoNaTela } from "@/lib/ensino";
 import { anelDoGuia, faseDoCiclo } from "../../../src/ensino/anel";
 
-const CELULAR = 760; // largura da área; igual ao corte do CSS
 const ROTULO: Record<EstadoNucleo, string> = { espera: "Em espera", ouvindo: "Ouvindo", pensando: "Pensando", falando: "Falando" };
 const NUMEROS = ["Nenhum", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez"];
 const lista = (nomes: string[]) => (nomes.length < 2 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`);
@@ -45,29 +46,6 @@ function situacao(p: ProjetoResumo): string {
   if (ias.length) return lista(ias.map((i) => NOME_PROVEDOR[i]));
   if (p.pausadoAte && p.pausadoAte > Date.now()) return `Pausado até ${hora(p.pausadoAte)}`;
   return { parado: "Parado", pronto: "Pronto", erro: "Com erro", em_espera: "Na fila", pausado_limite: "Pausado", trabalhando: "Trabalhando", aguardando_permissao: "Esperando você" }[p.status];
-}
-
-/**
- * Lugar do núcleo e de cada projeto. Computador: elipse em volta do anel, da esquerda embaixo à direita embaixo
- * passando por cima (a legenda fica livre). Celular: duas colunas embaixo do núcleo, o último no meio se sobrar.
- */
-// Até quatro projetos: os lugares do desenho aprovado, em cima primeiro, para os dois lados ficarem em equilíbrio.
-const POUCOS: Record<number, number[]> = { 1: [-1.57], 2: [-2.55, -0.6], 3: [-2.55, -1.57, -0.6], 4: [-3.53, -2.55, -0.6, 0.39] };
-function posicoes(W: number, H: number, n: number) {
-  const celular = W < CELULAR;
-  const cx = W / 2;
-  const cy = celular ? H * 0.2 : H * 0.43;
-  const r = celular ? Math.min(W * 0.2, H * 0.1) : Math.min(W * 0.12, H * 0.17);
-  const ox = Math.min(W * 0.37, r * 3.6);
-  const oy = Math.min(H * 0.36, r * 2.2);
-  const base = cy + r * 1.75;
-  const pontos = Array.from({ length: n }, (_, i) => {
-    if (celular) return { x: i === n - 1 && n % 2 ? cx : cx + (i % 2 ? 1 : -1) * W * 0.24, y: base + 34 + Math.floor(i / 2) * 58 };
-    const a = POUCOS[n]?.[i] ?? -3.53 + (i * 3.92) / (n - 1);
-    return { x: cx + Math.cos(a) * ox, y: Math.max(34, cy + Math.sin(a) * oy) };
-  });
-  const legenda = celular ? base + 34 + (Math.ceil(n / 2) - 1) * 58 + 42 : base + 18;
-  return { celular, cx, cy, r, pontos, legenda };
 }
 
 /** Onde o dono soltou cada cartão, em fração da área (vale em qualquer tamanho de janela); computador e celular têm cada um o seu. */
@@ -137,7 +115,7 @@ export function Central({
   const [texto, setTexto] = useState("");
 
   const estado: EstadoNucleo = a.fase === "ouvindo" || a.fase === "pensando" || a.fase === "falando" ? a.fase : "espera";
-  const celular = tamanho.w > 0 && tamanho.w < CELULAR;
+  const celular = tamanho.w > 0 && posicoes(tamanho.w, tamanho.h, 0).celular;
   const max = celular ? 6 : 7;
   // Quem precisa de você e quem trabalha entram primeiro; na tela a ordem é a da prioridade, para ninguém pular de lugar.
   const orbita = useMemo(() => {
@@ -147,7 +125,7 @@ export function Central({
       .slice(0, max)
       .sort((x, y) => x.prioridade - y.prioridade);
   }, [projetos, max]);
-  const lugar = posicoes(tamanho.w, tamanho.h, orbita.length);
+  const lugar = posicoes(tamanho.w, tamanho.h, orbita.length, tamanho.leg);
 
   // ---------- Cartões que o dono arrasta ----------
   const { soltos, setSoltos, guardar } = useSoltos(celular);
@@ -222,7 +200,6 @@ export function Central({
   const roda = pede && ["Bash", "PowerShell", "shell"].includes(pede.pedido.ferramenta);
   const alvoGaveta = gaveta ? projetos.find((p) => p.id === gaveta) : undefined;
   const padraoGaveta = orbita.find(precisa) ?? orbita.find((p) => trabalhando(p).length) ?? orbita[0];
-  const topoLegenda = Math.max(0, Math.min(lugar.legenda, tamanho.h - tamanho.leg - 10));
   // Aviso da voz: aparece uma vez, com "Agora não". Depois disso o microfone e os Ajustes continuam oferecendo.
   const [vozAdiada, setVozAdiada] = useState(() => localStorage.getItem("voz-aviso") === "nao");
   const fase = faseDoCiclo({ planejando: false, trabalhando: projetos.some((p) => trabalhando(p).length > 0) });
@@ -230,7 +207,7 @@ export function Central({
   const cantos = !reserva && !pede;
 
   return (
-    <main className={`central${cantos ? " com-cantos" : ""}${reserva > 0 && tamanho.h < 260 ? " apertado" : ""}`} data-estado={estado}>
+    <main className={`central${cantos ? " com-cantos" : ""}${tamanho.h > 0 && ((reserva > 0 && tamanho.h < 260) || !lugar.cabe) ? " apertado" : ""}`} data-estado={estado}>
       <h1 className="sr-only">Início</h1>
       <section className="palco" ref={palco} aria-label="Codey e os projetos">
         <canvas ref={tela} className="nucleo" role="img" aria-label={`Codey: ${ROTULO[estado].toLowerCase()}${guia ? `. Anel: passo ${m.passo + 1} de ${m.missao.passos.length} da missão de exemplo` : ""}`} />
@@ -305,7 +282,7 @@ export function Central({
             <RotateCcw size={14} aria-hidden="true" /> Voltar os cartões ao lugar
           </button>
         )}
-        <div className="legenda" ref={legenda} style={{ top: topoLegenda }}>
+        <div className="legenda" ref={legenda} style={{ top: lugar.legenda }}>
           <div className="estado" role="status">
             {rotulo}
           </div>
@@ -328,11 +305,11 @@ export function Central({
             </button>
           )}
           {pede && (
-            <div className="precisa vidro" role="group" aria-label={`Pedido de ${NOME_PROVEDOR[pede.ag.provedor]} em ${pede.p.nome}`}>
+            <div data-pid={pede.pedido.id} className="precisa vidro" role="group" aria-label={`Pedido de ${NOME_PROVEDOR[pede.ag.provedor]} em ${pede.p.nome}`}>
               <span>
                 {NOME_PROVEDOR[pede.ag.provedor]} em {pede.p.nome} {roda ? "quer rodar" : `quer usar ${pede.pedido.ferramenta}`}
               </span>
-              <code title={pede.pedido.resumo}>{pede.pedido.resumo.split("\n")[0]}</code>
+              <TextoDoPedido texto={pede.pedido.resumo} />
               <MeExplica key={pede.pedido.id} ferramenta={pede.pedido.ferramenta} resumo={pede.pedido.resumo} pasta={pede.p.pasta}>
                 <button type="button" className="botao claro" onClick={() => void responder(pede.p.id, pede.ag.provedor, pede.pedido.id, true)}>
                   Permitir

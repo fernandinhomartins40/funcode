@@ -147,12 +147,13 @@ export function criarMotorAntigravity(comando: () => ComandoBase = () => ({ exe:
         const caminhos: string[] = (t.locations ?? []).map((l: any) => l?.path).filter(Boolean);
         if (t.kind === "edit" && caminhos.length && caminhos.every((c) => edicaoLivre(op.pasta, c))) return escolher(opcao("allow_once", "allow_always"));
         const r = await op.eventos.pedirPermissao(
-          { ferramenta: t.title || t.kind || "ferramenta", resumo: resumoDaFerramenta(t), podeSempre: !!opcao("allow_always") },
+          { ferramenta: t.title || t.kind || "ferramenta", resumo: resumoDaFerramenta(t), podeSempre: t.kind === "execute" && !!t.rawInput },
           fim.signal,
         );
         if (fim.signal.aborted) return escolher(undefined);
         if (!r.permitir) return escolher(opcao("reject_once", "reject_always"));
-        return escolher(r.sempre ? opcao("allow_always", "allow_once") : opcao("allow_once", "allow_always"));
+        // Só esta vez: o "sempre" do agy pode valer para mais do que o aluno leu. Quem lembra o pedido exato é a Sessao.
+        return escolher(opcao("allow_once"));
       },
     });
 

@@ -25,7 +25,13 @@ export const rotaAgente = (projetoId: string, provedor: Provedor) => `/projetos/
 /** A aba escolhida, se o agente ainda existe; senão o principal. */
 export const agenteAberto = (p: ProjetoResumo, aba?: Provedor) => p.agentes.find((a) => a.provedor === aba) ?? p.agentes[0];
 
-/** O pedido que Enter e Esc respondem: o da aba aberta; senão o primeiro do projeto. */
+/** De quem é o pedido que está na tela. Sem um pedido à vista, Enter e Esc não respondem nada. */
+export function pedidoDaTela(projetos: ProjetoResumo[], pid?: string) {
+  for (const p of projetos) for (const a of p.agentes) if (pid && a.permissoes.some((x) => x.id === pid)) return { projeto: p.id, provedor: a.provedor, pid };
+  return undefined;
+}
+
+/** O pedido que o projeto mostra: o da aba aberta; senão o primeiro. */
 export function primeiroPedido(p: ProjetoResumo, aba?: Provedor) {
   const aberto = agenteAberto(p, aba);
   const a = aberto?.permissoes.length ? aberto : p.agentes.find((x) => x.permissoes.length);

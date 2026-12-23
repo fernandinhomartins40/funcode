@@ -26,7 +26,7 @@ import { contaLogada, motorDe } from "./motores/index.js";
 import { PROVEDORES, type InfoLimite, type Provedor } from "./motores/contrato.js";
 import { perguntar } from "./pergunta.js";
 import { contaPadrao } from "./jarvis/fluxos.js";
-import { hostLocal, origemLocal, pedidoLocal } from "./origem.js";
+import { CABECALHOS_DO_PAINEL, deOutroSite, hostLocal, origemLocal, pedidoLocal } from "./origem.js";
 import { registrarPonte } from "./ponte.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
@@ -169,7 +169,10 @@ const app = express();
 // Host local em tudo (DNS rebinding); Origin do painel em tudo que age (CSRF). curl não manda Origin.
 app.use((req, res, next) => {
   const leitura = req.method === "GET" || req.method === "HEAD";
-  if (hostLocal(req.headers.host, PORTA) && (leitura || origemLocal(req.headers.origin, PORTA))) return next();
+  // No desenvolvimento o Vite põe scripts soltos na página: a política só vale no painel compilado.
+  if (!DEV) res.set(CABECALHOS_DO_PAINEL);
+  const deFora = req.path.startsWith("/api") && deOutroSite(req.get("sec-fetch-site"));
+  if (hostLocal(req.headers.host, PORTA) && !deFora && (leitura || origemLocal(req.headers.origin, PORTA))) return next();
   res.status(403).json({ erro: "Pedido recusado: só o próprio painel pode agir aqui." });
 });
 app.use("/api", express.json());

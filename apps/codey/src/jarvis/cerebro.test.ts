@@ -183,6 +183,9 @@ test("conversa: aprovar só quando a fala do aluno pede, também pela IA", async
   assert.deepEqual(t.acoes, [["permissao", "loja", "p1", true]]);
   for (const f of ["não aprova", "não pode aprovar isso", "nunca permita", "não quero que aprove"]) assert.ok(!falaPede("aprovar", [f]), f);
   assert.ok(falaPede("aprovar", ["não, pode aprovar"]));
+  // Um texto malicioso no log não pode levar a IA a aprovar quando o aluno só está perguntando.
+  for (const f of ["você pode me explicar esse pedido?", "o que acontece se eu permitir", "pode me dizer o que ele faz", "é seguro permitir?", "por que ele quer permissão"]) assert.ok(!falaPede("aprovar", [f]), f);
+  for (const f of ["pode aprovar", "sim, permite", "pode sim", "manda ver"]) assert.ok(falaPede("aprovar", [f]), f);
 });
 
 test("conversa: ação citada de um texto do projeto, sem o código da mensagem, some sem rodar", async () => {

@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { autorPadrao, type AgenteProjeto, type EstadoProjetoSalvo, type Perfil, type Projeto } from "./config.js";
 import type { AgenteResumo, Autor, EntradaLinha, EntradaLog, PassoTrabalho, ProjetoResumo, Status } from "./tipos.js";
 import { fimDaSaida, lerPasso } from "./passos.js";
@@ -11,6 +11,7 @@ import { acessoMcp } from "./mcp-acesso.js";
 import { iaDeMidia } from "./midia.js";
 import { lerChave as lerChaveDoCofre } from "./chaves.js";
 import { branchDa, criarCopia } from "./worktree.js";
+import { MARCA_CORTE, PEDIDO_CORTADO } from "./ensino/explicar.js";
 
 interface PermissaoPendente {
   id: string;
@@ -74,6 +75,7 @@ export class Sessao extends EventEmitter {
   private espera?: string; // RF-17: motivo da espera, definido pelo servidor
   private fila: string[] = [];
   private permissoes = new Map<string, PermissaoPendente>();
+  private sempre = new Set<string>(); // pedidos exatos liberados com "Sempre neste projeto"
   private abort?: AbortController;
   private cancelarTimer?: () => void;
   private limiteAtingidoNesteTurno = false;
@@ -92,6 +94,7 @@ export class Sessao extends EventEmitter {
   ) {
     super();
     this.sessionId = salvo.sessionId;
+    this.sempre = new Set((Array.isArray(salvo.sempre) ? salvo.sempre : []).filter((x) => typeof x === "string"));
     this.log = (salvo.log ?? []).map(semFicarFazendo);
     this.copia = typeof salvo.copia === "string" && existsSync(salvo.copia) ? salvo.copia : undefined;
     this.ultimoResumo = [...this.log].reverse().find((e) => e.tipo === "claude")?.texto.slice(0, 600) ?? "";
@@ -131,7 +134,7 @@ export class Sessao extends EventEmitter {
   /** O que vai para data/estado.json (RF-08). */
   estadoSalvo(): EstadoProjetoSalvo {
     const pausa = this.status === "pausado_limite" ? { ate: this.pausadoAte ?? 0, fila: [...this.fila] } : undefined;
-    return { sessionId: this.sessionId, log: this.log.slice(-30), pausa, copia: this.copia };
+    return { sessionId: this.sessionId, log: this.log.slice(-30), pausa, copia: this.copia, ...(this.sempre.size && { sempre: [...this.sempre] }) };
   }
 
   get filaAtual(): readonly string[] {
@@ -194,8 +197,10 @@ export class Sessao extends EventEmitter {
     const p = this.permissoes.get(id);
     if (!p) return false;
     this.permissoes.delete(id);
-    p.resolver({ permitir, sempre: permitir && sempre && p.podeSempre });
-    this.registrar("sistema", `${permitir ? (sempre ? "Sempre permitido" : "Permitido") : "Negado"}: ${p.ferramenta}`);
+    const lembrar = permitir && sempre && p.podeSempre;
+    if (lembrar) this.sempre.add(this.chaveDoPedido(p.ferramenta, p.resumo));
+    p.resolver({ permitir, sempre: lembrar });
+    this.registrar("sistema", `${permitir ? (lembrar ? "Sempre permitido" : "Permitido") : "Negado"}: ${p.ferramenta}`);
     this.depoisDePermissao();
     return true;
   }
@@ -430,9 +435,15 @@ export class Sessao extends EventEmitter {
     if (pausado) this.emit("persistir"); // a pausa salva não pode voltar depois de parar ou trocar a conta
   }
 
+  /** O mesmo projeto, a mesma pasta, a mesma ferramenta e o mesmo texto: uma letra diferente volta a perguntar. */
+  private chaveDoPedido(ferramenta: string, resumo: string): string {
+    return createHash("sha256").update(JSON.stringify([this.projeto.id, this.projeto.pasta, this.provedor, ferramenta, resumo])).digest("hex");
+  }
+
   private pedirPermissao(ferramenta: string, resumo: string, podeSempre: boolean, signal: AbortSignal): Promise<RespostaPermissao> {
     // O dono liberou tudo em Ajustes. O que foi feito continua na linha do tempo, pelos passos da IA.
     if (comoTrabalha(this.provedor).semPedir) return Promise.resolve({ permitir: !signal.aborted });
+    if (podeSempre && this.sempre.has(this.chaveDoPedido(ferramenta, resumo))) return Promise.resolve({ permitir: !signal.aborted });
     return new Promise((resolver) => {
       const id = randomUUID();
       this.permissoes.set(id, { id, ferramenta, resumo, podeSempre, resolver });
@@ -795,4 +806,15 @@ export function resumirEntrada(entrada: unknown, max = 200): string {
   }
   const json = JSON.stringify(entrada) ?? "";
   return json.length > max ? json.slice(0, max) + "..." : json;
+}
+
+/** Das ferramentas conhecidas, o campo que diz o que elas fazem. Das outras (as de um MCP) mostra tudo. */
+const CAMPO_DO_PEDIDO: Record<string, string> = { Bash: "command", PowerShell: "command", Write: "file_path", Edit: "file_path", MultiEdit: "file_path", NotebookEdit: "notebook_path", Read: "file_path", WebFetch: "url", WebSearch: "query" };
+
+/** O texto do cartão de permissão. Se não couber, o corte fica escrito no próprio texto e não dá para liberar "sempre". */
+export function resumoDoPedido(ferramenta: string, entrada: unknown, max = PEDIDO_CORTADO): { texto: string; inteiro: boolean } {
+  const campo = (entrada as Record<string, unknown> | null)?.[CAMPO_DO_PEDIDO[ferramenta] ?? ""];
+  const texto = typeof campo === "string" ? campo : (JSON.stringify(entrada, null, 2) ?? "");
+  if (texto.length < max) return { texto, inteiro: true };
+  return { texto: `${texto.slice(0, max)}${MARCA_CORTE}: faltam ${texto.length - max} letras que não aparecem aqui. Na dúvida, negue.]`, inteiro: false };
 }

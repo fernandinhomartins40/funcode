@@ -1,6 +1,7 @@
 import { IDIOMA } from "./idioma.js";
 // Motor do Claude: Claude Agent SDK. Extraído da Sessao (antes só Claude); o comportamento é o mesmo.
 import { execFile } from "node:child_process";
+import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -13,8 +14,7 @@ import {
 import { NOME_MCP, type InfoLimite, type Motor, type OpcoesTurno, type ResultadoTurno, type UsoTurno } from "./contrato.js";
 import { ambienteDoPerfil, copiarHistoricoDaSessao } from "../perfis.js";
 import { acharClaude } from "../gestao-login.js";
-import { resumirEntrada } from "../sessoes.js";
-import { PEDIDO_CORTADO } from "../ensino/explicar.js";
+import { resumoDoPedido } from "../sessoes.js";
 
 export const MSG_SEM_LOGIN = "Conta Claude sem login. Clique em Entrar na conta.";
 export const MSG_CHAVE_RECUSADA = "Chave de API recusada pela Anthropic.";
@@ -26,6 +26,21 @@ const soAvisoDoSdk = (texto: string) => /^(not logged in|invalid api key)\b/i.te
 
 const textoDoResultado = (c: unknown): string =>
   typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => (x?.type === "text" ? x.text : "")).filter(Boolean).join("\n") : "";
+
+const MAX_INSTRUCOES = 40_000;
+/** O CLAUDE.md da raiz do projeto, como texto. Atalho para outro arquivo não vale: levaria à IA algo de fora do projeto. */
+export function instrucoesDoProjeto(pasta: string): string {
+  const arquivo = join(pasta, "CLAUDE.md");
+  try {
+    if (!lstatSync(arquivo).isFile()) return "";
+    return `\n\nInstruções do projeto (CLAUDE.md):\n${readFileSync(arquivo, "utf8").slice(0, MAX_INSTRUCOES)}`;
+  } catch {
+    return ""; // o projeto não tem
+  }
+}
+
+/** Ferramentas em que "Sempre" quer dizer este mesmo comando ou endereço. Em arquivo, o conteúdo mudaria sem ninguém ver. */
+const REPETE_IGUAL = new Set(["Bash", "PowerShell", "WebFetch"]);
 
 /** utilization vem em 0-1 ou 0-100; resetsAt em segundos ou ms. Pausa só se recusou e não há excedente liberado. */
 export function infoDoLimite(info: SDKRateLimitInfo): InfoLimite {
@@ -91,23 +106,23 @@ export function criarMotorClaude(consultar: typeof queryDoSdk = queryDoSdk): Mot
           ...comum,
           resume: op.sessaoId,
           permissionMode: "acceptEdits", // sem isto o SDK usa 'auto' (RF-09)
-          settingSources: ["user", "project", "local"],
-          systemPrompt: { type: "preset", preset: "claude_code", append: IDIOMA }, // o dono só lê português
+          // Só a configuração da conta. .claude/settings*.json e .mcp.json do projeto rodam comandos (hooks, apiKeyHelper,
+          // servidores) e trocam o endereço da IA sem passar pelo cartão: projeto baixado da internet não pode fazer isso.
+          settingSources: ["user"],
+          systemPrompt: { type: "preset", preset: "claude_code", append: instrucoesDoProjeto(op.pasta) + IDIOMA }, // o dono só lê português
           settings: { language: "Português do Brasil" },
           // MCP do codey: as ferramentas dele rodam sem pedido no painel (o turno de mídia pede o que precisar).
           ...(op.mcp && {
             mcpServers: { [NOME_MCP]: { type: "http" as const, url: op.mcp.url, headers: { Authorization: `Bearer ${op.mcp.chave}` }, timeout: 1_800_000 } },
             allowedTools: [`mcp__${NOME_MCP}`],
           }),
-          canUseTool: async (ferramenta, entrada, { signal, suggestions }): Promise<PermissionResult> => {
-            const r = await op.eventos.pedirPermissao(
-              // Quem aprova precisa ver o pedido inteiro: cortado em 200 letras, o fim de um comando ficava escondido.
-              { ferramenta, resumo: resumirEntrada(entrada, PEDIDO_CORTADO), podeSempre: (suggestions?.length ?? 0) > 0 },
-              signal,
-            );
+          canUseTool: async (ferramenta, entrada, { signal }): Promise<PermissionResult> => {
+            // Quem aprova precisa ver o pedido inteiro. O "Sempre" quem lembra é a Sessao, pelo pedido exato: as sugestões do
+            // SDK liberam mais do que o aluno leu (a pasta-pai inteira, o site inteiro).
+            const { texto, inteiro } = resumoDoPedido(ferramenta, entrada);
+            const r = await op.eventos.pedirPermissao({ ferramenta, resumo: texto, podeSempre: inteiro && REPETE_IGUAL.has(ferramenta) }, signal);
             if (op.sinal.aborted) return { behavior: "deny", message: "Sessão interrompida.", interrupt: true };
             if (!r.permitir) return { behavior: "deny", message: "Negado pelo usuário no painel." };
-            if (r.sempre && suggestions?.length) return { behavior: "allow", updatedPermissions: suggestions };
             return { behavior: "allow" };
           },
         },

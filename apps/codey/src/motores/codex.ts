@@ -174,15 +174,15 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
     }
     if (method === "item/commandExecution/requestApproval") {
       const q = params as P.CommandExecutionRequestApprovalParams;
-      const resumo = q.command ?? comandos.get(q.itemId) ?? "comando";
-      return { decision: await permissao({ ferramenta: "shell", resumo, podeSempre: true }) };
+      const comando = q.command ?? comandos.get(q.itemId);
+      return { decision: await permissao({ ferramenta: "shell", resumo: comando ?? "comando que o Codex não informou", podeSempre: !!comando }) };
     }
     if (method === "item/fileChange/requestApproval") {
       const q = params as P.FileChangeRequestApprovalParams;
       const lista = arquivos.get(q.itemId) ?? [];
       if (!q.grantRoot && lista.length && lista.every((a) => edicaoLivre(op.pasta, a))) return { decision: "accept" };
       const resumo = q.grantRoot ? `Escrever em ${q.grantRoot}` : lista.join("\n") || "Alterar arquivos";
-      return { decision: await permissao({ ferramenta: "apply_patch", resumo, podeSempre: true }) };
+      return { decision: await permissao({ ferramenta: "apply_patch", resumo, podeSempre: false }) };
     }
     throw new Error(`pedido não suportado: ${method}`);
   }

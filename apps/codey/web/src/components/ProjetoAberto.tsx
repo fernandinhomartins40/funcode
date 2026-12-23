@@ -11,11 +11,9 @@ import { GavetaIa } from "./GavetaIa";
 import { EditarProjeto, Memoria } from "./GavetaProjeto";
 import { PedidoPermissao } from "./PedidoPermissao";
 import { Abas } from "./Abas";
-import { Guia } from "./Guia";
 import { CicloPedido } from "./CicloPedido";
 import { VISTAS, VistaDoProjeto, type Vista } from "./VistaDoProjeto";
-import type { MissaoNaTela } from "@/lib/ensino";
-import { anelDoGuia, faseDoCiclo } from "../../../src/ensino/anel";
+import { faseDoCiclo } from "../../../src/ensino/anel";
 import { usePlano } from "@/lib/plano";
 import { grupoAtual, grupos } from "@/lib/fluxograma";
 import { useResposta, type Assistente } from "@/lib/assistente";
@@ -98,7 +96,6 @@ export function ProjetoAberto({
   focarPedido,
   onFocado,
   guia,
-  missao,
   onExemplo,
 }: {
   projeto: ProjetoResumo;
@@ -119,7 +116,6 @@ export function ProjetoAberto({
   focarPedido?: boolean; // veio das boas-vindas
   onFocado?: () => void;
   guia: boolean;
-  missao: MissaoNaTela;
   onExemplo: () => void; // abre a missão de exemplo na Oficina
 }) {
   const [vista, setVista] = useState<Vista>("conversa");
@@ -215,7 +211,6 @@ export function ProjetoAberto({
       suave: !arrastando,
       tom: ultimaAtiva,
       linhas: p.agentes.map((x, i) => ({ ...lugar.pontos[i], ias: [x.provedor], ativas: agenteOcupado(x) ? [x.provedor] : [] })),
-      anel: anelDoGuia(guia, missao.missao, missao.passo, missao.feitos),
     });
   });
 
@@ -299,20 +294,19 @@ export function ProjetoAberto({
 
   const rodando = [...linha].reverse().find((e) => e.passo?.acao === "rodar" && e.passo.estado === "fazendo");
   const etapa = faseDoCiclo({ planejando: !!(plano?.montando || plano?.aguardando), trabalhando: trabalhando.length > 0 || pedidos.length > 0, comando: rodando?.passo?.alvo ?? pedido?.pedido.resumo });
-  const usarPedido = (t: string) => {
-    setVista("conversa");
-    setTexto(t);
-    requestAnimationFrame(() => campoRef.current?.focus());
-  };
 
   return (
     <div className="oficina-projeto">
       {guia && (
         <div className="oficina-guia">
-          <Guia m={missao} onUsarPedido={usarPedido} />
-          <button type="button" className="ligacao" onClick={onExemplo}>
-            Abrir a missão de exemplo
-          </button>
+          {/* Projeto seu ainda não carrega missão: os passos do exemplo não são dele. A E1 põe aqui a missão do projeto. */}
+          <section className="guia-desligado" aria-label="Guia">
+            <h2>Este projeto não tem missão</h2>
+            <p>Peça o que quiser na conversa. O guia mostra passos quando há uma missão aberta.</p>
+            <button type="button" className="botao" onClick={onExemplo}>
+              Abrir a missão de exemplo
+            </button>
+          </section>
         </div>
       )}
     <main className="central projeto" data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>

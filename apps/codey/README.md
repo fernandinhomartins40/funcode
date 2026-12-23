@@ -69,8 +69,8 @@ Em `%APPDATA%\codey` no app (contas, projetos, estado e modelos de voz). `CODEY_
 | --- | --- |
 | Ctrl 1–9 | Abre o projeto da posição |
 | Ctrl K | Busca projeto |
-| Enter | Aprova o primeiro pedido pendente |
-| Esc | Nega o pedido em foco ou cala a voz |
+| Enter | Aprova o pedido que está na tela |
+| Esc | Nega o pedido que está na tela ou cala a voz |
 | Ctrl . | Para o projeto aberto |
 | Ctrl Espaço | Segura para falar |
 | Ctrl Shift Espaço | Liga e desliga o modo conversa |

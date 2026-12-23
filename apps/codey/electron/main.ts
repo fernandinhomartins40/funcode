@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
+import { linkSeguro } from "./links.js";
 import { pastaDeDados } from "./dados.js";
 
 const PORTA = Number(process.env.CODEY_PORTA ?? 4780);
@@ -102,6 +103,8 @@ const ehLocal = (url: string) => {
   }
 };
 
+const abrirFora = (url: string) => void (linkSeguro(url) && shell.openExternal(url));
+
 /** Microfone (só áudio), notificações e copiar texto (o link de login), e só para o próprio painel. */
 function permitirSoOrigemLocal(): void {
   const s = session.defaultSession;
@@ -167,13 +170,13 @@ function criarJanela(visivel: boolean): void {
 
   const wc = janela.webContents;
   wc.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url) && !ehLocal(url)) void shell.openExternal(url);
+    abrirFora(url);
     return { action: "deny" };
   });
   wc.on("will-navigate", (ev, url) => {
     if (ehLocal(url)) return;
     ev.preventDefault();
-    if (/^https?:/i.test(url)) void shell.openExternal(url);
+    abrirFora(url);
   });
   // O servidor pode ainda estar abrindo a porta no primeiro carregamento.
   wc.on("did-fail-load", (_ev, _codigo, _desc, _url, principal) => {

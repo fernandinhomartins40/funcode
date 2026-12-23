@@ -245,6 +245,38 @@ test("motor falso: fila, permissão com sempre e conversa retomada no turno segu
   assert.equal(s.resumo().provedor, "codex");
 });
 
+test("sempre neste projeto: só o pedido idêntico, no mesmo projeto, e sobrevive ao reinício sem guardar o comando", async () => {
+  const pedir = (resumo: string) => async (op: Parameters<Motor["executarTurno"]>[0]) => ({ ok: (await op.eventos.pedirPermissao({ ferramenta: "shell", resumo, podeSempre: true }, op.sinal)).permitir });
+  const espera = () => new Promise((r) => setImmediate(r));
+  const { m } = motorFalso("codex", [pedir("npm test"), pedir("npm test"), pedir("npm test --senha=abc"), pedir("npm test"), pedir("npm test")]);
+  const p = projetoCodex();
+  const s = new Sessao(p, p.agentes[0], contaCodex, m);
+  const t1 = s.enviar("a");
+  await espera();
+  s.responderPermissao(s.resumo().permissoes[0].id, true, true);
+  await t1;
+  await s.enviar("b"); // igual: não pergunta
+  assert.equal(s.status, "pronto");
+  const t3 = s.enviar("c"); // uma palavra a mais: pergunta
+  await espera();
+  assert.equal(s.status, "aguardando_permissao");
+  s.responderPermissao(s.resumo().permissoes[0].id, true, true);
+  await t3;
+  const salvo = s.estadoSalvo();
+  assert.equal(salvo.sempre?.length, 2);
+  assert.ok(!JSON.stringify(salvo.sempre).includes("senha"));
+  const depois = new Sessao(p, p.agentes[0], contaCodex, m, salvo);
+  await depois.enviar("d");
+  assert.equal(depois.status, "pronto");
+  const outro: Projeto = { ...p, id: "outro" };
+  const s2 = new Sessao(outro, outro.agentes[0], contaCodex, m, salvo); // nem copiando o estado vale para outro projeto
+  const t5 = s2.enviar("e");
+  await espera();
+  assert.equal(s2.status, "aguardando_permissao");
+  s2.parar();
+  await t5;
+});
+
 test("motor falso: parar durante a permissão nega, aborta o turno e não segue a fila", async () => {
   let sinal: AbortSignal | undefined;
   const respostas: RespostaPermissao[] = [];

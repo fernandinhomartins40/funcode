@@ -62,10 +62,13 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, 
 const APROVAR = /\b(?:aprov\w*|permit\w*|autoriz\w*|confirm\w*|liber\w*|pode|podes|sim|deixa|manda ver)\b/;
 const CRIAR = /\b(?:cri[ae]\w*|cadastr\w*|adicion\w*|inclu\w*|registr\w*|coloc\w*|poe|por|bota\w*|chama\w*)\b/;
 const NAO_APROVA = /\b(?:nao|nunca|nem|jamais|sem)\s+(?:\w+\s+){0,2}(?:aprov|permit|autoriz|confirm|liber|pode|deix)/;
+/** Pergunta sobre o pedido ("você pode me explicar?", "o que acontece se eu permitir") não é um sim. */
+const PERGUNTA = /\?|\b(?:como|o que|por ?que|porque|explic\w*|entend\w*|se eu|quando|qual|quais|sera|pra que|para que|pode me|voce pode|pode ser (?:perigos|arriscad)\w*)\b/;
 /** A fala pede a ação? Aprovar olha só a fala atual; criar olha as 3 últimas (a conversa pergunta pasta e conta). */
 export function falaPede(acao: "aprovar" | "criar", falas: string[]): boolean {
   const re = acao === "aprovar" ? APROVAR : CRIAR;
-  if (acao === "aprovar" && NAO_APROVA.test(semAcento(falas.at(-1) ?? ""))) return false;
+  const agora = semAcento(falas.at(-1) ?? "");
+  if (acao === "aprovar" && (NAO_APROVA.test(agora) || PERGUNTA.test(agora))) return false;
   return falas.slice(acao === "aprovar" ? -1 : -3).some((f) => re.test(semAcento(f)));
 }
 const NAO_FIZ = "Não fiz:";

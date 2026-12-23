@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { MSG_SEM_LOGIN, MSG_CHAVE_RECUSADA, criarMotorClaude } from "./claude.js";
 import { SEM_LOGIN as SEM_LOGIN_CODEX, ambienteCodex } from "./codex.js";
@@ -51,6 +54,41 @@ test("aviso de login ou de chave do SDK não vira texto da conversa; o erro sai 
     assert.equal(r.erro, esperado);
     assert.deepEqual(textos, ["Olá"]);
   }
+});
+
+/** Roda um turno e devolve as opções que foram para o SDK. */
+async function opcoesDoTurno(pasta: string, extra: Partial<EventosTurno> = {}) {
+  let opcoes: any;
+  const motor = criarMotorClaude(((q: any) => {
+    opcoes = q.options;
+    return (async function* () {
+      yield { type: "result", subtype: "success", is_error: false, result: "ok", session_id: "s" };
+    })();
+  }) as never);
+  await motor.executarTurno({ ...turno, pasta, eventos: { ...eventos, ...extra } });
+  return opcoes;
+}
+
+test("configuração que veio com o projeto não vale: hooks, servidores e endereço da IA rodariam sem cartão", async () => {
+  const pasta = mkdtempSync(join(tmpdir(), "codey-claude-"));
+  assert.deepEqual((await opcoesDoTurno(pasta)).settingSources, ["user"]);
+  // O CLAUDE.md continua chegando, só como texto.
+  writeFileSync(join(pasta, "CLAUDE.md"), "Use tabs neste projeto.");
+  assert.match((await opcoesDoTurno(pasta)).systemPrompt.append, /Use tabs neste projeto/);
+});
+
+test("sempre: não repassa a sugestão larga do SDK e só aparece para comando ou endereço exato", async () => {
+  const pedidos: any[] = [];
+  const op = await opcoesDoTurno(".", { pedirPermissao: async (p) => (pedidos.push(p), { permitir: true, sempre: true }) });
+  const sinal = { signal: new AbortController().signal };
+  const larga = [{ type: "addDirectories", directories: ["C:\\"], destination: "session" }];
+  for (const [f, e] of [["Bash", { command: "npm test" }], ["Write", { file_path: "C:\\fora.txt", content: "x" }], ["mcp__banco__rodar", { description: "Lista os clientes", sql: "drop table clientes" }]] as const)
+    assert.deepEqual(await op.canUseTool(f, e, { ...sinal, suggestions: larga }), { behavior: "allow" }, f);
+  assert.deepEqual(pedidos.map((p) => p.podeSempre), [true, false, false]);
+  assert.match(pedidos[2].resumo, /drop table clientes/, "ferramenta que o Codey não conhece mostra tudo");
+  await op.canUseTool("Bash", { command: `echo ${"a".repeat(5000)}; echo fim` }, sinal);
+  assert.match(pedidos[3].resumo, /\[PEDIDO CORTADO: faltam \d+ letras/);
+  assert.equal(pedidos[3].podeSempre, false);
 });
 
 test("as três mensagens de sem login dizem 'sem login' (o painel mostra o botão Entrar)", () => {

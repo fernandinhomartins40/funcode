@@ -25,6 +25,34 @@ export function origemLocal(origem: string | undefined, porta: number): boolean 
   }
 }
 
+/**
+ * O navegador conta de onde veio o pedido (Sec-Fetch-Site). Outra página não lê nem dispara nada da API, nem com GET;
+ * abrir o painel por um link continua valendo. Quem não é navegador não manda este cabeçalho.
+ */
+export const deOutroSite = (secFetchSite: string | undefined) => secFetchSite === "cross-site" || secFetchSite === "same-site";
+
+/** A página só roda o que é dela, só fala com o próprio servidor e não aparece dentro de outro site (clique roubado). */
+export const CABECALHOS_DO_PAINEL = {
+  "Content-Security-Policy": [
+    "default-src 'self'",
+    "script-src 'self' blob:", // blob: o gravador de voz (AudioWorklet)
+    "style-src 'self' 'unsafe-inline'", // posições calculadas pelo React
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' ws://127.0.0.1:* ws://localhost:*",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+  ].join("; "),
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Resource-Policy": "same-origin",
+};
+
 /** Pedido que pode agir no painel: Host local e, se vier do navegador, Origin do painel. */
 export function pedidoLocal(cabecalhos: { host?: string; origin?: string }, porta: number): boolean {
   return hostLocal(cabecalhos.host, porta) && origemLocal(cabecalhos.origin, porta);

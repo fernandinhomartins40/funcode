@@ -18,7 +18,7 @@ export interface ContaMotor {
 export interface PedidoPermissao {
   ferramenta: string; // ex.: "Bash", "shell", "apply_patch"
   resumo: string; // comando ou caminho, para ler antes de aprovar
-  podeSempre: boolean; // o motor sabe lembrar "sempre neste projeto"
+  podeSempre: boolean; // pode oferecer "sempre neste projeto": a Sessao lembra ferramenta + resumo, sem tirar nem pôr
 }
 
 export interface RespostaPermissao {
