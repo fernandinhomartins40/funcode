@@ -1,5 +1,9 @@
 node_modules/
 data/
+# Dados de quem usa: em config/ só os dois exemplos vão para o Git.
+config/*
+!config/perfis.json
+!config/projetos.json
 dist/
 web/dist/
 release/

@@ -6,8 +6,11 @@ import { basename, join } from "node:path";
 import type { AgenteResumo, Cartao, PerfilResumo, ProjetoResumo } from "../tipos.js";
 import type { Cerebro } from "./contratos.js";
 import type { Gestao } from "../gestao.js";
-import { contaPadrao, criarFluxos, iasDitas, nomeDito, pastasParecidas } from "./fluxos.js";
-import { criarComandos, criarCodey } from "./comandos.js";
+
+// Criar um projeto anota a pasta nos dados do aluno: eles vão para um temporário, nunca para o repositório.
+process.env.CODEY_DADOS = mkdtempSync(join(tmpdir(), "codey-fluxos-"));
+const { contaPadrao, criarFluxos, iasDitas, nomeDito, pastasParecidas } = await import("./fluxos.js");
+const { criarComandos, criarCodey } = await import("./comandos.js");
 
 // As pastas de verdade do dono, com as parecidas que confundiam.
 const NOMES = ["fuseaprova", "fuse-aprova-1.2.2-aab", "pilot-fuseaprova", "fuse-control", "fuse-control-wt", "fuse-acesso", "lojinha", "fusemovie", "Kondify", "rapidinho-entrega", "garfeed", "garfeed-asaas", "velomail"];

@@ -9,7 +9,8 @@ files:
   - package.json
   - dist/**
   - web/dist/**
-  - config/*.json
+  - config/perfis.json
+  - config/projetos.json
   - build/icon.ico
   - electron/preload.cjs
   # O painel já vai compilado em web/dist: as dependências só dele ficam fora (nenhuma é usada pelo servidor).
