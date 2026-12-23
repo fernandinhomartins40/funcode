@@ -1,4 +1,4 @@
-# Checagem do workspace pnpm. Só roda quando o código dele muda: docs/ e conteudo/ não disparam.
+# Checagem do workspace pnpm. Só roda quando o código dele muda: docs/ não dispara (menos o plano de aula, que um teste compara com conteudo/).
 # A landing tem o teste dela no deploy-site.yml; o Codey (npm) terá o próprio workflow.
 name: Checagem
 
@@ -9,6 +9,8 @@ on:
       - "apps/portal/**"
       - "apps/ponte/**"
       - "packages/**"
+      - "conteudo/**"
+      - "docs/PLANO-DE-AULA.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -19,6 +21,8 @@ on:
       - "apps/portal/**"
       - "apps/ponte/**"
       - "packages/**"
+      - "conteudo/**"
+      - "docs/PLANO-DE-AULA.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

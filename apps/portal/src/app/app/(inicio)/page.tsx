@@ -3,6 +3,7 @@ import { prisma } from "@funcode/db";
 import { Aviso } from "@/components/aviso";
 import { Jornada } from "@/components/jornada";
 import { BlocoData, Onde } from "@/components/pecas";
+import { Rico } from "@/components/rico";
 import { dataLonga, faixaHoraria } from "@/lib/datas";
 import { contagem, faz, hoje, plural } from "@/lib/texto";
 import { painelDoAluno } from "@/server/aluno";
@@ -26,6 +27,8 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
   ]);
   const { situacao, semanas, atual, proxima, total, feitas } = painel;
   const [encontro, ...depois] = encontros;
+  // A semana da próxima lição; sem ela, a primeira que já tem título.
+  const daVez = atual ?? semanas.find((s) => s.modulo && s.estado !== "feita");
 
   const posicao = atual?.modulo && proxima ? atual.modulo.licoes.findIndex((l) => l.id === proxima.id) + 1 : 0;
   const destaque = {
@@ -95,6 +98,26 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
           <p className="text-sm text-suave">{total ? `${feitas} de ${plural(total, "lição concluída", "lições concluídas")}` : "Nenhuma lição liberada ainda"}</p>
         </div>
         <Jornada semanas={semanas} />
+        {daVez?.modulo && (
+          <div className="mt-4 grid gap-x-8 gap-y-3 border-t border-linha pt-4 md:grid-cols-2">
+            <div>
+              <p className="text-[13px] font-semibold text-lima">Semana {daVez.numero}</p>
+              <h3 className="text-lg font-bold leading-snug">{daVez.modulo.titulo}</h3>
+              {daVez.modulo.projeto && <p className="mt-1 text-sm text-suave">Projeto: <Rico>{daVez.modulo.projeto}</Rico></p>}
+              <Link href={`/app/trilha#semana-${daVez.numero}`} className="link text-sm">Ver a semana</Link>
+            </div>
+            {daVez.modulo.objetivos.length > 0 && (
+              <ul aria-label="O que você sai fazendo" className="grid content-start gap-2 text-sm text-suave">
+                {daVez.modulo.objetivos.map((o) => (
+                  <li key={o} className="flex gap-2.5">
+                    <span aria-hidden="true" className="porta mt-1.5 h-2.5 w-2 shrink-0 bg-lima" />
+                    <span><Rico>{o}</Rico></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

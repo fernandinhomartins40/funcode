@@ -9,6 +9,7 @@ import { conferirSenha, gerarHashSenha } from "@funcode/auth/senha";
 import { senhaNova } from "@funcode/auth/validacao";
 import { permitir } from "@funcode/auth/limite";
 import { prisma } from "@funcode/db";
+import { responder, type Retorno } from "./exercicios";
 import { exigirSessao } from "./guardas";
 import { licaoDo } from "./trilha";
 import type { Resultado } from "./tipos";
@@ -57,6 +58,13 @@ export async function marcarComoLidas(): Promise<void> {
   revalidatePath("/app/notificacoes");
 }
 
+/** A pessoa vem sempre da sessão. O resto é conferido em `responder`. */
+export async function responderExercicio(licaoId: string, exercicioId: string, resposta: unknown): Promise<Retorno> {
+  const eu = await exigirSessao();
+  if (!permitir(`exercicio:${eu.id}`, 60, 60_000)) return { ok: false, mensagem: "Muitas tentativas. Aguarde um minuto." };
+  return responder(eu.id, String(licaoId), String(exercicioId), resposta);
+}
+
 export async function concluirLicao(dados: FormData): Promise<void> {
   const eu = await exigirSessao();
   const licao = await licaoDo(eu.id, String(dados.get("id") ?? ""));
@@ -73,8 +81,8 @@ export async function concluirLicao(dados: FormData): Promise<void> {
     create: { enrollmentId: matricula.id, lessonId: licao.id, status: "CONCLUIDA", concluidoEm: new Date() },
   });
   const [total, feitas] = await Promise.all([
-    prisma.lesson.count({ where: { module: { courseId, extra: false } } }),
-    prisma.lessonProgress.count({ where: { enrollmentId: matricula.id, status: "CONCLUIDA", lesson: { module: { extra: false } } } }),
+    prisma.lesson.count({ where: { arquivada: false, module: { courseId, extra: false } } }),
+    prisma.lessonProgress.count({ where: { enrollmentId: matricula.id, status: "CONCLUIDA", lesson: { arquivada: false, module: { extra: false } } } }),
   ]);
   const progressoPct = total ? Math.round((feitas / total) * 100) : 0;
   await prisma.enrollment.update({

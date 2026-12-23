@@ -12,6 +12,7 @@ export async function trilhaDo(userId: string) {
         orderBy: { ordem: "asc" },
         include: {
           licoes: {
+            where: { arquivada: false },
             orderBy: { ordem: "asc" },
             select: { id: true, titulo: true, tempoEstimado: true, progressos: { where: { enrollment: { userId } }, select: { status: true } } },
           },
@@ -37,10 +38,11 @@ export async function licaoDo(userId: string, lessonId: string) {
     where: { id: lessonId },
     include: {
       module: { include: { course: true } },
-      progressos: { where: { enrollment: { userId } } },
+      exercicios: { where: { arquivado: false }, orderBy: { ordem: "asc" } },
+      progressos: { where: { enrollment: { userId } }, include: { respostas: { where: { correta: true }, orderBy: { respondidoEm: "asc" } } } },
     },
   });
-  if (!licao) return null;
+  if (!licao || licao.arquivada) return null;
   const acesso = await acessoDoAluno(userId);
   const { module: modulo } = licao;
   if (!modulo.course.publicado && !acesso.irrestrito) return null;

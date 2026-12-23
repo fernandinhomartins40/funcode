@@ -25,7 +25,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
       take: 100,
       include: {
         membroTurmas: { select: { cohort: { select: { nome: true } } } },
-        matriculas: { select: { _count: { select: { progressos: { where: { status: "CONCLUIDA", lesson: { module: { extra: false } } } } } } } },
+        matriculas: { select: { _count: { select: { progressos: { where: { status: "CONCLUIDA", lesson: { arquivada: false, module: { extra: false } } } } } } } },
       },
     }),
     prisma.user.count({ where }),

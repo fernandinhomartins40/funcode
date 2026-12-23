@@ -53,7 +53,7 @@ export function ondePessoas(filtro: Filtro): Prisma.UserWhereInput {
   }
 }
 
-export const licoesDoCurso = () => prisma.lesson.count({ where: { module: { extra: false } } });
+export const licoesDoCurso = () => prisma.lesson.count({ where: { arquivada: false, module: { extra: false } } });
 
 export async function visaoGeral() {
   const agora = new Date();
@@ -82,9 +82,9 @@ export async function visaoGeral() {
     licoesDoCurso(),
     prisma.user.findMany({ where: { papel: "ALUNO", criadoEm: { gte: new Date(Date.now() - 56 * DIA) } }, select: { criadoEm: true } }),
     prisma.module.findMany({
-      where: { extra: false, licoes: { some: {} } },
+      where: { extra: false, licoes: { some: { arquivada: false } } },
       orderBy: { ordem: "asc" },
-      select: { id: true, ordem: true, titulo: true, licoes: { select: { progressos: { where: { status: "CONCLUIDA", enrollment: { user: { papel: "ALUNO" } } }, select: { enrollmentId: true } } } } },
+      select: { id: true, ordem: true, titulo: true, licoes: { where: { arquivada: false }, select: { progressos: { where: { status: "CONCLUIDA", enrollment: { user: { papel: "ALUNO" } } }, select: { enrollmentId: true } } } } },
     }),
   ]);
   // Quantos concluíram todas as lições de cada semana.

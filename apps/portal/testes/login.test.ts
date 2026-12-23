@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { subirAmbiente } from "./ambiente";
+import { navegadorDe, subirAmbiente } from "./ambiente";
 
 let amb: Awaited<ReturnType<typeof subirAmbiente>>;
 let banco: PrismaClient;
@@ -15,49 +15,7 @@ afterAll(async () => {
   await amb?.parar();
 });
 
-/** Um navegador mínimo: guarda cookies e não segue redirecionamento. */
-function navegador(ip = "10.0.0.1") {
-  const cookies = new Map<string, string>();
-  async function pedir(caminho: string, init: RequestInit = {}) {
-    const headers = new Headers(init.headers);
-    headers.set("x-real-ip", ip);
-    if (cookies.size) headers.set("cookie", [...cookies].map(([k, v]) => `${k}=${v}`).join("; "));
-    const r = await fetch(amb.url + caminho, { ...init, headers, redirect: "manual" });
-    for (const c of r.headers.getSetCookie()) {
-      const [par = ""] = c.split(";");
-      const i = par.indexOf("=");
-      const [nome, valor] = [par.slice(0, i), par.slice(i + 1)];
-      if (valor) cookies.set(nome, valor);
-      else cookies.delete(nome);
-    }
-    return r;
-  }
-  async function auth(acao: string, campos: Record<string, string>) {
-    const { csrfToken } = await (await pedir("/api/auth/csrf")).json();
-    return pedir(`/api/auth/${acao}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Auth-Return-Redirect": "1" },
-      body: new URLSearchParams({ csrfToken, ...campos }),
-    });
-  }
-  return {
-    cookies,
-    pedir,
-    entrar: async (email: string, senha: string) => {
-      await auth("callback/credentials", { email, senha });
-      return [...cookies.keys()].some((c) => c.endsWith("session-token"));
-    },
-    sair: () => auth("signout", {}),
-    json: (caminho: string, corpo: unknown) =>
-      pedir(caminho, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }),
-    /** Onde a página vai parar: "200", "404" ou o destino do redirecionamento. */
-    async vai(caminho: string) {
-      const r = await pedir(caminho);
-      // Sem tirar o domínio: desvio com endereço absoluto quebraria atrás do nginx.
-      return r.headers.get("location") ?? String(r.status);
-    },
-  };
-}
+const navegador = (ip?: string) => navegadorDe(amb.url, ip);
 
 const SENHA = "senha-de-teste-123";
 const conta = (email: string) => ({ nome: "Pessoa de Teste", email, senha: SENHA, confirmarSenha: SENHA, maior: true });
@@ -183,7 +141,7 @@ describe("portal com banco novo", () => {
   test("lição só abre para quem tem acesso; turma alheia não abre para instrutor", async () => {
     const curso = await banco.course.update({ where: { slug: "fun-code" }, data: { publicado: true } });
     const modulo = await banco.module.create({ data: { courseId: curso.id, titulo: "Semana 1", ordem: 1 } });
-    const licao = await banco.lesson.create({ data: { moduleId: modulo.id, titulo: "Lição de teste", ordem: 1, conteudo: { texto: "conteúdo pago" } } });
+    const licao = await banco.lesson.create({ data: { moduleId: modulo.id, titulo: "Lição de teste", ordem: 1, conteudo: { blocos: [{ tipo: "texto", texto: "conteúdo pago" }] } } });
     const com = await criar("com@exemplo.test");
     await criar("sem@exemplo.test");
     const plano = await banco.plan.create({ data: { nome: "Teste", slug: "teste", precoCentavos: 0, cursos: { create: { courseId: curso.id } } } });

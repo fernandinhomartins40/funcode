@@ -79,3 +79,47 @@ export async function subirAmbiente() {
   await parar();
   throw new Error(`O portal não subiu:\n${saida}`);
 }
+
+/** Um navegador mínimo: guarda cookies e não segue redirecionamento. */
+export function navegadorDe(base: string, ip = "10.0.0.1") {
+  const cookies = new Map<string, string>();
+  async function pedir(caminho: string, init: RequestInit = {}) {
+    const headers = new Headers(init.headers);
+    headers.set("x-real-ip", ip);
+    if (cookies.size) headers.set("cookie", [...cookies].map(([k, v]) => `${k}=${v}`).join("; "));
+    const r = await fetch(base + caminho, { ...init, headers, redirect: "manual" });
+    for (const c of r.headers.getSetCookie()) {
+      const [par = ""] = c.split(";");
+      const i = par.indexOf("=");
+      const [nome, valor] = [par.slice(0, i), par.slice(i + 1)];
+      if (valor) cookies.set(nome, valor);
+      else cookies.delete(nome);
+    }
+    return r;
+  }
+  async function auth(acao: string, campos: Record<string, string>) {
+    const { csrfToken } = await (await pedir("/api/auth/csrf")).json();
+    return pedir(`/api/auth/${acao}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Auth-Return-Redirect": "1" },
+      body: new URLSearchParams({ csrfToken, ...campos }),
+    });
+  }
+  return {
+    cookies,
+    pedir,
+    entrar: async (email: string, senha: string) => {
+      await auth("callback/credentials", { email, senha });
+      return [...cookies.keys()].some((c) => c.endsWith("session-token"));
+    },
+    sair: () => auth("signout", {}),
+    json: (caminho: string, corpo: unknown) =>
+      pedir(caminho, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }),
+    /** Onde a página vai parar: "200", "404" ou o destino do redirecionamento. */
+    async vai(caminho: string) {
+      const r = await pedir(caminho);
+      // Sem tirar o domínio: desvio com endereço absoluto quebraria atrás do nginx.
+      return r.headers.get("location") ?? String(r.status);
+    },
+  };
+}
