@@ -17,8 +17,8 @@
   {
     "id": "s01-e2",
     "versao": 1,
-    "enunciado": "Qual destas frases é um bom pronto quando?",
-    "dica": "Um bom pronto quando dá para testar, item por item, sem opinião.",
+    "enunciado": "Qual destas frases é um bom \"pronto quando\"?",
+    "dica": "Um bom \"pronto quando\" dá para testar, item por item, sem opinião.",
     "explicacao": "Cada item dá para conferir: o dia está lá, o horário está lá, o botão abre o WhatsApp. Bonito e pronto dependem de quem olha.",
     "tipo": "preveja-o-resultado",
     "codigo": null,

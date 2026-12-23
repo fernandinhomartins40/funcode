@@ -29,7 +29,7 @@
     },
     {
       "titulo": "Teste cada item",
-      "fazer": "Abra a pasta do projeto, dê dois cliques em index.html e teste um item por vez do seu pronto quando.",
+      "fazer": "Abra a pasta do projeto, dê dois cliques em index.html e teste um item por vez do seu \"pronto quando\".",
       "porque": "A IA dizer que terminou não prova que funciona.",
       "dica": "O Codey mostra o caminho da pasta do projeto. Abra esse caminho no Explorador de Arquivos.",
       "pedidoPronto": null,
