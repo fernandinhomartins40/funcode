@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Motor, OpcoesTurno, Provedor, ResultadoTurno } from "./motores/contrato.js";
@@ -17,7 +17,7 @@ const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd,
 
 /** Repositório real numa pasta temporária própria (a cópia fica ao lado, em ..\.codey-worktrees). */
 function repo(): string {
-  const raiz = mkdtempSync(join(tmpdir(), "wt-"));
+  const raiz = mkdtempSync(join(realpathSync.native(tmpdir()), "wt-"));
   const pasta = join(raiz, "loja");
   mkdirSync(pasta);
   git(pasta, "init", "-q", "-b", "main");
@@ -207,4 +207,18 @@ test("R3-04: dois projetos em subpastas do mesmo repositório isolam em branches
   assert.deepEqual((await juntarCopia(pasta, antiga, "claude")).arquivos, ["velho.txt"]);
   await descartarCopia(pasta, antiga, "loja", "claude");
   assert.equal(git(pasta, "branch", "--list", "codey/claude"), "");
+});
+
+test("projeto aberto por um atalho de pasta (ou pelo nome curto do Windows): a cópia continua na cópia", async () => {
+  const pasta = repo();
+  const atalho = join(mkdtempSync(join(tmpdir(), "wt-")), "atalho");
+  symlinkSync(pasta, atalho, "junction");
+  const copia = (await criarCopia(atalho, "loja", "codex"))!;
+  assert.equal(realpathSync.native(copia), realpathSync.native(pastaDaCopia(pasta, "loja", "codex")));
+  mkdirSync(join(pasta, "site"));
+  writeFileSync(join(pasta, "site", "a.txt"), "x\n");
+  git(pasta, "add", "-A");
+  git(pasta, "commit", "-q", "-m", "site");
+  const sub = (await criarCopia(join(atalho, "site"), "outro", "codex"))!;
+  assert.ok(existsSync(join(sub, "a.txt")) && sub.includes(".codey-worktrees"), sub);
 });

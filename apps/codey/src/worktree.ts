@@ -2,7 +2,7 @@
 // Cada agente isolado trabalha em <pasta>\..\.codey-worktrees\<projeto>-<provedor>, no branch codey/<projeto>-<provedor>.
 // Cópias antigas (branch codey/<provedor>) seguem no branch delas: juntar e descartar leem o branch da própria cópia.
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { NOME_PROVEDOR, type Provedor } from "./motores/contrato.js";
 
@@ -75,7 +75,8 @@ export async function criarCopia(pasta: string, projetoId: string, provedor: Pro
     const r = await git(existe ? ["worktree", "add", dir, branch] : ["worktree", "add", "-b", branch, dir, "HEAD"], raiz);
     if (r.codigo !== 0) throw new ErroCopia(500, `Não deu para criar a cópia isolada: ${ultima(r)}.`);
   }
-  const rel = relative(raiz, resolve(pasta));
+  // O git devolve o caminho real; a pasta pode vir por atalho ou pelo nome curto do Windows (FULANO~1).
+  const rel = relative(realpathSync.native(raiz), realpathSync.native(pasta));
   return rel ? join(dir, rel) : dir;
 }
 
