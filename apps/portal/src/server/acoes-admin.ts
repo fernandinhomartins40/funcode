@@ -11,6 +11,7 @@ import { registrarAcao } from "./auditoria";
 import { exigirAdmin } from "./guardas";
 import { notificar } from "./notificacoes";
 import type { Resultado } from "./tipos";
+import { plural } from "@/lib/texto";
 
 const PAPEIS: Papel[] = ["ALUNO", "INSTRUTOR", "ADMIN"];
 const falha = (mensagem: string): Resultado => ({ ok: false, mensagem });
@@ -133,5 +134,5 @@ export async function enviarAviso(_: Resultado | null, dados: FormData): Promise
   }
   await registrarAcao(ator, { acao: "aviso.enviado", entidade: "Notification", resumo: `${titulo} (${pessoas.length})` });
   revalidatePath("/admin/avisos");
-  return { ok: true, mensagem: `Aviso registrado para ${pessoas.length} pessoa(s).` };
+  return { ok: true, mensagem: `Aviso registrado para ${plural(pessoas.length, "pessoa", "pessoas")}.` };
 }

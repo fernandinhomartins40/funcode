@@ -17,3 +17,13 @@ test("toda ação do servidor começa pela guarda", () => {
     }
   }
 });
+
+// Next 15: com `loading.tsx` na mesma pasta, a tela com formulário de ação não recebe a resposta e fica em "Aguarde".
+test("página com formulário de ação não tem loading.tsx ao lado", () => {
+  const app = new URL("../src/app/", import.meta.url);
+  const pastas = (readdirSync(app, { recursive: true }) as string[]).filter((a) => a.endsWith("loading.tsx")).map((a) => a.replaceAll("\\", "/").replace("loading.tsx", ""));
+  expect(pastas.length).toBeGreaterThan(0);
+  for (const pasta of pastas) {
+    expect(readFileSync(new URL(`${pasta}page.tsx`, app), "utf8"), pasta).not.toMatch(/FormAcao|server\/acoes|TrocarSenha/);
+  }
+});

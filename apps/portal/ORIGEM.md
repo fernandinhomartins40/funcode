@@ -16,7 +16,7 @@ Esqueleto copiado do repositório privado `aprender-ia`, commit `35a8354`, na ta
 | `src/server/fuse-admin.ts` e teste | mesmos nomes | Nome do app e textos do aviso |
 | `src/server/push.ts`, `notificacoes.ts`, `auditoria.ts`, `public/sw.js` | mesmos nomes | Reescritos menores |
 
-As telas de entrar, cadastro, aluno, professor e admin foram escritas de novo, menores, sobre o mesmo modelo de dados. Cores e fontes são as da landing do Fun Code; o visual definitivo é da P2.
+As telas de entrar, cadastro, aluno, professor e admin foram escritas de novo, menores, sobre o mesmo modelo de dados. Na P2 as telas ganharam o visual definitivo (escuro, roxo e lima, com as 12 semanas em forma de porta, do símbolo da marca). As imagens em `public/arte` são cópias reduzidas das que já estavam em `apps/site`, `docs/proposta/img` e `apps/codey/web/src/img`.
 
 ## Ficou de fora
 

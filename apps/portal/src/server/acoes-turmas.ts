@@ -9,6 +9,7 @@ import { deInputDate, gerarDatasSemanais, normalizarHora } from "@/lib/datas";
 import { registrarAcao } from "./auditoria";
 import { exigirAdmin, exigirInstrutor } from "./guardas";
 import type { ResultadoTurma } from "./tipos";
+import { plural } from "@/lib/texto";
 
 const MODALIDADES: ModalidadeTurma[] = ["ONLINE", "PRESENCIAL", "HIBRIDA"];
 const SITUACOES: SituacaoTurma[] = ["RASCUNHO", "INSCRICOES_ABERTAS", "EM_ANDAMENTO", "CONCLUIDA", "CANCELADA"];
@@ -78,7 +79,7 @@ export async function salvarTurma(_: ResultadoTurma | null, dados: FormData): Pr
   };
   if (id && vagas !== null) {
     const inscritos = await prisma.cohortMember.count({ where: { cohortId: id } });
-    if (inscritos > vagas) return falha(`A turma já tem ${inscritos} inscrito(s). Não dá para limitar a ${vagas}.`);
+    if (inscritos > vagas) return falha(`A turma já tem ${plural(inscritos, "inscrito", "inscritos")}. Não dá para limitar a ${vagas}.`);
   }
   const turma = id
     ? await prisma.cohort.update({ where: { id }, data: comuns })
@@ -158,7 +159,7 @@ export async function gerarEncontrosEmSerie(_: ResultadoTurma | null, dados: For
     }),
   ]);
   atualizarTelas(cohortId);
-  return { ok: true, mensagem: `${datas.length} encontro(s) criado(s).` };
+  return { ok: true, mensagem: plural(datas.length, "encontro criado.", "encontros criados.") };
 }
 
 export async function editarEncontro(_: ResultadoTurma | null, dados: FormData): Promise<ResultadoTurma> {
@@ -228,7 +229,7 @@ export async function registrarPresenca(_: ResultadoTurma | null, dados: FormDat
     ),
   ]);
   atualizarTelas(encontro.cohortId);
-  return { ok: true, mensagem: `Chamada registrada: ${marcacoes.length} aluno(s).` };
+  return { ok: true, mensagem: `Chamada registrada: ${plural(marcacoes.length, "aluno", "alunos")}.` };
 }
 
 export async function adicionarMembro(_: ResultadoTurma | null, dados: FormData): Promise<ResultadoTurma> {
