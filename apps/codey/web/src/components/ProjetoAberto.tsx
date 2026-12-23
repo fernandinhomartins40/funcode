@@ -18,6 +18,7 @@ import { usePlano } from "@/lib/plano";
 import { grupoAtual, grupos } from "@/lib/fluxograma";
 import { useResposta, type Assistente } from "@/lib/assistente";
 import { criarNucleo, type EstadoNucleo } from "@/lib/nucleo";
+import { estreita0, lugaresDoProjeto } from "@/lib/orbita";
 import { nivelMicrofone, nivelVoz } from "@/lib/nivel";
 import { api, mostrarErro, post, responder, useLinha, useParciais } from "@/lib/socket";
 import { agenteOcupado, naMesmaPasta, NOME_PROVEDOR, ocupado, primeiroPedido, PROVEDORES, rotaAgente } from "@/lib/projetos";
@@ -43,36 +44,6 @@ const fazendo = (a: AgenteResumo) => (a.status === "trabalhando" && a.atividade 
 function textoPassagem(de: AgenteResumo) {
   const onde = de.isolado ? `\n\nO trabalho está na cópia isolada ${de.pasta}.` : "";
   return `O ${NOME_PROVEDOR[de.provedor]} trabalhou neste projeto. Último resumo dele:\n\n${de.ultimoResumo}${onde}\n\nContinue esse trabalho ou revise o que foi feito.`;
-}
-
-/**
- * Lugar do núcleo e das IAs. Sem conversa, o projeto ocupa o centro, como a Central. Com conversa, o núcleo desliza para a
- * esquerda (ou encolhe no topo, em tela estreita) e a conversa flutua no espaço que abriu.
- */
-const estreita0 = (w: number) => w < 960;
-
-function lugares(W: number, H: number, n: number, conversando: boolean) {
-  if (W < 960) {
-    const r = conversando ? 30 : Math.min(W * 0.2, H * 0.12);
-    const cy = conversando ? 96 : H * 0.3;
-    const y = cy + r * 1.45 + (conversando ? 34 : 52);
-    const passo = Math.min(W / n, 190);
-    return { cx: W / 2, cy, r, pontos: Array.from({ length: n }, (_, i) => ({ x: W / 2 + (i - (n - 1) / 2) * passo, y })), inicio: 0, topo: conversando ? y + 22 : 0, legenda: y + 46 };
-  }
-  if (!conversando) {
-    const r = Math.min(W * 0.12, H * 0.17);
-    const cx = W / 2;
-    const cy = H * 0.43;
-    const angulos = ({ 1: [-1.57], 2: [-2.55, -0.6], 3: [-2.75, -1.57, -0.39] } as Record<number, number[]>)[n] ?? [];
-    return { cx, cy, r, pontos: angulos.map((a) => ({ x: cx + Math.cos(a) * r * 3.3, y: Math.max(36, cy + Math.sin(a) * r * 2.2) })), inicio: 0, topo: 0, legenda: cy + r * 1.75 + 18 };
-  }
-  const L = Math.min(W * 0.36, 470);
-  const cx = 20 + L / 2;
-  const r = Math.min(L * 0.2, H * 0.13);
-  const cy = H * 0.37;
-  const y = cy + r * 1.45 + 66;
-  const pontos = n === 1 ? [{ x: cx, y }] : [{ x: cx - L * 0.25, y }, { x: cx + L * 0.25, y }, { x: cx, y: y + 64 }].slice(0, n);
-  return { cx, cy, r, pontos, inicio: L + 30, topo: 56, legenda: (pontos.at(-1)?.y ?? y) + 44 };
 }
 
 type Aberta = { ia: Provedor } | "adicionar" | "midia" | "memoria" | "editar" | "remover" | null;
@@ -154,7 +125,15 @@ export function ProjetoAberto({
   const tela = useRef<HTMLCanvasElement>(null);
   const orbitas = useRef<(HTMLButtonElement | null)[]>([]);
   const nucleo = useRef<ReturnType<typeof criarNucleo> | null>(null);
-  const [tamanho, setTamanho] = useState({ w: 0, h: 0 });
+  const rodape = useRef<HTMLDivElement>(null);
+  const caixaLegenda = useRef<HTMLDivElement>(null);
+  const [tamanho, setTamanho] = useState({ w: 0, h: 0, leg: 0, pe: 0 });
+  const medir = () => {
+    if (!palco.current) return;
+    const m = { w: palco.current.clientWidth, h: palco.current.clientHeight, leg: caixaLegenda.current?.offsetHeight ?? 0, pe: rodape.current?.offsetHeight ?? 0 };
+    setTamanho((t) => (t.w === m.w && t.h === m.h && t.leg === m.leg && t.pe === m.pe ? t : m));
+  };
+  useLayoutEffect(medir); // a legenda entra, sai e muda de tamanho com o que a tela mostra
   useEffect(() => {
     nucleo.current = criarNucleo(
       tela.current!,
@@ -165,8 +144,9 @@ export function ProjetoAberto({
           if (el) (el.style.left = `${pt.x}px`), (el.style.top = `${pt.y}px`), (el.style.visibility = "visible");
         }),
     );
-    const ro = new ResizeObserver(() => palco.current && setTamanho({ w: palco.current.clientWidth, h: palco.current.clientHeight }));
+    const ro = new ResizeObserver(medir);
     ro.observe(palco.current!);
+    if (rodape.current) ro.observe(rodape.current);
     return () => {
       ro.disconnect();
       nucleo.current?.parar();
@@ -174,7 +154,7 @@ export function ProjetoAberto({
   }, []);
   const fase = assistente.fase;
   const estado: EstadoNucleo = gravando ? "ouvindo" : fase === "ouvindo" || fase === "pensando" || fase === "falando" ? fase : "espera";
-  const lugar = lugares(tamanho.w, tamanho.h, p.agentes.length, conversando);
+  const lugar = lugaresDoProjeto(tamanho.w, tamanho.h, p.agentes.length, conversando, tamanho.leg, tamanho.pe);
   // Cartões das IAs que o dono arrastou: fração da área, por projeto e por largura (computador ou celular).
   const chaveSoltos = `orbita-projeto:${p.id}:${estreita0(tamanho.w) ? "cel" : "pc"}:${conversando ? "c" : "v"}`;
   const [soltos, setSoltos] = useState<Record<string, { x: number; y: number }>>({});
@@ -309,7 +289,7 @@ export function ProjetoAberto({
           </section>
         </div>
       )}
-    <main className="central projeto" data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>
+    <main className={`central projeto${lugar.cabe ? "" : " apertado"}`} data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>
       <section className="palco" ref={palco} aria-label={`IAs do ${p.nome}`}>
         <canvas ref={tela} className="nucleo" role="img" aria-label={`${p.nome}: ${rotulo}`} />
         {p.agentes.map((x, i) => (
@@ -358,7 +338,7 @@ export function ProjetoAberto({
           </button>
         ))}
         {!(estreita && conversando) && tamanho.w > 0 && (
-          <div className="legenda" style={{ top: lugar.legenda, left: lugar.cx, width: conversando ? Math.min(tamanho.w * 0.32, 400) : undefined }}>
+          <div className="legenda" ref={caixaLegenda} style={{ top: lugar.legenda, left: lugar.cx, width: conversando ? Math.min(tamanho.w * 0.32, 400) : undefined }}>
             <div className="estado" role="status">
               {rotulo}
             </div>
@@ -502,7 +482,7 @@ export function ProjetoAberto({
           </div>
         </div>
 
-        <div className="pe">
+        <div className="pe" ref={rodape}>
           {conversando && !noFim && (
             <button type="button" className="ir-ao-fim" aria-label="Ir para o fim da conversa" onClick={() => irAoFim(true)}>
               <ArrowDown size={17} aria-hidden="true" />

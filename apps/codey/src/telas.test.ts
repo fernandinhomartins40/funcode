@@ -58,6 +58,23 @@ test("legenda nunca sobe na esfera, em qualquer altura de janela e de legenda", 
   assert.equal(solta.cy, 560 * 0.43);
 });
 
+test("projeto sem conversa: IA abaixo das abas, esfera livre e legenda acima da barra de escrever", async () => {
+  const { lugaresDoProjeto } = await vite.ssrLoadModule("/src/lib/orbita.ts");
+  for (const [w, h] of [[998, 648], [1280, 648], [1280, 560], [1640, 1008], [1000, 480]])
+    for (const n of [1, 2, 3])
+      for (const leg of [60, 110, 180])
+        for (const pe of [78, 220]) {
+          const l = lugaresDoProjeto(w, h, n, false, leg, pe);
+          const caso = `${w}x${h}, ${n} IAs, legenda ${leg}, barra ${pe}`;
+          for (const pt of l.pontos) assert.ok(pt.y >= 88, caso);
+          if (!l.cabe) continue;
+          assert.ok(l.legenda + leg <= h - pe, caso);
+          assert.ok(l.cy - l.r * 1.5 >= 118 && l.legenda >= l.cy + l.r * 1.75, caso);
+        }
+  assert.ok(lugaresDoProjeto(998, 648, 1, false, 100, 78).cabe);
+  assert.equal(lugaresDoProjeto(1640, 1008, 1, false, 100, 78).cy, 1008 * 0.43); // com espaço, nada muda
+});
+
 test("retorno do exercício tem altura certa antes de a imagem chegar (senão o fim fica cortado)", () => {
   const css = readFileSync(new URL("../web/src/telas.css", import.meta.url), "utf8");
   assert.match(css, /\.retorno img \{[^}]*[^-]height: \d+px/);

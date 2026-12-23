@@ -36,3 +36,46 @@ export function posicoes(W: number, H: number, n: number, leg = 0) {
   const legenda = celular ? base + 34 + (Math.ceil(n / 2) - 1) * 58 + 42 : base + FOLGA;
   return { celular, cx, cy, r, base, pontos, cabe, legenda: Math.max(0, Math.min(legenda, H - leg - RODAPE)) };
 }
+
+const CABECA_DO_PROJETO = 60; // onde acabam o nome e as abas do projeto
+const MEIO_CARTAO = 30; // metade do cartão de uma IA, com folga
+
+/**
+ * Lugar do núcleo e das IAs. Sem conversa, o projeto ocupa o centro, como a Central. Com conversa, o núcleo desliza para a
+ * esquerda (ou encolhe no topo, em tela estreita) e a conversa flutua no espaço que abriu.
+ * `leg` é a altura da legenda e `pe` a da barra de escrever com o que estiver em cima dela: em janela baixa a esfera
+ * encolhe e sobe para os cartões ficarem abaixo das abas e a legenda acima da barra. Se nem assim couber, `cabe` é falso.
+ */
+export const estreita0 = (w: number) => w < 960;
+
+export function lugaresDoProjeto(W: number, H: number, n: number, conversando: boolean, leg = 0, pe = 0) {
+  if (W < 960) {
+    const r = conversando ? 30 : Math.min(W * 0.2, H * 0.12);
+    const cy = conversando ? 96 : H * 0.3;
+    const y = cy + r * 1.45 + (conversando ? 34 : 52);
+    const passo = Math.min(W / n, 190);
+    return { cx: W / 2, cy, r, pontos: Array.from({ length: n }, (_, i) => ({ x: W / 2 + (i - (n - 1) / 2) * passo, y })), inicio: 0, topo: conversando ? y + 22 : 0, legenda: y + 46, cabe: true };
+  }
+  if (!conversando) {
+    const cx = W / 2;
+    let r = Math.min(W * 0.12, H * 0.17);
+    let cy = H * 0.43;
+    const alto = CABECA_DO_PROJETO + MEIO_CARTAO; // o cartão mais alto fica logo abaixo das abas
+    const fim = H - pe - leg - RODAPE - FOLGA;
+    const menor = Math.min(r, (fim - alto - MEIO_CARTAO) / (1.5 + 1.75)); // 1,5 raio: o anel com as marcas
+    const cabe = H <= 0 || menor > 36;
+    if (cabe && H > 0) {
+      if (cy + r * 1.75 > fim || cy - r * 1.5 < alto + MEIO_CARTAO) r = menor;
+      cy = Math.max(alto + MEIO_CARTAO + r * 1.5, Math.min(cy, fim - r * 1.75));
+    }
+    const angulos = ({ 1: [-1.57], 2: [-2.55, -0.6], 3: [-2.75, -1.57, -0.39] } as Record<number, number[]>)[n] ?? [];
+    return { cx, cy, r, pontos: angulos.map((a) => ({ x: cx + Math.cos(a) * r * 3.3, y: Math.max(alto, cy + Math.sin(a) * r * 2.2) })), inicio: 0, topo: 0, legenda: cabe ? cy + r * 1.75 + FOLGA : Math.max(alto + MEIO_CARTAO, fim + FOLGA), cabe };
+  }
+  const L = Math.min(W * 0.36, 470);
+  const cx = 20 + L / 2;
+  const r = Math.min(L * 0.2, H * 0.13);
+  const cy = H * 0.37;
+  const y = cy + r * 1.45 + 66;
+  const pontos = n === 1 ? [{ x: cx, y }] : [{ x: cx - L * 0.25, y }, { x: cx + L * 0.25, y }, { x: cx, y: y + 64 }].slice(0, n);
+  return { cx, cy, r, pontos, inicio: L + 30, topo: 56, legenda: (pontos.at(-1)?.y ?? y) + 44, cabe: true };
+}
