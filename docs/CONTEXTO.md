@@ -287,3 +287,23 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Limites conhecidos:** um programa que o aluno já permitiu rodar tem os poderes dele e pode falar com o servidor local (o "Me explica" acusa a porta 4780, mas não impede). A ponte, quando ligada, repassa quase todas as rotas: rever na L1. O "Me explica" lê o texto do comando e não o conteúdo de um script. O Antigravity não vem no pacote e a configuração de projeto dele não foi testada.
 - **O projeto é um conceito (dono, 23/12/2026):** experimento, sem venda. As licenças do Claude e do Codex não travam nenhuma tarefa. O instalador continua sem release pública.
 - **Licenças, para rever só se um dia houver venda:** o Claude Agent SDK é "todos os direitos reservados" e remete aos termos da Anthropic, sem permissão de redistribuir escrita no pacote (junto da D3). Codex e sherpa-onnx são Apache 2.0, mas os pacotes npm não trazem o texto da licença, que precisa ir junto; o Codex traz bibliotecas LGPL 2.1 com os textos delas. As fontes são OFL. Falta uma tela ou arquivo de licenças antes de distribuir.
+
+## 25. Portal: o que a P1 deixou (para P2 a P5)
+
+**Decisões (todas reversíveis):**
+- Turborepo não foi adotado: `pnpm -r` já roda na ordem das dependências. Não há `packages/ui`, `types` nem `config`.
+- Entrada só por e-mail e senha. O cadastro é aberto, pede 18 anos e não dá acesso a nada: o acesso vem de uma assinatura (hoje o admin libera 1 ano em Pessoas; na P6, o pagamento).
+- A sessão tem linha na tabela `sessions`. Sair, trocar a senha, redefinir e mudar o papel valem na hora.
+- Sem acesso gratuito, conquistas, ofensiva, login por telefone, importação em lote e chaves pelo painel. O que entrou e saiu está em `apps/portal/ORIGEM.md`.
+- E-mail só por SMTP (`SMTP_*`). O Velomail tem API própria: se for preciso, entra na P5.
+- Limite de tentativas em memória: serve para um contêiner só.
+
+**Cuidados:**
+- Arquivo `"use server"` é rota pública: só em `server/acoes-*.ts`, e toda função começa por `exigirSessao`, `exigirInstrutor` ou `exigirAdmin` (há teste que cobra). Consulta e notificação ficam em arquivo comum.
+- O middleware só anota o caminho. Desvio feito nele sai com o endereço interno do servidor e quebra atrás do nginx.
+- Link para e-mail usa `PUBLIC_APP_URL`, nunca o cabeçalho `Host`.
+- **P2:** as cores estão em `apps/portal/tailwind.config.ts` e os componentes em `globals.css`. As telas copiadas (turma, encontros, chamada) usam os mesmos nomes de classe. Os formulários do servidor limpam os campos depois de enviar, até quando dá erro.
+- **P3:** o curso tem `slug` `fun-code` (criado por `admin:criar`) e nasce não publicado; o seed deve atualizar esse mesmo. A lição mostra só `conteudo.texto`: definir o formato e a tela. `Exercise.id` e `Missao.id` são os do contrato.
+- **P4:** adicionar aluno à turma conta e grava sem trava: falta a trava e o teste da última vaga. A lista de pessoas mostra 100, sem páginas. Inscrição e lista de espera têm tabela (`inscricoes`), sem tela.
+- **P5:** variáveis em `apps/portal/.env.example`. O nginx precisa sobrescrever `X-Real-IP` e passar `X-Forwarded-Proto` (sem isso o limite por IP e o cookie seguro falham). Aplicar a migração com `pnpm --filter @funcode/db deploy` e criar o admin com `admin:criar`. O `start` escuta só em `127.0.0.1`: no contêiner, ajustar. Falta o Dockerfile (o `next.config` não usa `standalone`).
+- **Testes:** usam `embedded-postgres` (baixa o Postgres pelo npm), sem Docker. Rodam contra o portal construído.
