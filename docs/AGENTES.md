@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: P3.** A P2 aguarda o olhar do dono nas telas.
+**Próxima tarefa: P4.** A P2 e a P3 aguardam o olhar do dono nas telas.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -263,7 +263,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 9 | C6 | pronta | `6e42f9e` | não medido | O instalador 0.1.0 (368,6 MB) foi gerado no GitHub, instalou, abriu e desinstalou no runner limpo ([execução](https://github.com/fernandinhomartins40/funcode/actions/runs/51427502206), tag `codey-v0.1.0-teste.1`); workflows em `e9bfd7e`. Revisão das regras 2 a 6: erros corrigidos com teste (CONTEXTO, seção 24). `check`, `test` (302 passam, 7 de voz pulados) e builds passam. **Fica para o dono:** instalar em um usuário novo do Windows e entrar com conta real; medir a esfera em PC de 8 GB com vídeo integrado; olhar os prints; termos de redistribuição do Claude (D3) e assinatura (Z3) antes de publicar |
 | 10 | P1 | pronta | `80c3635` | não medido | Portal sobe com banco novo; entrar, sair, senha errada e rota sem sessão testados nos três papéis (`pnpm check`: 28 testes no portal, 7 no login). Conferido no Chrome a 1280 e 390 px. **Falta:** e-mail e push com serviço real, leitor de tela, deploy (P5). Telas de planos, cobranças e aula ao vivo ficaram para P6 e A1 (`apps/portal/ORIGEM.md`; CONTEXTO, seção 25) |
 | 11 | P2 | pronta | git log "P2:" | não medido | **Aguarda aprovação do dono** nos prints de 1280 e 390 px. A pedido dele, o redesenho foi profundo e incluiu professor e admin. Contraste conferido por teste; `pnpm check` passa (70 testes no portal). Falta: leitor de tela e celular de verdade (CONTEXTO, seção 26) |
-| 12 | P3 | a fazer | | | |
+| 12 | P3 | pronta | git log "P3:" | não medido | **Aguarda o olhar do dono** nas telas e no texto da semana 1. Semana 1 com 5 lições, 8 exercícios e 2 missões; semanas 2 a 12 fechadas. Rodar o seed no banco de produção é da P5; o curso só aparece com `--publicar`. Falta: a missão feita no Codey de verdade com conta real, leitor de tela e celular de verdade (CONTEXTO, seção 27) |
 | 13 | P4 | a fazer | | | |
 | 14 | P5 | a fazer | | | |
 | 15 | P6 | a fazer | | | |

@@ -320,3 +320,12 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - Admin: os filtros de "quem precisa de atenção" estão em `server/painel.ts`. `comAcesso` repete a regra de `lib/motor-acesso` como filtro do banco: mudar as duas juntas.
 - Imagens só do que já existia. Faltam, se o dono quiser: logo em SVG e ícone de 512 px para instalar no celular.
 - Não testado: leitor de tela, celular de verdade, e-mail e push com serviço real.
+
+## 27. Conteúdo do curso no portal (P3)
+
+- **Arquivos:** `conteudo/semanas/NN/` tem `semana.json` (título, projeto, entrega, objetivos e a ordem das lições), `s01-l1.json` (lição em blocos: `titulo`, `texto`, `lista`, `codigo`, `dica`, `pedido`, `exercicio`, `missao`), `exercicios.json` e `missao-M.json` (contratos). Nos textos valem só `**negrito**` e crase. Os `NN.md` continuam sendo o roteiro do professor. Esquema e seed em `packages/db/src/conteudo.ts`.
+- **Rodar:** `pnpm --filter @funcode/db seed` (com `DATABASE_URL`). Só grava o que mudou. O curso nasce não publicado e não há tela para publicar: `seed -- --publicar`. Na P5 o contêiner precisa levar `conteudo/`.
+- **Não apaga:** lição, exercício ou missão que sai dos arquivos é arquivado; o `id` não muda nem é reaproveitado. Mudou a resposta de um exercício ou a prova de uma missão: subir `versao`, senão o seed recusa.
+- **Semanas fechadas:** existem no banco só com título, projeto e objetivos. Um teste compara as 12 com o `PLANO-DE-AULA.md`; mudou lá, mudar no `semana.json`.
+- **Gabarito:** fica no servidor (`server/exercicios.ts`). Texto de exercício não leva crase, porque o Codey mostra como texto puro.
+- **Para a E1 a E3:** as missões `s01-m1` e `s01-m2` descrevem o Codey de hoje (sem prévia, sem tela de código e sem botão de salvar: o aluno usa o Bloco de Notas e pede o commit à IA). Quando essas telas existirem, atualizar os passos.

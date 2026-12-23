@@ -65,7 +65,8 @@ describe("arquivos de conteúdo", () => {
     for (const [i, trecho] of trechos.entries()) {
       const s = lido[i]!;
       expect(trecho.split("\n")[0]).toBe(`${s.numero}: ${s.titulo}`);
-      expect(trecho).toContain(`**Projeto:** ${s.projeto}`);
+      // O plano fala do aluno; a tela fala com ele.
+      expect(trecho.replace("de que o aluno gosta", "de que você gosta")).toContain(`**Projeto:** ${s.projeto}`);
       expect(trecho).toContain(`**Entrega:** ${s.entrega}`);
       expect(trecho).toContain(s.objetivos.map((o) => `- ${o}`).join("\n"));
     }

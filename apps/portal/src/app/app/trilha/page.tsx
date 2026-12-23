@@ -71,7 +71,11 @@ export default async function Trilha() {
                       <Lock aria-hidden="true" className="h-3.5 w-3.5" /> Semana {s.numero}, ainda fechada
                     </p>
                     <h3 className="font-bold leading-snug">{s.modulo?.titulo ?? "Em preparo"}</h3>
-                    {s.modulo?.projeto && <p className="mt-1 text-sm text-suave"><Rico>{s.modulo.projeto}</Rico></p>}
+                    {s.modulo?.projeto && (
+                      <p className="mt-1 text-sm text-suave">
+                        Projeto: <Rico>{s.modulo.projeto}</Rico>
+                      </p>
+                    )}
                   </div>
                 </div>
                 {s.modulo && <Objetivos itens={s.modulo.objetivos} />}

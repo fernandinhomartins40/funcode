@@ -93,7 +93,7 @@ export default async function Licao({ params }: { params: Promise<{ id: string }
               <h2 className="titulo-painel">{licao.concluida ? "Lição concluída" : "Terminou de ler e praticar?"}</h2>
               {exercicios.length > 0 && (
                 <p className="text-sm text-suave">
-                  {resolvidos === exercicios.length ? "Exercícios resolvidos ao abrir esta página: todos." : `Exercícios resolvidos ao abrir esta página: ${resolvidos} de ${exercicios.length}.`}
+                  {resolvidos} de {plural(exercicios.length, "exercício resolvido", "exercícios resolvidos")}.
                 </p>
               )}
             </div>

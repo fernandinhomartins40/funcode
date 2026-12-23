@@ -74,7 +74,7 @@
     },
     {
       "tipo": "texto",
-      "texto": "Este botão deveria contar os cliques. Ele para no 1. Ache a linha que causa isso."
+      "texto": "O código abaixo é de um botão que conta cliques, mas tem um defeito."
     },
     {
       "tipo": "exercicio",

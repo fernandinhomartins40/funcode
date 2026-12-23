@@ -1,19 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, Lightbulb, X } from "lucide-react";
 import { responderExercicio } from "@/server/acoes-conta";
 import type { ExercicioPublico, Resposta, Retorno } from "@/server/exercicios";
 import { Rico } from "./rico";
 
 const TIPO = {
-  "caca-ao-erro": ["Caça ao erro", "Toque na linha errada."],
-  "preveja-o-resultado": ["Preveja", "Escolha uma resposta."],
-  complete: ["Complete", "Escolha o que entra na lacuna."],
+  "caca-ao-erro": ["Caça ao erro", "Toque em uma linha para marcar."],
+  "preveja-o-resultado": ["Preveja", ""],
+  complete: ["Complete", ""],
   ordene: ["Ordene", "Use as setas para colocar na ordem."],
 };
 
-const MOLDE_CODIGO = "overflow-hidden rounded-xl bg-chao font-mono text-[13px] leading-6 shadow-[inset_0_0_0_1px_rgba(214,204,255,.14)] sm:text-sm";
+const MOLDE_CODIGO = "overflow-hidden rounded-xl bg-chao font-mono text-[12.5px] leading-6 shadow-[inset_0_0_0_1px_rgba(214,204,255,.14)] sm:text-sm";
 
 export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: string; exercicio: ExercicioPublico; numero: number; total: number }) {
   const salva = e.resolvido?.resposta;
@@ -22,6 +23,7 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
   const [ordem, setOrdem] = useState<string[]>(Array.isArray(salva) ? salva : e.opcoes);
   const [retorno, setRetorno] = useState<Retorno | null>(e.resolvido ? { ok: true, acertou: true, explicacao: e.resolvido.explicacao } : null);
   const [enviando, iniciar] = useTransition();
+  const rota = useRouter();
 
   const resposta: Resposta | null = e.tipo === "caca-ao-erro" ? linha : e.tipo === "ordene" ? ordem : opcao;
   const acertou = retorno?.ok === true && retorno.acertou;
@@ -43,7 +45,10 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
   const conferir = () =>
     iniciar(async () => {
       try {
-        setRetorno(await responderExercicio(licaoId, e.id, resposta));
+        const r = await responderExercicio(licaoId, e.id, resposta);
+        setRetorno(r);
+        // A contagem de exercícios resolvidos da página acompanha.
+        if (r.ok && r.acertou) rota.refresh();
       } catch {
         setRetorno({ ok: false, mensagem: "Não deu para conferir. Verifique a internet e tente de novo." });
       }
@@ -64,7 +69,7 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
       <div className="grid gap-4 p-4 sm:p-5">
         <div>
           <p className="text-[17px] font-semibold leading-7"><Rico>{e.enunciado}</Rico></p>
-          {!acertou && <p className="mt-1 text-sm text-fraco">{TIPO[e.tipo][1]}</p>}
+          {!acertou && TIPO[e.tipo][1] && <p className="mt-1 text-sm text-fraco">{TIPO[e.tipo][1]}</p>}
         </div>
 
         {e.tipo === "caca-ao-erro" && (
@@ -79,10 +84,10 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
                   aria-label={`Linha ${i + 1}: ${texto.trim() || "vazia"}`}
                   disabled={acertou || !texto.trim()}
                   onClick={() => mudar(() => setLinha(i + 1))}
-                  className={`flex min-h-[36px] w-full items-start gap-3 px-3 py-1.5 text-left disabled:cursor-default ${escolhida ? marca : "enabled:hover:bg-alto"}`}
+                  className={`flex min-h-[34px] w-full items-start gap-3 px-3 py-1 text-left disabled:cursor-default ${escolhida ? marca : "enabled:hover:bg-alto"}`}
                 >
                   <span aria-hidden="true" className={`w-5 shrink-0 select-none text-right ${escolhida ? "" : "text-fraco"}`}>{i + 1}</span>
-                  <span className="whitespace-pre-wrap break-all">{texto}</span>
+                  <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{texto}</span>
                 </button>
               );
             })}
@@ -170,7 +175,7 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
         </div>
 
         {!acertou && (
-          <button type="button" onClick={conferir} disabled={resposta === null || enviando} className="btn-primario justify-self-start disabled:cursor-not-allowed max-sm:justify-self-stretch">
+          <button type="button" onClick={conferir} disabled={resposta === null || enviando} className="btn-primario justify-self-start disabled:cursor-not-allowed disabled:!bg-alto disabled:!text-fraco disabled:!opacity-100 max-sm:justify-self-stretch">
             {enviando ? "Conferindo…" : "Conferir resposta"}
           </button>
         )}

@@ -77,7 +77,7 @@
   {
     "id": "s01-e6",
     "versao": 1,
-    "enunciado": "O número do botão sobe para 1 e não passa disso. Toque na linha errada.",
+    "enunciado": "O número do botão sobe para 1 e não passa disso. Qual linha causa isso?",
     "dica": "Procure a linha que deveria somar. O novo total precisa partir do total de antes.",
     "explicacao": "total = 1 coloca sempre o mesmo valor. Com total = total + 1, cada clique soma um ao que já havia.",
     "tipo": "caca-ao-erro",

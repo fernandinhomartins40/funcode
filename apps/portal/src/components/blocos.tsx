@@ -42,7 +42,7 @@ export function BlocoDaLicao({ bloco: b, missoes }: { bloco: Exclude<Bloco, { ti
             <span className="text-[13px] font-semibold text-lilas">{LINGUAGEM[b.linguagem]}</span>
             <Copiar texto={b.codigo} className="btn-fantasma min-h-[36px] text-sm" />
           </figcaption>
-          <pre tabIndex={0} aria-label={`Código: ${LINGUAGEM[b.linguagem]}`} className="whitespace-pre-wrap break-words p-4 font-mono text-[13px] leading-6 sm:text-sm">{b.codigo}</pre>
+          <pre tabIndex={0} aria-label={`Código: ${LINGUAGEM[b.linguagem]}`} className="whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-6 sm:text-sm">{b.codigo}</pre>
         </figure>
       );
     case "dica":
