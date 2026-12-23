@@ -307,3 +307,15 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **P4:** adicionar aluno à turma conta e grava sem trava: falta a trava e o teste da última vaga. A lista de pessoas mostra 100, sem páginas. Inscrição e lista de espera têm tabela (`inscricoes`), sem tela.
 - **P5:** variáveis em `apps/portal/.env.example`. O nginx precisa sobrescrever `X-Real-IP` e passar `X-Forwarded-Proto` (sem isso o limite por IP e o cookie seguro falham). Aplicar a migração com `pnpm --filter @funcode/db deploy` e criar o admin com `admin:criar`. O `start` escuta só em `127.0.0.1`: no contêiner, ajustar. Falta o Dockerfile (o `next.config` não usa `standalone`).
 - **Testes:** usam `embedded-postgres` (baixa o Postgres pelo npm), sem Docker. Rodam contra o portal construído.
+
+## 26. Portal: visual (P2), aguarda aprovação
+
+- O dono reprovou o visual da P1 ("coisa de amador"). Na P2 o redesenho foi profundo, com professor e admin juntos. As funções novas do admin (vagas com trava, lista de espera) continuam na P4.
+- Cores em `apps/portal/tailwind.config.ts` (exportadas em `cores`); `testes/contraste.test.ts` confere o AA de cada par usado. Par novo entra no teste.
+- Assinatura visual: a porta do símbolo (`--porta`), nas 12 semanas e no destaque. Peças comuns em `components/pecas.tsx`; o menu vira barra de baixo no celular.
+- A trilha mostra sempre 12 semanas; a que não tem módulo aparece fechada. A P3 só precisa criar módulos com `ordem` de 1 a 12.
+- **Cuidado (Next 15):** `loading.tsx` na mesma pasta de uma página com formulário de ação deixa o botão preso em "Aguarde". Há teste.
+- **Cuidado:** o React limpa o formulário depois de uma ação, mesmo com erro. Usar `useEnvio` (`components/envio.ts`).
+- Admin: os filtros de "quem precisa de atenção" estão em `server/painel.ts`. `comAcesso` repete a regra de `lib/motor-acesso` como filtro do banco: mudar as duas juntas.
+- Imagens só do que já existia. Faltam, se o dono quiser: logo em SVG e ícone de 512 px para instalar no celular.
+- Não testado: leitor de tela, celular de verdade, e-mail e push com serviço real.

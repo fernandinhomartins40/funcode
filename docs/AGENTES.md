@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: P2.**
+**Próxima tarefa: P3.** A P2 aguarda o olhar do dono nas telas.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -262,7 +262,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 8 | C5 | pronta | `e5b980f` | não medido | **Aguarda o olhar do dono** nos prints de 1280 e 1920. Missão, painel e exercícios são exemplo; prévia, Painel e Código de projeto real chegam depois. Falta medir a esfera em PC fraco (CONTEXTO, seção 23). `check`, `test` (285 passam, 7 de voz pulados) e builds passam |
 | 9 | C6 | pronta | `6e42f9e` | não medido | O instalador 0.1.0 (368,6 MB) foi gerado no GitHub, instalou, abriu e desinstalou no runner limpo ([execução](https://github.com/fernandinhomartins40/funcode/actions/runs/51427502206), tag `codey-v0.1.0-teste.1`); workflows em `e9bfd7e`. Revisão das regras 2 a 6: erros corrigidos com teste (CONTEXTO, seção 24). `check`, `test` (302 passam, 7 de voz pulados) e builds passam. **Fica para o dono:** instalar em um usuário novo do Windows e entrar com conta real; medir a esfera em PC de 8 GB com vídeo integrado; olhar os prints; termos de redistribuição do Claude (D3) e assinatura (Z3) antes de publicar |
 | 10 | P1 | pronta | `80c3635` | não medido | Portal sobe com banco novo; entrar, sair, senha errada e rota sem sessão testados nos três papéis (`pnpm check`: 28 testes no portal, 7 no login). Conferido no Chrome a 1280 e 390 px. **Falta:** e-mail e push com serviço real, leitor de tela, deploy (P5). Telas de planos, cobranças e aula ao vivo ficaram para P6 e A1 (`apps/portal/ORIGEM.md`; CONTEXTO, seção 25) |
-| 11 | P2 | a fazer | | | |
+| 11 | P2 | pronta | git log "P2:" | não medido | **Aguarda aprovação do dono** nos prints de 1280 e 390 px. A pedido dele, o redesenho foi profundo e incluiu professor e admin. Contraste conferido por teste; `pnpm check` passa (70 testes no portal). Falta: leitor de tela e celular de verdade (CONTEXTO, seção 26) |
 | 12 | P3 | a fazer | | | |
 | 13 | P4 | a fazer | | | |
 | 14 | P5 | a fazer | | | |
