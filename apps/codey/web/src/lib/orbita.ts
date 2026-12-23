@@ -4,6 +4,7 @@ const CELULAR = 760; // largura da área; igual ao corte do CSS
 const POUCOS: Record<number, number[]> = { 1: [-1.57], 2: [-2.55, -0.6], 3: [-2.55, -1.57, -0.6], 4: [-3.53, -2.55, -0.6, 0.39] };
 const FOLGA = 18; // entre o anel e a legenda
 const RODAPE = 10;
+const CARTAO_DE_CIMA = 66; // onde acaba o cartão que fica no alto
 
 /**
  * Lugar do núcleo e de cada projeto. Computador: elipse em volta do anel, da esquerda embaixo à direita embaixo
@@ -16,13 +17,15 @@ export function posicoes(W: number, H: number, n: number, leg = 0) {
   const cx = W / 2;
   let cy = celular ? H * 0.2 : H * 0.43;
   let r = celular ? Math.min(W * 0.2, H * 0.1) : Math.min(W * 0.12, H * 0.17);
+  const ox = Math.min(W * 0.37, r * 3.6);
   let cabe = true;
   if (!celular && H > 0) {
-    const encolhe = Math.min(1, (H - leg - RODAPE - FOLGA) / (cy + r * 1.75));
-    cabe = encolhe > 0.4;
-    if (cabe) (cy *= encolhe), (r *= encolhe);
+    // Entre o cartão de cima e a legenda: o anel tem 1,5 raio para cima e a folga conta 1,75 para baixo.
+    const fim = H - leg - RODAPE - FOLGA;
+    const menor = Math.min(r, (fim - CARTAO_DE_CIMA) / 3.25);
+    cabe = menor > 36;
+    if (cabe && cy + r * 1.75 > fim) (r = menor), (cy = fim - r * 1.75);
   }
-  const ox = Math.min(W * 0.37, r * 3.6);
   const oy = Math.min(H * 0.36, r * 2.2);
   const base = cy + r * 1.75;
   const pontos = Array.from({ length: n }, (_, i) => {

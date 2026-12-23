@@ -1,6 +1,7 @@
 // O que as telas mostram, montadas pelo mesmo Vite do painel e sem navegador.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -50,9 +51,19 @@ test("legenda nunca sobe na esfera, em qualquer altura de janela e de legenda", 
   for (const [w, h] of [[1280, 560], [1280, 620], [1920, 900], [1000, 480]])
     for (const leg of [60, 120, 180, 260, 340, 420]) {
       const p = posicoes(w, h, 3, leg);
-      if (p.cabe) assert.ok(p.legenda >= p.base, `${w}x${h}, legenda de ${leg}`);
+      if (p.cabe) assert.ok(p.legenda >= p.base && p.cy - p.r * 1.5 >= 60, `${w}x${h}, legenda de ${leg}`);
       assert.ok(p.legenda + leg <= h || p.legenda === 0);
     }
   const solta = posicoes(1280, 560, 3, 60); // com espaço, o desenho aprovado não muda
   assert.equal(solta.cy, 560 * 0.43);
+});
+
+test("retorno do exercício tem altura certa antes de a imagem chegar (senão o fim fica cortado)", () => {
+  const css = readFileSync(new URL("../web/src/telas.css", import.meta.url), "utf8");
+  assert.match(css, /\.retorno img \{[^}]*[^-]height: \d+px/);
+});
+
+test("gaveta aberta: o Tab dá a volta dentro dela", async () => {
+  const { voltaDoFoco } = await vite.ssrLoadModule("/src/lib/foco.ts");
+  assert.deepEqual([voltaDoFoco(3, 2, false), voltaDoFoco(3, 0, true), voltaDoFoco(3, 1, false), voltaDoFoco(3, -1, false), voltaDoFoco(0, -1, false)], [0, 2, undefined, 0, undefined]);
 });

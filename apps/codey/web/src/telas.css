@@ -146,9 +146,10 @@ h1, h2 { text-wrap: balance; }
 .ordenar button:disabled { opacity: .3; cursor: default; }
 .exercicio-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .botao:disabled { opacity: .45; cursor: not-allowed; }
-.retorno { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--lima); background: var(--done-bg); }
+.retorno { scroll-margin-block: 16px; display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--lima); background: var(--done-bg); }
 .retorno.errado { border-color: var(--c-warn); background: var(--need-bg); }
-.retorno img { flex: none; width: 74px; height: auto; max-height: 96px; object-fit: contain; }
+/* Altura fixa: se a caixa crescesse quando a imagem chega, o fim dela sairia da tela já rolada. */
+.retorno img { flex: none; width: 74px; height: 96px; object-fit: contain; }
 .retorno b { display: flex; align-items: center; gap: 6px; font: 700 16px "Sora", sans-serif; }
 .retorno p { margin: 4px 0 0; font-size: 14.5px; }
 

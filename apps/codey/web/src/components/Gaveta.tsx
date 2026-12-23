@@ -3,12 +3,14 @@ import { X } from "lucide-react";
 import type { AgenteResumo, EntradaLinha, Provedor } from "../../../src/tipos";
 import { COR_IA } from "@/lib/nucleo";
 import { frase } from "@/lib/conversa";
+import { voltaDoFoco } from "@/lib/foco";
 
 /** Gaveta da direita (embaixo, no celular). `aberta`: o que ela mostra agora; sem ele, desliza para fora com o conteúdo. */
 export function Gaveta({ aberta, titulo, marca, acao, onFechar, children }: { aberta?: string; titulo: string; marca?: ReactNode; acao?: ReactNode; onFechar: () => void; children: ReactNode }) {
   const ultimo = useRef<{ titulo: string; marca?: ReactNode; acao?: ReactNode; children: ReactNode } | null>(null);
   if (aberta) ultimo.current = { titulo, marca, acao, children };
   const c = ultimo.current;
+  const caixa = useRef<HTMLElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
   const aoFechar = useRef(onFechar);
   aoFechar.current = onFechar;
@@ -18,6 +20,13 @@ export function Gaveta({ aberta, titulo, marca, acao, onFechar, children }: { ab
     const volta = document.activeElement as HTMLElement | null;
     fechar.current?.focus();
     const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Tab") {
+        // O que está atrás do véu não recebe o foco enquanto a gaveta está aberta.
+        const itens = [...caixa.current!.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex='0']")].filter((x) => !x.matches(":disabled") && x.checkVisibility());
+        const i = voltaDoFoco(itens.length, itens.indexOf(document.activeElement as HTMLElement), e.shiftKey);
+        if (i !== undefined) e.preventDefault(), itens[i].focus();
+        return;
+      }
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation(); // Esc fecha a gaveta antes de negar um pedido
       aoFechar.current();
@@ -31,7 +40,7 @@ export function Gaveta({ aberta, titulo, marca, acao, onFechar, children }: { ab
   return (
     <>
       <div className="veu" data-aberta={estaAberta} onClick={onFechar} aria-hidden="true" />
-      <aside className="gaveta" data-aberta={estaAberta} aria-hidden={!estaAberta} aria-label={c?.titulo}>
+      <aside className="gaveta" ref={caixa} role="dialog" aria-modal="true" data-aberta={estaAberta} aria-hidden={!estaAberta} aria-label={c?.titulo}>
         {c && (
           <>
             <div className="cabeca">

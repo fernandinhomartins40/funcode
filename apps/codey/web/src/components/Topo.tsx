@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ellipsis, Search, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import logo from "@/img/logo-codey.webp";
 
@@ -26,6 +26,29 @@ export function Topo(p: {
   onGuia: (ligado: boolean) => void;
 }) {
   const [menu, setMenu] = useState(false);
+  const botao = useRef<HTMLButtonElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    // Com o menu aberto, Esc só fecha o menu (nunca nega um pedido junto), esteja o foco nele ou no botão.
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setMenu(false);
+      botao.current?.focus();
+    };
+    const saiu = (e: FocusEvent) => {
+      const el = e.target as Node;
+      if (!caixa.current?.contains(el) && !botao.current?.contains(el)) setMenu(false);
+    };
+    window.addEventListener("keydown", tecla, true);
+    document.addEventListener("focusin", saiu);
+    return () => {
+      window.removeEventListener("keydown", tecla, true);
+      document.removeEventListener("focusin", saiu);
+    };
+  }, [menu]);
   return (
     <header className="topo">
       <button type="button" className="marca" onClick={() => p.onAba("central")} aria-label="Codey, ir para o Início">
@@ -58,19 +81,15 @@ export function Topo(p: {
           </button>
         </div>
       )}
-      <button type="button" className="redondo menor vidro" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+      <button type="button" className="redondo menor vidro" ref={botao} aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}>
         <Ellipsis size={18} aria-hidden="true" />
       </button>
       {menu && <div className="fixed inset-0 z-30" aria-hidden="true" onClick={() => setMenu(false)} />}
       {menu && (
         <div
           className="menu-topo"
-          onClick={(e) => {
-            // O túnel abre outra janela de dentro do menu: cliques nela (portal) e no botão dela deixam o menu montado.
-            const el = e.target as Element;
-            if (e.currentTarget.contains(el) && !el.closest("[aria-haspopup]")) setMenu(false);
-          }}
-          onKeyDown={(e) => e.key === "Escape" && e.currentTarget.contains(e.target as Node) && (e.stopPropagation(), setMenu(false))}
+          ref={caixa}
+          onClick={() => setMenu(false)}
         >
           <div className="so-celular">
             {ABAS.map(([id, nome]) => (
