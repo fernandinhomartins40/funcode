@@ -169,7 +169,7 @@ async function agir(id: string, cru: string) {
   if (!motivo || !ator) throw new ErroConector(400, "Informe reason e actor.");
 
   const conta = await buscarConta(id);
-  // A suspensão não vale para instrutor (ver motor-acesso): recusar é melhor que fingir.
+  // Este conector só cuida de assinante. Alguém da equipe se suspende em Pessoas, no próprio portal.
   if (conta.papel !== "ALUNO") throw new ErroConector(400, "Ação só vale para assinantes.");
   const bloquear = action === "block";
   const situacao = bloquear ? "SUSPENSO" : "ATIVO";
@@ -251,6 +251,9 @@ async function assinaturas(q: URLSearchParams) {
   };
 }
 
+/** Assinaturas de ações já aceitas, até vencerem. */
+const usadas = new Map<string, number>();
+
 function conferirAssinatura(req: Request, chave: string, caminho: string, corpo: string) {
   const ts = req.headers.get("x-fuse-timestamp") ?? "";
   if (!/^\d{13}$/.test(ts) || Math.abs(Date.now() - Number(ts)) > JANELA_MS) {
@@ -263,6 +266,15 @@ function conferirAssinatura(req: Request, chave: string, caminho: string, corpo:
   if (esperada.length !== recebida.length || !timingSafeEqual(esperada, recebida)) {
     throw new ErroConector(401, "Assinatura inválida.");
   }
+  // Ação vale uma vez: a mesma chamada, copiada, não repete. Leitura pode repetir. O painel assina cada chamada com a hora
+  // em milissegundos, então tentar de novo gera outra assinatura.
+  // ponytail: em memória, como o limite de tentativas; reiniciar o portal esquece no máximo os últimos minutos.
+  if (req.method !== "POST") return;
+  for (const [a, fim] of usadas) if (fim < Date.now()) usadas.delete(a);
+  const assinatura = esperada.toString();
+  if (usadas.has(assinatura)) throw new ErroConector(401, "Chamada repetida.");
+  // O horário assinado pode estar até uma janela à frente: a lembrança dura até ele vencer.
+  usadas.set(assinatura, Number(ts) + JANELA_MS);
 }
 
 async function rotear(req: Request): Promise<unknown> {

@@ -1,6 +1,9 @@
 import { auth } from "@funcode/auth";
 import { prisma } from "@funcode/db";
 import { erro, lerJson } from "@/server/corpo";
+import { enderecoDePush } from "@/server/push";
+
+const MAXIMO_DE_APARELHOS = 10;
 
 // O dono da inscrição vem sempre da sessão, nunca do corpo.
 export async function POST(req: Request) {
@@ -15,9 +18,11 @@ export async function POST(req: Request) {
     auth: String(chaves.auth ?? "").slice(0, 100),
     agente: corpo?.agente ? String(corpo.agente).slice(0, 300) : null,
   };
-  // Só https: o servidor faz um POST para este endereço.
-  if (!/^https:\/\/[^\s]{1,1000}$/.test(endpoint) || !dados.p256dh || !dados.auth) return erro("Inscrição incompleta.");
+  if (!enderecoDePush(endpoint) || !dados.p256dh || !dados.auth) return erro("Inscrição incompleta.");
   await prisma.pushSubscription.upsert({ where: { endpoint }, create: { endpoint, ...dados }, update: dados });
+  // Os mais antigos saem: cada aviso vira um envio por aparelho.
+  const sobra = await prisma.pushSubscription.findMany({ where: { userId: dados.userId, endpoint: { not: endpoint } }, orderBy: { criadoEm: "desc" }, skip: MAXIMO_DE_APARELHOS - 1, select: { id: true } });
+  if (sobra.length) await prisma.pushSubscription.deleteMany({ where: { id: { in: sobra.map((s) => s.id) } } });
   return Response.json({ ok: true });
 }
 

@@ -58,7 +58,7 @@ export async function salvarTurma(_: ResultadoTurma | null, dados: FormData): Pr
 
   const vagasTexto = campo(dados, "vagas");
   const vagas = vagasTexto ? Number(vagasTexto) : null;
-  if (vagas !== null && (!Number.isInteger(vagas) || vagas < 1)) return falha("Vagas deve ser um número inteiro maior que zero.");
+  if (vagas !== null && (!Number.isInteger(vagas) || vagas < 1 || vagas > 10_000)) return falha("Vagas deve ser um número inteiro de 1 a 10.000.");
   const inicioEm = deInputDate(campo(dados, "inicioEm") ?? "");
   const fimEm = deInputDate(campo(dados, "fimEm") ?? "");
   if (inicioEm && fimEm && fimEm < inicioEm) return falha("A data de término é anterior à de início.");
