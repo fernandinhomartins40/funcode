@@ -597,6 +597,8 @@ export interface DepsProjeto {
   salvo?(provedor: Provedor): EstadoProjetoSalvo | undefined;
   sessao?: Omit<Dependencias, "antesDoTurno">; // agendar e lerChave, nos testes
   linha?: EntradaLinha[]; // linha do tempo salva; sem ela, começa dos logs salvos dos agentes
+  /** Espera terminar uma troca de versão: a IA não começa com os arquivos pela metade. */
+  livre?: () => Promise<void>;
 }
 
 /** Motor que só explica por que o agente não roda (motor ausente nesta versão). */
@@ -717,6 +719,7 @@ export class ProjetoSessoes extends EventEmitter {
    * branch codey/<projeto>-<provedor>), criada uma vez e guardada. Sem git ou fora de um repositório: avisa e segue junto.
    */
   private async antesDoTurno(s: Sessao): Promise<void> {
+    await this.d.livre?.();
     if (s.copia) return;
     const outro = this.agentes.find((o) => o !== s && o.ocupado && mesmaPasta(o.pastaEfetiva, s.pastaEfetiva));
     if (!outro) return;
