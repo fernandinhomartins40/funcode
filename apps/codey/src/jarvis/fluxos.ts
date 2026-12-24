@@ -172,7 +172,7 @@ export function criarFluxos(d: DepsFluxos) {
       };
       const p = gestao().criarProjeto({ nome, pasta, perfil: conta(ias[0]) });
       for (const ia of ias.slice(1)) gestao().adicionarAgente(p.id, { provedor: ia, perfil: conta(ia) });
-      return { fala: `Pronto. ${nome} aberto com ${junta(ias.map((ia) => NOME_PROVEDOR[ia]))}.`, abrir: p.id };
+      return { fala: `Pronto. ${p.nome} aberto com ${junta(ias.map((ia) => NOME_PROVEDOR[ia]))}.`, abrir: p.id };
     };
     if (servem.length === 1) return criar([servem[0].id]);
     return perguntar(

@@ -7,6 +7,7 @@ import { abrirLogin, comandoLogin, type ComandoLogin } from "./gestao-login.js";
 import { MENSAGEM_RETOMADA, type ProjetoSessoes, type Sessao } from "./sessoes.js";
 import { ErroCopia, descartarCopia as descartarNoGit, juntarCopia } from "./worktree.js";
 import { apagarChave } from "./chaves.js";
+import { nomeParaNuvem } from "./portal/para-nuvem.js";
 import { NOME_PROVEDOR, PROVEDORES, type Motor, type Provedor } from "./motores/contrato.js";
 import { OFERTA } from "./ofertas.js";
 import type { LoginIa } from "./login-ia.js";
@@ -166,8 +167,14 @@ export function criarGestao(d: DepsGestao) {
     if (outro) throw new ErroGestao(409, `Essa pasta já é o projeto ${outro.projeto.nome}.`);
   }
 
+  /** O portal conhece o projeto pelo nome: dois iguais misturariam os passos e os links. */
+  function comEsseNome(nome: string, exceto?: string): string | undefined {
+    const chave = (x: string) => nomeParaNuvem(x).toLocaleLowerCase("pt-BR");
+    return [...d.sessoes.values()].find((s) => s.projeto.id !== exceto && chave(s.projeto.nome) === chave(nome))?.projeto.nome;
+  }
+
   function criarProjeto(novo: NovoProjeto): ProjetoResumo {
-    const nome = exigirNome(novo?.nome, "do projeto");
+    const pedido = exigirNome(novo?.nome, "do projeto");
     const pasta = exigirPasta(novo.pasta);
     if (d.perfis.length === 0) throw new ErroGestao(400, "Cadastre uma conta antes de criar o projeto.");
     const conta = d.perfis.find((p) => p.id === novo.perfil);
@@ -175,6 +182,9 @@ export function criarGestao(d: DepsGestao) {
     contaDoProvedor(conta.id, novo.provedor === undefined ? conta.provedor : exigirMotor(novo.provedor));
     exigirMotor(conta.provedor);
     const lista = lerConfig<Projeto>("projetos.json");
+    // Repetido ganha um número: o nome às vezes vem da pasta, e o aluno não teria como trocar antes de abrir.
+    let nome = pedido;
+    for (let n = 2; comEsseNome(nome); n++) nome = `${pedido.slice(0, 55)} ${n}`;
     const id = escolherId(novo.id, nome, (x) => d.sessoes.has(x) || lista.some((p) => p.id === x), "um projeto");
     pastaLivre(pasta);
     const prioridade =
@@ -194,7 +204,12 @@ export function criarGestao(d: DepsGestao) {
     if (mudanca.id !== undefined) throw new ErroGestao(400, "O id do projeto não muda.");
     if (s.ocupado) throw new ErroGestao(409, "Pare o projeto antes de editar.");
     const novo: Partial<Projeto> = {};
-    if (mudanca.nome !== undefined) novo.nome = exigirNome(mudanca.nome, "do projeto");
+    if (mudanca.nome !== undefined) {
+      novo.nome = exigirNome(mudanca.nome, "do projeto");
+      // Quem já tinha dois iguais, de uma versão antiga, ainda muda o resto.
+      const outro = novo.nome !== s.projeto.nome && comEsseNome(novo.nome, id);
+      if (outro) throw new ErroGestao(409, `Já existe o projeto ${outro}. Escolha outro nome.`);
+    }
     if (mudanca.pasta !== undefined) {
       novo.pasta = exigirPasta(mudanca.pasta);
       pastaLivre(novo.pasta, id);

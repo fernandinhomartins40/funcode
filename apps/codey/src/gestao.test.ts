@@ -93,7 +93,11 @@ test("criar, editar e remover projeto e conta, com as validações", () => {
   assert.match(status(() => g.criarProjeto({ nome: "Outro", pasta, perfil: "pessoal" })), /^409 Essa pasta já é o projeto Loja Virtual/);
   const outra = mkdtempSync(join(tmpdir(), "projeto-"));
   assert.match(status(() => g.criarProjeto({ nome: "X", pasta: outra, perfil: "pessoal", id: "loja-virtual" })), /^409 Já existe um projeto/);
-  assert.equal(g.criarProjeto({ nome: "Loja virtual", pasta: outra, perfil: "pessoal" }).id, "loja-virtual-2");
+  // Dois nomes iguais misturariam os passos e os links no portal, que só conhece o nome.
+  const repetido = g.criarProjeto({ nome: "loja VIRTUAL", pasta: outra, perfil: "pessoal" });
+  assert.deepEqual([repetido.id, repetido.nome], ["loja-virtual-2", "loja VIRTUAL 2"]);
+  assert.match(status(() => g.editarProjeto("loja-virtual-2", { nome: "Loja Virtual" })), /^409 Já existe o projeto Loja Virtual/);
+  assert.equal(g.editarProjeto("loja-virtual", { nome: "Loja Virtual" }).nome, "Loja Virtual");
 
   assert.match(status(() => g.editarProjeto("loja-virtual", { perfil: "pessoal" })), /^400 Troque a conta pelo seletor/);
   assert.match(status(() => g.editarProjeto("nada", { nome: "x" })), /^404 /);
@@ -101,7 +105,7 @@ test("criar, editar e remover projeto e conta, com as validações", () => {
   assert.equal(editado.nome, "Loja");
   assert.equal((ler("projetos.json") as Projeto[]).find((x) => x.id === "loja-virtual")?.prioridade, 5);
 
-  assert.match(status(() => g.removerPerfil("pessoal")), /^409 A conta está em uso por Loja, Loja virtual/);
+  assert.match(status(() => g.removerPerfil("pessoal")), /^409 A conta está em uso por Loja, loja VIRTUAL 2/);
   g.removerProjeto("loja-virtual");
   g.removerProjeto("loja-virtual-2");
   assert.equal(sessoes.size, 0);

@@ -37,8 +37,8 @@ async function montar(op: { pasta?: string; dados?: string; entrar?: boolean; pr
   const cofre = cofreFalso();
   const nuvem = criarNuvem({ app, cofre, registrar: (t) => log.push(t) });
   if (op.entrar !== false) await nuvem.colar(f.token);
-  const x = { ocupado: false, publicou: [] as string[], tirou: 0 };
-  const versoes = criarVersoes({ projeto: (id) => (id === "p" ? { id, nome: "Página do João", pasta } : undefined), ocupado: () => x.ocupado });
+  const x = { ocupado: false, publicou: [] as string[], tirou: 0, pasta };
+  const versoes = criarVersoes({ projeto: (id) => (id === "p" ? { id, nome: "Página do João", pasta: x.pasta } : undefined), ocupado: () => x.ocupado });
   const p = criarPublicar({
     app, nuvem, versoes, arquivo: join(dados, "publicacoes.json"), registrar: (t) => log.push(t),
     aoPublicar: (_id, e) => x.publicou.push(e), aoTirar: () => x.tirou++, tempos: { entre: 10, prazo: op.prazo ?? 1500 },
@@ -298,6 +298,17 @@ test("tirar do ar: só com o nome certo, some da Cloudflare e avisa uma vez", as
   assert.equal((await m.p.tirar("p", "pagina-do-joao")).publicado, undefined);
   assert.deepEqual([f.projetos.size, m.x.tirou], [0, 1]);
   await recusa(m.p.tirar("p", "pagina-do-joao"), /não está no ar/);
+});
+
+test("projeto que saiu do painel durante a publicação: outro com o mesmo id não herda o andamento nem o passo", async () => {
+  const m = await montar();
+  await m.p.publicar("p", { marca: await m.marca(), nome: "pagina-do-joao", confirmo: true });
+  m.p.esquecer("p");
+  m.x.pasta = novaPasta();
+  escrever(m.x.pasta, { "index.html": pagina("Outro") });
+  assert.equal(m.p.andamento("p"), null);
+  await esperar("a publicação antiga terminar", () => existsSync(join(m.dados, "publicacoes.json")) && /"confirmada":true/.test(readFileSync(join(m.dados, "publicacoes.json"), "utf8")), 8000);
+  assert.deepEqual([m.x.publicou, (await m.p.estado("p")).publicado], [[], undefined]);
 });
 
 test("arquivo de publicações estragado ou de outra forma não impede publicar", async () => {

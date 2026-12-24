@@ -112,6 +112,19 @@ test("token colado, jogo no ar, link na fila do portal e sair: o token só exist
   await ok(`/projetos/${p}/publicar/tirar`, { nome: "meu-jogo" });
   assert.deepEqual(JSON.parse(readFileSync(join(dados, "data", "publicados.json"), "utf8")).map((x: any) => x.endereco), [null], "só a última notícia fica na fila");
 
+  // Já estava no ar e no GitHub antes da primeira missão: o portal recebe os links quando ela começa.
+  const { projetoId: q } = await ok("/modelos/comecar", { modelo: "pagina", nome: "antes da missao", provedor: "claude" });
+  const outra = join(dados, "ProjetosCodey", "antes-da-missao");
+  const naFila = (qual: string) => (JSON.parse(readFileSync(join(dados, "data", qual), "utf8")) as any[]).filter((x) => x.projeto === "antes da missao").map((x) => x.endereco ?? x.github);
+  await promisify(execFile)("git", ["-C", outra, "remote", "add", "origin", "https://github.com/aluno-teste/antes.git"]);
+  const daOutra = (await ok(`/projetos/${q}/publicar`)).site;
+  await ok(`/projetos/${q}/publicar`, { marca: daOutra.marca, nome: "antes-da-missao", confirmo: true });
+  await ate("publicar o outro", async () => (await ok(`/projetos/${q}/publicar/andamento`)).fase === "pronto");
+  assert.deepEqual(naFila("publicados.json"), []);
+  await ok("/missoes/comecar", { missao: "s01-m1", projetoId: q });
+  await ate("os links na fila", async () => naFila("publicados.json").length && naFila("repositorios.json").length);
+  assert.deepEqual([naFila("publicados.json"), naFila("repositorios.json")], [["https://antes-da-missao.pages.dev"], ["https://github.com/aluno-teste/antes"]]);
+
   // Sem travar este processo: parado, ele não veria o servidor fechar a conexão ociosa, e o pedido seguinte cairia.
   const linhaDeComando = process.platform === "win32" ? (await promisify(execFile)("powershell.exe", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${codey.pid} or ParentProcessId=${codey.pid}').CommandLine`], { encoding: "utf8" })).stdout : "";
   for (const [onde, x] of [["arquivos", Object.values(conteudo(dados)).join("\n")], ["log", saida], ["respostas", JSON.stringify(respostas)], ["processo", linhaDeComando]] as const) {

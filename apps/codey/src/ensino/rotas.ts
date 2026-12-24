@@ -17,6 +17,8 @@ export interface DepsRotasDeMissao {
   sessoes: Map<string, { projeto: { id: string; nome: string; pasta: string }; resumo(): ProjetoResumo }>;
   /** O estado mudou fora de um projeto (o guia ligou ou desligou). */
   avisar(): void;
+  /** Uma missão começou num projeto que já existia. */
+  comecou?(projetoId: string): Promise<void>;
 }
 const ONDE = ["projeto", "painel", "codigo", "historico"] as const;
 
@@ -94,6 +96,7 @@ export function registrarMissoes(app: express.Express, d: DepsRotasDeMissao): vo
     responder(async ({ missao, projetoId, nome, provedor }) => {
       if (projetoId !== undefined) {
         await motor.abrirEm(projeto(projetoId), String(missao));
+        void d.comecou?.(projetoId as string).catch((e: Error) => console.error(`[missões] links do projeto: ${e.message}`));
         return { projetoId };
       }
       const vez = criando.catch(() => undefined).then(() => criar(String(missao), nome, provedor));

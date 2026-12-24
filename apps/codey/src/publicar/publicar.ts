@@ -101,6 +101,13 @@ export function criarPublicar(d: DepsPublicar) {
     else registros.delete(chaveDa(pasta));
     gravarAtomico(d.arquivo, JSON.stringify(Object.fromEntries(registros)));
   }
+  const ehDe = (id: string, pasta: string) => {
+    try {
+      return projeto(id).pasta === pasta;
+    } catch {
+      return false;
+    }
+  };
   const rodando = (id: string) => {
     const t = trabalhos.get(id);
     return !!t && t.fase !== "pronto" && t.fase !== "falhou";
@@ -330,7 +337,8 @@ export function criarPublicar(d: DepsPublicar) {
     const agora = atualDe(pasta);
     if (agora?.ultima?.id !== implantacao || agora.ultima.confirmada) return true;
     anotar(pasta, { atual: { ...agora, ultima: { ...agora.ultima, confirmada: true } } });
-    d.aoPublicar(id, agora.endereco);
+    // Enquanto publicava, o projeto pode ter saído do painel, e outro ter ficado com o id dele.
+    if (ehDe(id, pasta)) d.aoPublicar(id, agora.endereco);
     return true;
   }
 
@@ -450,6 +458,8 @@ export function criarPublicar(d: DepsPublicar) {
     conferir,
     tirar,
     andamento: (id: string): Andamento | null => (trabalhos.has(id) ? { ...trabalhos.get(id)! } : null),
+    /** Saiu do painel. O que já estava indo termina, mas um projeto novo com o mesmo id não herda o andamento. */
+    esquecer: (id: string) => void trabalhos.delete(id),
     encerrar: () => void (encerrado = true),
   };
 }

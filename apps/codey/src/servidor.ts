@@ -236,6 +236,13 @@ const publicar = criarPublicar({
   },
   aoTirar: (id) => comNomeNoPortal(id, (nome) => aparelho.publicado(nome, null)),
 });
+/** O projeto já tinha repositório ou site antes da primeira missão: os links vão agora, porque antes o portal não o conhecia. */
+async function linksAoPortal(id: string): Promise<void> {
+  const [v, p] = await Promise.all([versoes.estado(id), publicar.estado(id)]);
+  const repositorio = v.repositorio;
+  if (repositorio && repositorio !== "outro-site") comNomeNoPortal(id, (nome) => aparelho.repositorio(nome, enderecoDoRepositorio(repositorio)));
+  if (p.publicado?.quando && !p.publicado.esperando) comNomeNoPortal(id, (nome) => aparelho.publicado(nome, p.publicado!.endereco));
+}
 const avisarMissoes = () => transmitir({ tipo: "missoes", missoes: motor.estado() });
 /** Disco cheio ou travado não impede abrir nem tirar um projeto. */
 function comProgresso(oQue: string, f: () => void): void {
@@ -317,6 +324,7 @@ const gestao = criarGestao({
   aoRemover: (id, pasta) => {
     comProgresso("guardar o progresso do projeto", () => motor.saiu({ id, pasta }));
     coordenador.esquecer(id);
+    publicar.esquecer(id);
     aparelho.projetoRemovido(id);
   },
 });
@@ -378,7 +386,7 @@ app.get("/api/ias/:provedor/modelos", async (req, res) => {
     res.status(502).json({ erro: "A IA não disse quais modelos tem. Confira o login da conta." });
   }
 });
-registrarMissoes(app, { motor, gestao, perfis: resumoPerfis, sessoes, avisar: avisarMissoes });
+registrarMissoes(app, { motor, gestao, perfis: resumoPerfis, sessoes, avisar: avisarMissoes, comecou: linksAoPortal });
 registrarExercicios(app, { semanas: motor.catalogo.exercicios, conta: aparelho.exercicios });
 registrarOficina(app, {
   pasta: (id) => sessoes.get(id)?.projeto.pasta,
