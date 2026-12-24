@@ -20,7 +20,7 @@ type Encontro = {
 };
 
 /** Encontros de uma turma, só para ler. `selo` é o que cada tela quer mostrar ao lado do título. */
-export function ListaEncontros<T extends Encontro>({ encontros, selo }: { encontros: T[]; selo?: (e: T) => React.ReactNode }) {
+export function ListaEncontros<T extends Encontro>({ encontros, selo, acao }: { encontros: T[]; selo?: (e: T) => React.ReactNode; acao?: (e: T) => React.ReactNode }) {
   const proximo = encontros.filter((e) => !e.canceladoEm && e.data >= hoje()).sort((a, b) => a.data.getTime() - b.data.getTime())[0]?.id;
   return (
     <ol className="lista">
@@ -41,6 +41,7 @@ export function ListaEncontros<T extends Encontro>({ encontros, selo }: { encont
               {e.pauta && !e.canceladoEm && <p className="mt-1 text-sm text-fraco">{e.pauta}</p>}
               {e.canceladoEm && e.motivoCancelamento && <p className="mt-1 text-sm text-fraco">Motivo: {e.motivoCancelamento}</p>}
               {eProximo && <div className="mt-1"><Onde {...e} /></div>}
+              {acao?.(e)}
             </div>
           </li>
         );

@@ -7,6 +7,7 @@ import { Cabecalho, Onde, Vazio } from "@/components/pecas";
 import { dataCurta } from "@/lib/datas";
 import { MODALIDADE, plural, PRESENCA } from "@/lib/texto";
 import { acessoDoAluno } from "@/server/acesso";
+import { aulasDoAluno } from "@/server/aula";
 import { compraLigada } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
 import { filasDoAluno, turmasAbertas } from "@/server/turmas";
@@ -27,7 +28,7 @@ export default async function MinhaTurma() {
       </div>
     );
   }
-  const [turmas, lugares] = await Promise.all([
+  const [turmas, lugares, aulas] = await Promise.all([
     prisma.cohort.findMany({
       where: { membros: { some: { userId: eu.id } } },
       include: {
@@ -37,6 +38,7 @@ export default async function MinhaTurma() {
       },
     }),
     filasDoAluno(eu.id),
+    aulasDoAluno(eu.id),
   ]);
   // Quem não tem turma vê o que está aberto e pode entrar numa fila. A equipe não entra.
   const procura = turmas.length === 0 && eu.papel === "ALUNO";
@@ -120,7 +122,18 @@ export default async function MinhaTurma() {
               {t.encontros.length === 0 ? (
                 <p className="text-suave">As datas ainda não foram marcadas.</p>
               ) : (
-                <ListaEncontros encontros={t.encontros} selo={(e) => (e.presencas[0] ? <span className={SELO[e.presencas[0].situacao]}>{PRESENCA[e.presencas[0].situacao]}</span> : null)} />
+                <ListaEncontros
+                  encontros={t.encontros}
+                  selo={(e) => (e.presencas[0] ? <span className={SELO[e.presencas[0].situacao]}>{PRESENCA[e.presencas[0].situacao]}</span> : null)}
+                  acao={(e) => {
+                    const aula = aulas.find((a) => a.encontroId === e.id);
+                    return aula ? (
+                      <Link href={`/app/aula/${e.id}`} className={`${aula.aoVivo ? "btn-primario" : "btn-secundario"} mt-2 min-h-[40px] px-4 text-sm`}>
+                        {aula.aoVivo ? "Entrar na aula" : "Ver o resumo da aula"}
+                      </Link>
+                    ) : null;
+                  }}
+                />
               )}
             </section>
           </div>

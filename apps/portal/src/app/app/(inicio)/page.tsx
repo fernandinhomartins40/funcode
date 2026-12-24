@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, MonitorSmartphone } from "lucide-react";
+import { ChevronRight, MonitorSmartphone, Radio } from "lucide-react";
 import { prisma } from "@funcode/db";
 import { Aviso } from "@/components/aviso";
 import { Jornada } from "@/components/jornada";
@@ -9,6 +9,7 @@ import { dataLonga, faixaHoraria } from "@/lib/datas";
 import { contagem, faz, hoje, plural } from "@/lib/texto";
 import { painelDoAluno } from "@/server/aluno";
 import { computadoresDe } from "@/server/aparelhos";
+import { aulasDoAluno } from "@/server/aula";
 import { compraLigada, enderecoDaPonte } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
 import { pedidoAberto } from "@/server/inscricoes";
@@ -18,7 +19,7 @@ export const metadata = { title: "Início" };
 
 export default async function InicioDoAluno({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const eu = await exigirSessao();
-  const [painel, encontros, avisos, novos, lugares, pedido, { erro }, pcs] = await Promise.all([
+  const [painel, encontros, avisos, novos, lugares, pedido, { erro }, pcs, aulas] = await Promise.all([
     painelDoAluno(eu.id),
     prisma.cohortMeeting.findMany({
       // Suspenso não vê data nem sala.
@@ -33,7 +34,9 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
     compraLigada() ? pedidoAberto(eu.id) : null,
     searchParams,
     enderecoDaPonte() && eu.situacao !== "SUSPENSO" ? computadoresDe(eu.id) : [],
+    aulasDoAluno(eu.id),
   ]);
+  const aoVivo = aulas.find((a) => a.aoVivo);
   const ligado = pcs.find((p) => p.ligado);
   const { situacao, semanas, atual, proxima, total, feitas } = painel;
   const [encontro, ...depois] = encontros;
@@ -79,6 +82,17 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
     <div className="space-y-5">
       {erro === "sem-permissao" && <Aviso>Sua conta não tem acesso àquela área.</Aviso>}
       <p className="text-suave">Olá, {eu.nome.split(" ")[0]}.</p>
+
+      {aoVivo && (
+        <Link href={`/app/aula/${aoVivo.encontroId}`} className="!mt-2 flex items-center gap-4 rounded-2xl bg-lima p-4 text-noite hover:bg-lima-claro">
+          <Radio aria-hidden="true" className="h-7 w-7 shrink-0" />
+          <span className="flex-1 leading-snug">
+            <span className="block font-titulo text-lg font-extrabold">A aula está ao vivo</span>
+            <span className="block text-sm font-semibold">{aoVivo.aula}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0" />
+        </Link>
+      )}
 
       <section aria-labelledby="destaque" className="relative isolate !mt-2 overflow-hidden rounded-[22px] bg-roxo text-white shadow-[0_30px_60px_-34px_rgba(99,57,245,.9)]">
         {/* A porta da marca atrás do Codey. */}
