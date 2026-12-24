@@ -8,7 +8,7 @@
       "missoes": [
         {
           "id": "s01-m1",
-          "versao": 1,
+          "versao": 2,
           "titulo": "Sua primeira página",
           "modelo": "pagina",
           "passos": [
@@ -37,9 +37,9 @@
             },
             {
               "titulo": "Teste cada item",
-              "fazer": "Abra a pasta do projeto, dê dois cliques em index.html e teste um item por vez do seu \"pronto quando\".",
+              "fazer": "Abra a aba Prévia do projeto e teste um item por vez do seu \"pronto quando\".",
               "porque": "A IA dizer que terminou não prova que funciona.",
-              "dica": "O Codey mostra o caminho da pasta do projeto. Abra esse caminho no Explorador de Arquivos.",
+              "dica": "Botão que leva a outro site, como o do WhatsApp, não abre na Prévia. Para testar esse, abra a pasta do projeto no Explorador de Arquivos e dê dois cliques em index.html.",
               "pedidoPronto": null,
               "prova": {
                 "tipo": "marcou"
@@ -47,9 +47,9 @@
             },
             {
               "titulo": "Mude uma palavra você mesmo",
-              "fazer": "Abra index.html no Bloco de Notas, troque uma palavra do título, salve e atualize o navegador com F5.",
+              "fazer": "Abra index.html no Bloco de Notas, troque uma palavra do título e salve. A Prévia mostra a mudança sozinha.",
               "porque": "Saber mexer direto evita pedir à IA por qualquer detalhe.",
-              "dica": "Clique no arquivo com o botão direito, escolha Abrir com e depois Bloco de Notas.",
+              "dica": "Na pasta do projeto, clique em index.html com o botão direito, escolha Abrir com e depois Bloco de Notas.",
               "pedidoPronto": null,
               "prova": {
                 "tipo": "marcou"
@@ -63,7 +63,7 @@
         },
         {
           "id": "s01-m2",
-          "versao": 1,
+          "versao": 2,
           "titulo": "Três versões no GitHub",
           "modelo": "pagina",
           "passos": [
@@ -99,9 +99,9 @@
             },
             {
               "titulo": "Quebre e volte",
-              "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago no navegador. Depois peça para voltar.",
+              "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago na Prévia. Depois peça para voltar.",
               "porque": "Voltar uma vez, sem pressa, tira o medo de errar.",
-              "dica": "Depois de voltar, atualize o navegador e confira se o título reapareceu.",
+              "dica": "Depois de voltar, olhe a Prévia e confira se o título reapareceu.",
               "pedidoPronto": "Volte o arquivo index.html para como está no último commit. Não apague o histórico e me diga qual comando usou.",
               "prova": {
                 "tipo": "marcou"
@@ -113,73 +113,200 @@
             "s01-e8"
           ]
         }
+      ],
+      "exercicios": [
+        {
+          "id": "s01-e1",
+          "versao": 1,
+          "enunciado": "Você pediu a página do time e não falou do treino. A página saiu com o texto Treinos às 19h. De onde veio esse horário?",
+          "dica": "Pense no que a IA tinha para ler: o seu pedido e os arquivos do projeto.",
+          "explicacao": "A IA completou o que faltava com um valor comum. Horário, preço e endereço são seus: diga no pedido e confira no resultado.",
+          "tipo": "preveja-o-resultado",
+          "codigo": null,
+          "opcoes": [
+            "A IA completou com um valor comum, sem saber o certo",
+            "A IA confirmou o horário com o seu time",
+            "O navegador preencheu o horário sozinho"
+          ],
+          "correta": "A IA completou com um valor comum, sem saber o certo"
+        },
+        {
+          "id": "s01-e2",
+          "versao": 1,
+          "enunciado": "Qual destas frases é um bom \"pronto quando\"?",
+          "dica": "Um bom \"pronto quando\" dá para testar, item por item, sem opinião.",
+          "explicacao": "Cada item dá para conferir: o dia está lá, o horário está lá, o botão abre o WhatsApp. Bonito e pronto dependem de quem olha.",
+          "tipo": "preveja-o-resultado",
+          "codigo": null,
+          "opcoes": [
+            "Pronto quando a página ficar bem bonita",
+            "Pronto quando tiver dia, horário, endereço e um botão que abre o WhatsApp",
+            "Pronto quando a IA disser que terminou"
+          ],
+          "correta": "Pronto quando tiver dia, horário, endereço e um botão que abre o WhatsApp"
+        },
+        {
+          "id": "s01-e3",
+          "versao": 1,
+          "enunciado": "Coloque em ordem o caminho de um pedido.",
+          "dica": "O plano vem antes de qualquer arquivo. O teste vem depois que a página existe.",
+          "explicacao": "Pedir, ler o plano, autorizar o que você quer e só então testar. Quem testa e aprova é você.",
+          "tipo": "ordene",
+          "itens": [
+            "Escrever o pedido com as três partes",
+            "Ler o plano da IA",
+            "Autorizar, tirando o que você não pediu",
+            "Abrir a página criada",
+            "Testar cada item do pronto quando"
+          ]
+        },
+        {
+          "id": "s01-e4",
+          "versao": 1,
+          "enunciado": "O título precisa ficar verde. O que entra na lacuna?",
+          "dica": "É a mesma linha do exemplo da lição. O nome vem do inglês e quer dizer cor.",
+          "explicacao": "Em CSS, color muda a cor do texto. O h1 antes das chaves diz em quem a regra vale.",
+          "tipo": "complete",
+          "codigo": "<h1>Vôlei de quinta</h1>\n<style>\n  h1 { ____: darkgreen; }\n</style>",
+          "opcoes": [
+            "color",
+            "cor",
+            "title"
+          ],
+          "correta": "color"
+        },
+        {
+          "id": "s01-e5",
+          "versao": 1,
+          "enunciado": "O que está escrito no botão depois que a página abre?",
+          "dica": "O código dentro de script roda assim que a página carrega. Aqui ninguém precisa clicar.",
+          "explicacao": "O HTML cria o botão com Quero entrar e, logo em seguida, o JavaScript troca o texto. Na tela fica Entrar no time.",
+          "tipo": "preveja-o-resultado",
+          "codigo": "<button id=\"entrar\">Quero entrar</button>\n<script>\n  const botao = document.querySelector(\"#entrar\");\n  botao.textContent = \"Entrar no time\";\n</script>",
+          "opcoes": [
+            "Quero entrar",
+            "Entrar no time",
+            "entrar"
+          ],
+          "correta": "Entrar no time"
+        },
+        {
+          "id": "s01-e6",
+          "versao": 1,
+          "enunciado": "O número do botão sobe para 1 e não passa disso. Qual linha causa isso?",
+          "dica": "Procure a linha que deveria somar. O novo total precisa partir do total de antes.",
+          "explicacao": "total = 1 coloca sempre o mesmo valor. Com total = total + 1, cada clique soma um ao que já havia.",
+          "tipo": "caca-ao-erro",
+          "codigo": "<button id=\"contar\">Cliquei 0 vezes</button>\n<script>\n  const botao = document.querySelector(\"#contar\");\n  let total = 0;\n  botao.addEventListener(\"click\", () => {\n    total = 1;\n    botao.textContent = \"Cliquei \" + total + \" vezes\";\n  });\n</script>",
+          "linhaErrada": 6
+        },
+        {
+          "id": "s01-e7",
+          "versao": 1,
+          "enunciado": "Falta o comando que salva a versão no seu PC. O que entra na lacuna?",
+          "dica": "Um comando escolhe, outro salva, outro envia. Qual é o que salva?",
+          "explicacao": "git commit salva a versão com a frase. git push só envia o que já foi salvo, e git clone copia um repositório para o seu PC.",
+          "tipo": "complete",
+          "codigo": "git add index.html\ngit ____ -m \"Adiciona botão do WhatsApp\"\ngit push",
+          "opcoes": [
+            "commit",
+            "push",
+            "clone"
+          ],
+          "correta": "commit"
+        },
+        {
+          "id": "s01-e8",
+          "versao": 1,
+          "enunciado": "Você mudou o título e quer guardar isso no GitHub. Coloque em ordem.",
+          "dica": "Não se salva o que ainda não foi conferido, e não se envia o que ainda não foi salvo.",
+          "explicacao": "Conferir, salvar, enviar e olhar no GitHub. Se o commit não aparece lá, o mais provável é que o push tenha faltado.",
+          "tipo": "ordene",
+          "itens": [
+            "Conferir a mudança no navegador",
+            "Criar o commit com uma frase",
+            "Enviar com o push",
+            "Ver o commit na lista do GitHub"
+          ]
+        }
       ]
     },
     {
       "numero": 2,
       "titulo": "Do seu PC para a internet",
       "projeto": "a mesma página, agora com endereço público",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 3,
       "titulo": "Pensar em passos e achar o erro",
       "projeto": "quiz com perguntas, pontos e resultado",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 4,
       "titulo": "Telas que respondem",
       "projeto": "aplicativo de tarefas",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 5,
       "titulo": "Apps que lembram",
       "projeto": "o app de tarefas, agora com login e banco de dados",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 6,
       "titulo": "Dados protegidos",
       "projeto": "o app de tarefas aprovado em um teste de ataque",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 7,
       "titulo": "Primeiro jogo em 2D",
       "projeto": "nave que desvia de asteroides",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 8,
       "titulo": "Um mundo em 3D",
       "projeto": "ilha que dá para explorar",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 9,
       "titulo": "Jogo completo",
       "projeto": "o jogo da semana 7 ou o mundo da semana 8, agora inteiro",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 10,
       "titulo": "Seu próprio servidor, por dentro",
       "projeto": "API de tarefas com banco PostgreSQL, rodando no seu PC dentro do Docker",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 11,
       "titulo": "Sua VPS",
       "projeto": "a API da semana 10 no ar, em um servidor seu, com domínio e cadeado",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     },
     {
       "numero": 12,
       "titulo": "Deploy automático e apresentação",
       "projeto": "publicar com um `git push`, parar se o teste falhar, voltar versão em minutos, e mostrar tudo para a turma",
-      "missoes": []
+      "missoes": [],
+      "exercicios": []
     }
   ]
 }

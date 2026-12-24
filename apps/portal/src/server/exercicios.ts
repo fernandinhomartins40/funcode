@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { conferirResposta, type ExercicioFeito, type RespostaDeExercicio } from "@funcode/contratos";
 import { prisma } from "@funcode/db";
 import type { Exercicio } from "@funcode/db/conteudo";
 import { licaoDo } from "./trilha";
@@ -6,8 +7,7 @@ import { licaoDo } from "./trilha";
 // Exercícios no portal. O gabarito fica no servidor: ao navegador vai só o que se precisa para responder.
 // Quem chama já passou pela guarda e informa a pessoa da sessão.
 
-/** Caça ao erro: o número da linha. Escolha: a opção. Ordene: os itens na ordem montada. */
-export type Resposta = number | string | string[];
+export type Resposta = RespostaDeExercicio;
 
 export type ExercicioPublico = {
   id: string;
@@ -41,17 +41,28 @@ export function publico(e: Exercicio, resposta: string | undefined): ExercicioPu
   };
 }
 
-/** A resposta no formato do exercício, ou nulo quando o que chegou não serve. */
-function conferida(e: Exercicio, r: unknown): { resposta: Resposta; correta: boolean } | null {
-  if (e.tipo === "caca-ao-erro") {
-    const linhas = e.codigo.split("\n").length;
-    return typeof r === "number" && Number.isInteger(r) && r >= 1 && r <= linhas ? { resposta: r, correta: r === e.linhaErrada } : null;
-  }
-  if (e.tipo === "ordene") {
-    const vale = Array.isArray(r) && r.length === e.itens.length && e.itens.every((item) => r.includes(item));
-    return vale ? { resposta: r as string[], correta: e.itens.every((item, i) => r[i] === item) } : null;
-  }
-  return typeof r === "string" && e.opcoes.includes(r) ? { resposta: r, correta: r === e.correta } : null;
+type Licao = NonNullable<Awaited<ReturnType<typeof licaoDo>>>;
+
+/**
+ * Grava a tentativa. A trava na pessoa faz o site e o Codey, respondendo ao mesmo tempo, entrarem um de cada vez:
+ * o acerto de uma versão fica guardado uma vez só.
+ */
+async function gravar(userId: string, licao: Licao, exercicio: Licao["exercicios"][number], r: { resposta: Resposta; correta: boolean }): Promise<"gravado" | "repetido"> {
+  const courseId = licao.module.courseId;
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+    const matricula = await tx.enrollment.upsert({ where: { userId_courseId: { userId, courseId } }, update: {}, create: { userId, courseId } });
+    const progresso = await tx.lessonProgress.upsert({
+      where: { enrollmentId_lessonId: { enrollmentId: matricula.id, lessonId: licao.id } },
+      update: {},
+      create: { enrollmentId: matricula.id, lessonId: licao.id },
+    });
+    const onde = { exerciseId: exercicio.id, progressId: progresso.id };
+    if (r.correta && (await tx.exerciseResponse.count({ where: { ...onde, versao: exercicio.versao, correta: true } }))) return "repetido";
+    const antes = await tx.exerciseResponse.count({ where: onde });
+    await tx.exerciseResponse.create({ data: { ...onde, versao: exercicio.versao, resposta: JSON.stringify(r.resposta), correta: r.correta, tentativa: antes + 1 } });
+    return "gravado";
+  });
 }
 
 export async function responder(userId: string, licaoId: string, exercicioId: string, resposta: unknown): Promise<Retorno> {
@@ -59,19 +70,37 @@ export async function responder(userId: string, licaoId: string, exercicioId: st
   const exercicio = licao?.exercicios.find((x) => x.id === exercicioId);
   if (!licao || !exercicio) return { ok: false, mensagem: "Este exercício não está disponível." };
   const e = exercicio.conteudo as unknown as Exercicio;
-  const r = conferida(e, resposta);
+  const r = conferirResposta(e, resposta);
   if (!r) return { ok: false, mensagem: "Escolha uma resposta." };
-
-  const courseId = licao.module.courseId;
-  const matricula = await prisma.enrollment.upsert({ where: { userId_courseId: { userId, courseId } }, update: {}, create: { userId, courseId } });
-  const progresso = await prisma.lessonProgress.upsert({
-    where: { enrollmentId_lessonId: { enrollmentId: matricula.id, lessonId: licao.id } },
-    update: {},
-    create: { enrollmentId: matricula.id, lessonId: licao.id },
-  });
-  const antes = await prisma.exerciseResponse.count({ where: { exerciseId: e.id, progressId: progresso.id } });
-  await prisma.exerciseResponse.create({
-    data: { exerciseId: e.id, progressId: progresso.id, versao: exercicio.versao, resposta: JSON.stringify(r.resposta), correta: r.correta, tentativa: antes + 1 },
-  });
+  await gravar(userId, licao, exercicio, r);
   return r.correta ? { ok: true, acertou: true, explicacao: e.explicacao } : { ok: true, acertou: false, dica: e.dica };
+}
+
+// ---------- Codey ----------
+
+/** Os três primeiros saem da fila do Codey com confirmação; os três últimos fazem ele guardar e tentar depois. */
+export type ResultadoDoCodey = "gravado" | "repetido" | "resposta-errada" | "versao-antiga" | "desconhecido" | "versao-nova" | "sem-acesso";
+
+/** A resposta que veio do Codey é corrigida aqui, com o gabarito do banco. Só o acerto é guardado. */
+export async function responderDoCodey(userId: string, m: ExercicioFeito): Promise<ResultadoDoCodey> {
+  const linha = await prisma.exercise.findUnique({ where: { id: m.exercicio.id }, select: { lessonId: true, arquivado: true, versao: true } });
+  if (!linha?.lessonId || linha.arquivado) return "desconhecido";
+  if (m.exercicio.versao > linha.versao) return "versao-nova";
+  if (m.exercicio.versao < linha.versao) return "versao-antiga";
+  const licao = await licaoDo(userId, linha.lessonId);
+  const exercicio = licao?.exercicios.find((x) => x.id === m.exercicio.id);
+  if (!licao || !exercicio) return "sem-acesso";
+  const r = conferirResposta(exercicio.conteudo as unknown as Exercicio, m.resposta);
+  if (!r?.correta) return "resposta-errada";
+  return gravar(userId, licao, exercicio, r);
+}
+
+/** O que a pessoa já resolveu, na versão que vale hoje. Só identificador e versão: nem resposta, nem texto. */
+export async function resolvidosDe(userId: string): Promise<{ id: string; versao: number }[]> {
+  const linhas = await prisma.exerciseResponse.findMany({
+    where: { correta: true, progress: { enrollment: { userId } }, exercise: { arquivado: false } },
+    select: { exerciseId: true, versao: true, exercise: { select: { versao: true } } },
+    distinct: ["exerciseId", "versao"],
+  });
+  return linhas.filter((l) => l.versao === l.exercise.versao).map((l) => ({ id: l.exerciseId, versao: l.versao }));
 }
