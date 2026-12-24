@@ -7,7 +7,7 @@
 //   valor-mudou      visto aqui mesmo, em `conferir`: o valor no ajustes.js saiu do que era (pelo Painel ou pelo arquivo)
 //   portao-verde     src/versoes, ao salvar uma versão que passou na barreira de segredos e nos testes do projeto
 //   salvou-github    src/versoes, com o commit enviado (o mesmo commit visto pelos dois caminhos conta uma vez)
-//   publicou         E5, quando a página publicada responder
+//   publicou         src/publicar, quando o endereço publicado responde (uma vez por publicação)
 //
 // Ordem: cada passo fecha quando é feito, mesmo antes do anterior. O aluno que fez o 3 antes do 2 fez o 3: cobrar de novo
 // seria fechar por clique. O passo "de agora" é sempre o primeiro que falta. Um sinal fecha um passo só, o primeiro

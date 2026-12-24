@@ -21,6 +21,8 @@ export interface Tipo<T> {
   rota: string;
   ler(x: unknown): T | undefined;
   mesmo(a: T, b: T): boolean;
+  /** O novo toma o lugar do que ainda espera: só o último vale. */
+  troca?(antigo: T, novo: T): boolean;
   decidir(r: Resposta, valor: T): Destino<T>;
 }
 
@@ -86,7 +88,8 @@ export function criarFila<T extends object>(arquivo: string, tipo: Tipo<T>, regi
     adicionar(bruto: unknown, conta?: string): boolean {
       const valor = tipo.ler(bruto);
       if (!valor || fila.length >= MAXIMO) return false;
-      if (!fila.some((y) => y.conta === conta && tipo.mesmo(y.valor, valor))) gravar([...fila, { valor, ...(conta && { conta }) }]);
+      if (fila.some((y) => y.conta === conta && tipo.mesmo(y.valor, valor))) return true;
+      gravar([...fila.filter((y) => y.conta !== conta || !tipo.troca?.(y.valor, valor)), { valor, ...(conta && { conta }) }]);
       return true;
     },
     /** O que foi feito sem nenhuma conta vai para a primeira que conectar. `antes` é a marca provisória da mesma ligação. */

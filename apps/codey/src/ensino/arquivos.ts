@@ -8,12 +8,12 @@ import { isAbsolute, join, relative, sep } from "node:path";
 const EXTENSOES = /\.(html?|css|m?js|json|png|jpe?g|gif|webp|avif|svg|ico|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf|otf|txt|md|csv|xml|webmanifest|pdf|wasm)$/i;
 const TEXTOS = /\.(html?|css|m?js|json|svg|txt|md|csv|xml|webmanifest)$/i;
 /** Nomes que costumam guardar chave, mesmo com extensão comum. */
-const COM_SEGREDO = /^(client_secret.*|service[-_]?account.*|.*[-_.]?(credentials?|secrets?|segredos?|senhas?|tokens?)|auth)\.(json|txt|md|csv|xml)$/i;
+export const COM_SEGREDO = /^(client_secret.*|service[-_]?account.*|.*[-_.]?(credentials?|secrets?|segredos?|senhas?|tokens?)|auth)\.(json|txt|md|csv|xml)$/i;
 const DISPOSITIVO = /^(con|prn|aux|nul|(com|lpt)[0-9¹²³]) *(\.|$)/i;
 export const MAXIMO_DE_ARQUIVOS = 500;
 export const MAXIMO_SERVIDO = 50 * 1024 * 1024;
 
-const parteBoa = (p: string) => !!p && !p.startsWith(".") && !/[\\:*?"<>|\u0000-\u001f]/.test(p) && !/[. ]$/.test(p) && !DISPOSITIVO.test(p);
+export const parteBoa = (p: string) => !!p && !p.startsWith(".") && !/[\\:*?"<>|\u0000-\u001f]/.test(p) && !/[. ]$/.test(p) && !DISPOSITIVO.test(p);
 /** Caminho relativo ao projeto, com "/", que dá para mostrar e servir. */
 export function caminhoPermitido(relativo: string): boolean {
   const partes = relativo.split("/");

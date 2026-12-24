@@ -15,7 +15,7 @@ import type { Pedir } from "./http.js";
 import { falaDe, pedidoDe, situacaoDe, type PedidoDoPc, type PedidoResumido } from "./para-nuvem.js";
 import { criarPasse } from "./passe.js";
 import { criarFilaDePassos, type PassoFeito } from "./passos.js";
-import { criarFilaDeRepositorios } from "./repositorio.js";
+import { criarFilaDePublicados, criarFilaDeRepositorios } from "./repositorio.js";
 
 export type AvisoPortal =
   | "vencido" // o código passou de 10 minutos
@@ -98,6 +98,7 @@ export function criarAparelho(d: DepsAparelho) {
   const passos = criarFilaDePassos(`${d.pasta}/passos.json`, registrar);
   const exercicios = criarExercicios(d.pasta, registrar);
   const repositorios = criarFilaDeRepositorios(`${d.pasta}/repositorios.json`, registrar);
+  const publicados = criarFilaDePublicados(`${d.pasta}/publicados.json`, registrar);
   const passe = criarPasse({ cofre: d.cofre, chave: () => chave, publica: d.publica });
 
   // ---------- De quem são os passos ----------
@@ -110,6 +111,7 @@ export function criarAparelho(d: DepsAparelho) {
     passos.adotar(para, antes);
     exercicios.adotar(para, antes);
     repositorios.adotar(para, antes);
+    publicados.adotar(para, antes);
     d.aoResolver?.();
   }
   /** Diz se a conta era desconhecida e passou a ser conhecida. */
@@ -302,8 +304,9 @@ export function criarAparelho(d: DepsAparelho) {
       if (r === "suspensa") return calma(d.tempos?.suspensa ?? 10 * 60_000);
       if (r === "aguardar") calma(60_000);
     }
-    if (chave === minha && Date.now() >= calarAte && repositorios.tamanho(dono()!)) {
-      const r = await repositorios.enviar(d.pedir, minha, dono()!);
+    for (const links of [repositorios, publicados]) {
+      if (chave !== minha || Date.now() < calarAte || !links.tamanho(dono()!)) continue;
+      const r = await links.enviar(d.pedir, minha, dono()!);
       if (r === "chave-recusada") return void (await conferir());
       if (r === "suspensa") return calma(d.tempos?.suspensa ?? 10 * 60_000);
       if (r === "aguardar") calma(60_000);
@@ -444,6 +447,10 @@ export function criarAparelho(d: DepsAparelho) {
     /** O projeto tem um repositório no GitHub: a página dele no portal mostra o link. */
     repositorio(projeto: string, github: string): void {
       if (repositorios.adicionar({ versao: 1, tipo: "projeto-no-github", projeto, github }, dono())) void Promise.resolve(cuidando).then(cuidar);
+    },
+    /** O projeto está no ar neste endereço, ou saiu (nulo). */
+    publicado(projeto: string, endereco: string | null): void {
+      if (publicados.adicionar({ versao: 1, tipo: "projeto-publicado", projeto, endereco }, dono())) void Promise.resolve(cuidando).then(cuidar);
     },
     /** O projeto na tela. Sair dele para outra aba não muda qual está em uso. */
     abriu(id: string | undefined): void {

@@ -13,7 +13,7 @@ test("chaves de formato conhecido são achadas, na linha certa", async () => {
   for (const s of [
     j("-----BEGIN RSA PRIV", "ATE KEY-----"), j("sk-", "ant-api03-", letras), j("sk-", "proj-", letras), j("AI", "za", letras.slice(0, 35)), j("gh", "p_", letras), j("gh", "u_", letras), j("github", "_pat_", letras),
     j("glp", "at-", letras), j("np", "m_", letras.slice(0, 36)), j("sb_", "secret_", letras), j("sk_", "live_", letras), j("xo", "xb-", letras), j("AK", "IA", "ABCDEFGHIJ123456"), j("fc", "d_", letras), passe("service_role"),
-    j("$a", "act_", letras), j("GOC", "SPX-", letras), j("12345678", "90:A", "A", letras),
+    j("$a", "act_", letras), j("GOC", "SPX-", letras), j("cf", "ut_", letras), j("cf", "at_", letras), j("cf", "k_", letras), j("12345678", "90:A", "A", letras),
   ]) {
     assert.equal((await achar(`um\ndois\n  const c = f("${s}")\n`))[0]?.split(":")[0], "3", s.slice(0, 8));
     const [a] = await procurarSegredos("x", Buffer.from(s));

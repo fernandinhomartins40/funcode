@@ -806,7 +806,7 @@ export function ocultarSegredos(texto: string): string {
   return texto
     .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "***")
     .replace(/\bfcd_[A-Za-z0-9_-]{16,}/g, "fcd_***")
-    .replace(/\b(sk-ant-|sk-|AIza|fai_|gh[pousr]_|github_pat_|glpat-|npm_|sbp_|[srp]k_(?:live|test)_|xox[abprs]-)[A-Za-z0-9_-]{16,}/g, "$1***")
+    .replace(/\b(sk-ant-|sk-|AIza|fai_|gh[pousr]_|github_pat_|glpat-|npm_|cf(?:ut|at|k|oat)_|sbp_|[srp]k_(?:live|test)_|xox[abprs]-)[A-Za-z0-9_-]{16,}/g, "$1***")
     .replace(/\b(AKIA|ASIA)[A-Z0-9]{16}\b/g, "$1***")
     .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]*)?/g, "eyJ***")
     .replace(/\b([a-z][a-z0-9+.-]{1,15}:\/\/[^\s/:@"']{0,80}:)[^\s/@"']{1,200}@/gi, "$1***@")

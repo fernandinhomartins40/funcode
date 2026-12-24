@@ -1,4 +1,4 @@
-// Pedidos HTTP ao portal e ao GitHub. Nunca segue redirecionamento: a chave só vai para o endereço fixo.
+// Pedidos HTTP ao portal, ao GitHub e à Cloudflare. Nunca segue redirecionamento: a chave só vai para o endereço fixo.
 const PRAZO_MS = 15_000;
 const MAXIMO = 64 * 1024;
 
@@ -11,13 +11,15 @@ export type Pedir = (metodo: "GET" | "POST" | "DELETE", caminho: string, op?: { 
 
 export function criarPedir(portal: string, prazoMs = PRAZO_MS, { cabecalhos = {}, maximo = MAXIMO }: { cabecalhos?: Record<string, string>; maximo?: number } = {}): Pedir {
   return async (metodo, caminho, { chave, corpo } = {}) => {
+    // Formulário leva o próprio tipo; o resto vai em JSON.
+    const formulario = corpo instanceof FormData || corpo instanceof URLSearchParams;
     try {
       const r = await fetch(portal + caminho, {
         method: metodo,
         redirect: "error",
         signal: AbortSignal.timeout(prazoMs),
-        headers: { ...cabecalhos, ...(chave && { Authorization: `Bearer ${chave}` }), ...(corpo !== undefined && { "Content-Type": "application/json" }) },
-        ...(corpo !== undefined && { body: JSON.stringify(corpo) }),
+        headers: { ...cabecalhos, ...(chave && { Authorization: `Bearer ${chave}` }), ...(corpo !== undefined && !formulario && { "Content-Type": "application/json" }) },
+        ...(corpo !== undefined && { body: formulario ? corpo : JSON.stringify(corpo) }),
       });
       let texto = "";
       const le = new TextDecoder();

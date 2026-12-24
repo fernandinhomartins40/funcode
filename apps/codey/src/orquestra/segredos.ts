@@ -49,6 +49,7 @@ const REGRAS: Regra[] = [
   { tipo: "passe do Google", re: /\bya29\.[A-Za-z0-9_-]{20,}/g },
   { tipo: "passe do GitHub", re: /\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{30,})/g },
   { tipo: "passe do GitLab", re: /\bglpat-[A-Za-z0-9_-]{20,}/g },
+  { tipo: "passe da Cloudflare", re: /\bcf(?:ut|at|k|oat)_[A-Za-z0-9_-]{30,}/g },
   { tipo: "passe do npm", re: /\bnpm_[A-Za-z0-9]{36}/g },
   { tipo: "chave secreta do Supabase", re: /\b(?:sbp_[a-f0-9]{40}|sb_secret_[A-Za-z0-9_-]{16,})/g },
   { tipo: "chave de pagamento", re: /\b(?:[sr]k_(?:live|test)_|whsec_)[A-Za-z0-9]{16,}|\$aact_[A-Za-z0-9_:+/=-]{20,}|\bAPP_USR-[A-Za-z0-9-]{30,}/g },

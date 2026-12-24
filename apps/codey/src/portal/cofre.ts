@@ -1,7 +1,7 @@
-// O que a ligação com o portal e a conta do GitHub guardam no Gerenciador de Credenciais do Windows. Nunca vai para arquivo, log ou tela.
+// O que a ligação com o portal e as contas do GitHub e da Cloudflare guardam no Gerenciador de Credenciais do Windows. Nunca vai para arquivo, log ou tela.
 import { Entry } from "@napi-rs/keyring";
 
-export type NoCofre = "aparelho" | "passe" | "github";
+export type NoCofre = "aparelho" | "passe" | "github" | "cloudflare";
 export interface Cofre {
   /** Lança se o cofre falhar: "sem chave" e "não deu para ler" são coisas diferentes. */
   ler(nome: NoCofre): string | undefined;

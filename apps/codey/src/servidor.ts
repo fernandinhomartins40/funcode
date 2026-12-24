@@ -46,6 +46,10 @@ import { githubApp } from "./versoes/github-app.js";
 import { criarGithub } from "./versoes/github.js";
 import { registrarVersoes } from "./versoes/rotas.js";
 import { criarVersoes } from "./versoes/versoes.js";
+import { cloudflareApp } from "./publicar/cloudflare-app.js";
+import { criarNuvem } from "./publicar/conta.js";
+import { criarPublicar } from "./publicar/publicar.js";
+import { registrarPublicar } from "./publicar/rotas.js";
 import { enderecoDoRepositorio } from "./contratos/index.js";
 import { foiCriada } from "./aluno.js";
 import { registrarMcp } from "./mcp.js";
@@ -211,10 +215,26 @@ const github = criarGithub({
     if (desde !== undefined) for (const [i, c] of commits.entries()) if (i === commits.length - 1 || c.quando >= desde - 1000) motor.sinal(id, { tipo: "salvou-github", commit: c.id });
   },
   // O portal só conhece projeto que tem missão.
-  aoLigar: (id, r) => {
-    const p = sessoes.get(id)?.projeto;
-    if (p && motor.estado().andamentos.some((a) => a.projetoId === id)) aparelho.repositorio(nomeParaNuvem(p.nome), enderecoDoRepositorio(r));
+  aoLigar: (id, r) => comNomeNoPortal(id, (nome) => aparelho.repositorio(nome, enderecoDoRepositorio(r))),
+});
+/** O portal só conhece projeto que tem missão. */
+function comNomeNoPortal(id: string, f: (nome: string) => void): void {
+  const p = sessoes.get(id)?.projeto;
+  if (p && motor.estado().andamentos.some((a) => a.projetoId === id)) f(nomeParaNuvem(p.nome));
+}
+// Publicar (src/publicar): o site do projeto no Cloudflare Pages, na conta do aluno.
+const appDaCloudflare = cloudflareApp(PORTA);
+const contaDaNuvem = criarNuvem({ app: appDaCloudflare, cofre });
+const publicar = criarPublicar({
+  app: appDaCloudflare,
+  nuvem: contaDaNuvem,
+  versoes,
+  arquivo: join(DADOS, "data", "publicacoes.json"),
+  aoPublicar: (id, endereco) => {
+    motor.sinal(id, { tipo: "publicou" });
+    comNomeNoPortal(id, (nome) => aparelho.publicado(nome, endereco));
   },
+  aoTirar: (id) => comNomeNoPortal(id, (nome) => aparelho.publicado(nome, null)),
 });
 const avisarMissoes = () => transmitir({ tipo: "missoes", missoes: motor.estado() });
 /** Disco cheio ou travado não impede abrir nem tirar um projeto. */
@@ -368,6 +388,7 @@ registrarOficina(app, {
   mudou: (id) => void motor.conferir(id),
 });
 registrarVersoes(app, { versoes, github, conta: contaDoGithub, aoSalvar: (id, verde) => void (verde && motor.sinal(id, { tipo: "portao-verde" })) });
+registrarPublicar(app, { nuvem: contaDaNuvem, publicar });
 registrarInicio(app, { gestao, perfis: resumoPerfis, sessoes, loginIa });
 registrarMcp(app, { sessoes, porta: PORTA, contexto: { motor: motorDe, logado: contaLogada, lerChave } }); // gerar_imagem e gerar_video
 
@@ -472,6 +493,7 @@ servidorHttp.listen(PORTA, "127.0.0.1", () => {
   }
   aparelho.iniciar();
   contaDoGithub.iniciar();
+  contaDaNuvem.iniciar();
   // Passo gravado antes de entrar na fila do portal (o app fechou no meio): entra agora.
   for (const id of sessoes.keys()) motor.enfileirar(id);
   const conferirMissoes = () => void Promise.all(motor.emAndamento().map((id) => motor.conferir(id)));
@@ -488,6 +510,8 @@ export async function encerrar(): Promise<void> {
   for (const cliente of wssVoz.clients) cliente.terminate();
   aparelho.encerrar();
   contaDoGithub.encerrar();
+  contaDaNuvem.encerrar();
+  publicar.encerrar();
   loginIa.cancelar();
   coordenador.encerrar();
   await jarvis.encerrar();

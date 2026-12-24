@@ -104,7 +104,7 @@ test("conversa: código solto, segredo conhecido, caminho codificado e usuário 
   const sai = (texto: string) => falaDe(linha({ texto }))?.texto ?? "";
   const maiuscula = "Ab1".repeat(12);
   for (const segredo of [
-    `github_pat_${maiuscula}`, `npm_${maiuscula}`, `glpat-${maiuscula}`, `sk_live_${maiuscula}`, `AKIA${"ABCD".repeat(4)}`,
+    `github_pat_${maiuscula}`, `npm_${maiuscula}`, `glpat-${maiuscula}`, `cfut_${maiuscula}`, `sk_live_${maiuscula}`, `AKIA${"ABCD".repeat(4)}`,
     `eyJ${maiuscula}.${maiuscula}.${maiuscula}`, "postgres://ana:trocada9@banco:5432/x", `a chave é ${maiuscula}, guarde`, `${"0a1b".repeat(16)}`,
     "MINHA_SENHA=abc123", "URL_DO_BANCO = segredinho",
   ]) assert.doesNotMatch(sai(`Achei: \n${segredo}\nfim`), /Ab1Ab1|ABCDABCD|trocada9|0a1b0a1b|abc123|segredinho/, segredo);
