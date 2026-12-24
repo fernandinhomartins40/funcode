@@ -39,7 +39,7 @@ interface Conexao {
   vez: Promise<void>;
   balde: ReturnType<typeof balde>;
 }
-interface Memoria { situacao: Situacao | null; pedido: Pedido | null; desligadoEm: number | null }
+interface Memoria { situacao: Situacao | null; pedido: Pedido | null; desligadoEm: number | null; aviso?: NodeJS.Timeout }
 interface Grupo {
   aparelhos: Map<string, Conexao>;
   telas: Set<Conexao>;
@@ -88,8 +88,11 @@ export async function iniciar(o: Opcoes) {
     c.viva = false;
     todas.delete(c);
     const g = grupoDe(c.userId);
-    if (c.lado === "tela") g.telas.delete(c);
-    else if (g.aparelhos.get(c.id) === c) {
+    if (c.lado === "tela") {
+      g.telas.delete(c);
+      // Saiu a última tela com pedido ainda sem resposta.
+      if (!g.telas.size && !encerrando) for (const id of g.memoria.keys()) marcarAviso(c.userId, id);
+    } else if (g.aparelhos.get(c.id) === c) {
       g.aparelhos.delete(c.id);
       const m = g.memoria.get(c.id);
       if (m) Object.assign(m, { pedido: null, desligadoEm: Date.now() });
@@ -110,6 +113,25 @@ export async function iniciar(o: Opcoes) {
     if (!g) return;
     for (const [id, m] of g.memoria) if (m.desligadoEm && Date.now() - m.desligadoEm > L.situacaoDesligadoMs) g.memoria.delete(id);
     if (!g.aparelhos.size && !g.telas.size && !g.memoria.size) grupos.delete(userId);
+  }
+
+  // ---------- Aviso no celular ----------
+
+  /** Só para o dono do computador, com nenhuma tela dele aberta. Quem manda o push é o portal. */
+  function marcarAviso(userId: string, aparelho: string): void {
+    const memoria = grupos.get(userId)?.memoria.get(aparelho);
+    const pedido = memoria?.pedido?.pedido;
+    if (!memoria || !pedido) return;
+    clearTimeout(memoria.aviso);
+    memoria.aviso = setTimeout(() => {
+      const g = grupos.get(userId);
+      // Nesse meio tempo: uma tela abriu, o computador saiu ou o pedido acabou.
+      if (encerrando || !g || g.telas.size || !g.aparelhos.has(aparelho) || g.memoria.get(aparelho)?.pedido?.pedido !== pedido) return;
+      banco
+        .avisarPedido(userId, aparelho, pedido)
+        .then((r) => registrar("aviso", { aluno: userId, resultado: r }))
+        .catch((e) => registrar("banco-erro", { motivo: codigo(e) }));
+    }, L.esperaAvisoMs).unref();
   }
 
   function enviar(c: Conexao, dados: object): void {
@@ -194,6 +216,7 @@ export async function iniciar(o: Opcoes) {
     }
     if (m.tipo === "pedido") memoria.pedido = m;
     for (const t of g.telas) paraTela(t, { versao: VERSAO_PONTE, tipo: "do-aparelho", aparelho: c.id, mensagem: m });
+    if (m.tipo === "pedido" && !g.telas.size) marcarAviso(c.userId, c.id);
   }
 
   async function tratar(c: Conexao, bruto: Uint8Array): Promise<void> {
@@ -385,6 +408,7 @@ export async function iniciar(o: Opcoes) {
       if (encerrando) return;
       encerrando = true;
       for (const r of relogios) clearInterval(r);
+      for (const g of grupos.values()) for (const m of g.memoria.values()) clearTimeout(m.aviso);
       const fechado = new Promise<void>((ok) => http.close(() => ok()));
       const ids = [...todas].filter((c) => c.lado === "codey").map((c) => c.id);
       const saindo = [...todas].map((c) => new Promise<void>((ok) => (c.ws.once("close", () => ok()), encerrar(c, FIM.reinicio, "reinicio"))));

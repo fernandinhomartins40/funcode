@@ -3,5 +3,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { iniciarPagamentos } = await import("@/server/vigia");
     iniciarPagamentos();
+    const { enderecoDaPonte } = await import("@/server/configuracao");
+    if (enderecoDaPonte()) (await import("@/server/avisos-de-pedido")).iniciarAvisosDePedido();
   }
 }

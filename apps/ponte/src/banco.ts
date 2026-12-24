@@ -140,6 +140,12 @@ export function abrirBanco(url: string, ouvir: { aoAvisar: (a: Aviso) => void; a
       return rows[0].r;
     },
 
+    /** Deixa na fila do portal o aviso "há um pedido esperando". As regras (dono, repetição, limite) são da função. */
+    async avisarPedido(userId: string, dispositivoId: string, pedido: string): Promise<string> {
+      const { rows } = await pool.query(`SELECT "ponte_avisar_pedido"($1, $2, $3) AS r`, [userId, dispositivoId, pedido]);
+      return rows[0].r;
+    },
+
     async fechar(): Promise<void> {
       encerrado = true;
       clearTimeout(relogio);

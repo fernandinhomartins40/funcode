@@ -18,3 +18,4 @@ GRANT UPDATE ("ultimoContatoEm", "desligadoEm") ON "dispositivos" TO funcode_pon
 GRANT SELECT, DELETE ON "ponte_bilhetes" TO funcode_ponte;
 GRANT INSERT ON "ponte_registros" TO funcode_ponte;
 GRANT EXECUTE ON FUNCTION "ponte_registrar_passo"(text, text, text, int, int, boolean, timestamptz) TO funcode_ponte;
+GRANT EXECUTE ON FUNCTION "ponte_avisar_pedido"(text, text, text) TO funcode_ponte;

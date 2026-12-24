@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import net from "node:net";
 import path from "node:path";
 import { after, before, test } from "node:test";
@@ -509,4 +509,99 @@ test("chave, bilhete e conversa não aparecem no log nem em nenhuma tabela", asy
   for (const { t } of await banco.sql(`SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public'`)) tudo += JSON.stringify(await banco.sql(`SELECT * FROM "${t}"`));
   assert.ok(segredos.length > 20 && log.includes('"entrou"'));
   for (const s of [...segredos, "frase-que-nao-pode-ficar", "outra-frase-secreta", "segredo da Alfa", "bilhete.", "Bearer"]) assert.equal(tudo.includes(s), false, s.slice(0, 12));
+});
+
+// ---------- Aviso no celular (L3) ----------
+
+const pedido = (id: string = randomUUID()) => ({ versao: 1, tipo: "pedido", pedido: id, acao: "rodar-comando", resumo: "Rodar: npm test" });
+const inscrever = (userId: string) => banco.sql(`INSERT INTO "push_subscriptions" ("id", "userId", "endpoint", "p256dh", "auth") VALUES ($1, $2, $3, 'p', 'a')`, [randomUUID(), userId, `https://fcm.googleapis.com/x/${randomUUID()}`]);
+const avisos = (userId: string) => banco.sql(`SELECT * FROM "ponte_avisos" WHERE "userId" = $1`, [userId]);
+const envelhecer = (userId: string) => banco.sql(`UPDATE "ponte_avisos" SET "criadoEm" = "criadoEm" - interval '2 hours' WHERE "userId" = $1`, [userId]);
+const marcados = (eventos: string[]) => eventos.filter((e) => e.includes('"e":"aviso"')).map((e) => JSON.parse(e).resultado);
+const curto = { esperaAvisoMs: 80 };
+
+test("aviso: só sem tela aberta, só para o dono, uma vez por pedido e sem o texto do pedido", async () => {
+  await comLimites(curto, async (p, eventos) => {
+    const ana = await pessoa("Ana", p);
+    const beto = await pessoa("Beto", p);
+    await inscrever(ana.id);
+    await inscrever(beto.id);
+    // A tela do Beto aberta não conta para a Ana.
+    await beto.tela();
+    const pc = await ana.codey();
+    pc.mandar(situacao("Jogo", "esperando-permissao"));
+    const primeiro = pedido();
+    pc.mandar(primeiro);
+    await pc.ate(() => marcados(eventos).length === 1, "marcar o aviso");
+    // O Codey reconecta e repete o mesmo pedido: não avisa de novo.
+    pc.mandar(primeiro);
+    await pc.ate(() => marcados(eventos).length === 2, "tentar de novo");
+    assert.deepEqual(marcados(eventos), ["marcado", "repetido"]);
+    const linhas = await avisos(ana.id);
+    assert.equal(linhas.length, 1);
+    assert.deepEqual(Object.keys(linhas[0]).sort(), ["criadoEm", "dispositivoId", "pedido", "tratadoEm", "userId"]);
+    assert.equal(linhas[0].dispositivoId, ana.aparelho);
+    assert.doesNotMatch(JSON.stringify(linhas), /npm test|Jogo/);
+    assert.equal((await avisos(beto.id)).length, 0);
+  });
+});
+
+test("aviso: tela aberta não avisa; respondido no PC também não; fechar a última tela com pedido avisa", async () => {
+  await comLimites(curto, async (p, eventos) => {
+    const ana = await pessoa("Ana", p);
+    await inscrever(ana.id);
+    const pc = await ana.codey();
+    const tela = await ana.tela();
+    pc.mandar(situacao("Jogo", "esperando-permissao"));
+    pc.mandar(pedido());
+    await esperar(300);
+    assert.deepEqual(marcados(eventos), []);
+    tela.ws.close();
+    await pc.ate(() => marcados(eventos).length === 1, "avisar ao fechar a tela");
+
+    await envelhecer(ana.id);
+    pc.mandar(pedido());
+    pc.mandar(situacao("Jogo", "trabalhando"));
+    await esperar(300);
+    assert.equal(marcados(eventos).length, 1);
+    pc.ws.close();
+  });
+});
+
+test("aviso: quem não ativou não entra na fila; há limite por aluno; computador de outro é recusado", async () => {
+  await comLimites(curto, async (p, eventos) => {
+    const ana = await pessoa("Ana", p);
+    const beto = await pessoa("Beto", p);
+    const pc = await ana.codey();
+    pc.mandar(situacao("Jogo", "esperando-permissao"));
+    pc.mandar(pedido());
+    await pc.ate(() => marcados(eventos).length === 1);
+    await inscrever(ana.id);
+    pc.mandar(pedido());
+    await pc.ate(() => marcados(eventos).length === 2);
+    pc.mandar(pedido());
+    await pc.ate(() => marcados(eventos).length === 3);
+    assert.deepEqual(marcados(eventos), ["sem-aviso", "marcado", "limite"]);
+
+    const chamar = (u: string, d: string) => banco.sql(`SELECT "ponte_avisar_pedido"($1, $2, $3) AS r`, [u, d, randomUUID()]).then((r) => r[0].r);
+    await inscrever(beto.id);
+    assert.equal(await chamar(beto.id, ana.aparelho), "recusado");
+    assert.equal(await chamar(beto.id, beto.aparelho), "marcado");
+    // Doze na hora é o teto, mesmo espaçados.
+    for (let i = 0; i < 11; i++) {
+      await banco.sql(`UPDATE "ponte_avisos" SET "criadoEm" = "criadoEm" - interval '1 minute' WHERE "userId" = $1`, [beto.id]);
+      assert.equal(await chamar(beto.id, beto.aparelho), "marcado");
+    }
+    await banco.sql(`UPDATE "ponte_avisos" SET "criadoEm" = "criadoEm" - interval '1 minute' WHERE "userId" = $1`, [beto.id]);
+    assert.equal(await chamar(beto.id, beto.aparelho), "limite");
+    await banco.sql(`UPDATE "users" SET "situacao" = 'SUSPENSO' WHERE "id" = $1`, [ana.id]);
+    assert.equal(await chamar(ana.id, ana.aparelho), "recusado");
+
+    // O usuário da ponte chama a função e não alcança a tabela.
+    const c = new pg.Client({ connectionString: banco.url });
+    await c.connect();
+    await assert.rejects(c.query(`SELECT * FROM "ponte_avisos"`), /permission denied/);
+    await assert.rejects(c.query(`INSERT INTO "ponte_avisos" ("userId","pedido","dispositivoId") VALUES ('a','b','c')`), /permission denied/);
+    await c.end();
+  });
 });

@@ -30,6 +30,8 @@ export const LIMITES = {
   telaOciosaMs: 2 * 60 * 60_000,
   /** Quanto a última situação de um aparelho desligado ainda aparece. */
   situacaoDesligadoMs: 10 * 60_000,
+  /** Pedido sem nenhuma tela aberta: espera isto antes de avisar no celular. Dá tempo de responder no PC ou de a tela voltar. */
+  esperaAvisoMs: 10_000,
 };
 export type Limites = typeof LIMITES;
 

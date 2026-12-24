@@ -62,6 +62,7 @@ model User {
   inscricoes        Inscricao[]
   modulosExtras     ModuloExtra[]
   registrosPonte    RegistroPonte[]
+  avisosDePedido    AvisoPedido[]
 
   @@index([papel])
   @@index([situacao])
@@ -870,4 +871,20 @@ model PaginaFamilia {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("paginas_familia")
+}
+
+/// Fila de avisos "há um pedido esperando". A ponte só escreve pela função `ponte_avisar_pedido`; o portal envia.
+/// Uma linha por pedido, sem texto, comando nem nome de arquivo.
+model AvisoPedido {
+  userId        String
+  pedido        String
+  dispositivoId String
+  criadoEm      DateTime  @default(now())
+  tratadoEm     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, pedido])
+  @@index([tratadoEm])
+  @@map("ponte_avisos")
 }
