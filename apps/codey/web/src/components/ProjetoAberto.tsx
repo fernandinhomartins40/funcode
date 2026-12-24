@@ -18,6 +18,7 @@ import { GuiaDaMissao, SemMissao } from "./GuiaDaMissao";
 import { anelDaMissao, faseDoCiclo } from "../../../src/ensino/anel";
 import { pedeProximoPasso } from "../../../src/jarvis/proximo-passo";
 import { abriuNoProjeto, type Missoes } from "@/lib/ensino";
+import type { AulaNaTela } from "@/lib/portal";
 import { usePlano } from "@/lib/plano";
 import { grupoAtual, grupos } from "@/lib/fluxograma";
 import { useResposta, type Assistente } from "@/lib/assistente";
@@ -71,6 +72,7 @@ export function ProjetoAberto({
   focarPedido,
   onFocado,
   missoes,
+  aula,
   onProxima,
   onMissoes,
   onExercicios,
@@ -93,6 +95,7 @@ export function ProjetoAberto({
   focarPedido?: boolean; // veio das boas-vindas
   onFocado?: () => void;
   missoes: Pick<Missoes, "guia" | "doProjeto" | "marcar" | "proxima" | "marco">;
+  aula?: AulaNaTela; // a missão que o professor abriu para a turma
   onProxima: (missao: string) => void;
   onMissoes: () => void;
   onExercicios: (ids: string[]) => void;
@@ -332,7 +335,7 @@ export function ProjetoAberto({
     <div className="oficina-projeto">
       {m ? (
         <div className="oficina-guia com-missao">
-          <GuiaDaMissao key={m.missao.id} m={m} guia={guia} pasta={p.pasta} proxima={proxima} onUsarPedido={usarPedido} onMarcar={(i) => missoes.marcar(m, i)} onProxima={() => proxima && onProxima(proxima.id)} onMissoes={onMissoes} onExercicios={onExercicios} />
+          <GuiaDaMissao key={m.missao.id} m={m} guia={guia} pasta={p.pasta} proxima={proxima} onUsarPedido={usarPedido} onMarcar={(i) => missoes.marcar(m, i)} onProxima={() => proxima && onProxima(proxima.id)} onMissoes={onMissoes} onExercicios={onExercicios} aula={aula} />
         </div>
       ) : (
         guia && (

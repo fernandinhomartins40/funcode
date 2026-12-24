@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { EstadoPortal } from "../../../src/portal/aparelho";
+import type { AulaNaTela } from "../../../src/portal/aula";
 import { api, mostrarErro, ouvirPortal } from "@/lib/socket";
 
-export type { EstadoPortal };
+export type { AulaNaTela, EstadoPortal };
 export const ENDERECO_DO_PORTAL = "https://app.funcode.com.br/app/perfil/aparelhos";
 
 /** A ligação com o portal, ao vivo pelo /ws. Quem decide tudo é o servidor local; aqui só se mostra e se pede. */

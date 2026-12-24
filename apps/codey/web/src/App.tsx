@@ -24,7 +24,7 @@ import { Exercicios } from "@/components/Exercicios";
 import { ComecarMissao, Missoes } from "@/components/Missoes";
 import { useMissoes, type MissaoNoProjeto } from "@/lib/ensino";
 import { Topo, type Aba } from "@/components/Topo";
-import { ConviteMissao } from "@/components/Portal";
+import { ConviteDaAula, ConviteMissao } from "@/components/Portal";
 import { usePortal } from "@/lib/portal";
 import { X } from "lucide-react";
 import type { ProjetoResumo, Provedor } from "../../src/tipos";
@@ -452,6 +452,7 @@ export default function App() {
           focarPedido={focarPedido}
           onFocado={() => setFocarPedido(false)}
           missoes={missoes}
+          aula={portal.estado?.aula}
           onProxima={setComecando}
           onMissoes={() => irPara("missoes")}
           onExercicios={(ids) => {
@@ -502,6 +503,7 @@ export default function App() {
           }}
         />
       )}
+      {!assistente.cartao && !comecando && !portal.estado?.missao && <ConviteDaAula aula={portal.estado?.aula} onAltura={setAlturaConvite} onComecar={continuarOuComecar} />}
       <CommandDialog open={busca} onOpenChange={setBusca}>
         <CommandInput placeholder="Buscar projeto" aria-label="Buscar projeto" />
         <CommandList>

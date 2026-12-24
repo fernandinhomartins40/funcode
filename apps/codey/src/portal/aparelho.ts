@@ -7,6 +7,7 @@ import { gravarAtomico, lerJsonDeDados } from "../config.js";
 import { chaveAparelho, lerCodigo, pedidoDePareamento, VALIDADE_DO_CODIGO_MS, type RespostaDeExercicio } from "../contratos/index.js";
 import type { ProjetoSessoes } from "../sessoes.js";
 import type { EntradaLinha } from "../tipos.js";
+import { criarAula, type AulaNaTela, type RITMO_DA_AULA } from "./aula.js";
 import type { Cofre } from "./cofre.js";
 import { criarConexao, type SituacaoConexao, type TEMPOS } from "./conexao.js";
 import { criarEntrada } from "./da-nuvem.js";
@@ -40,6 +41,7 @@ export interface EstadoPortal {
   passos: number; // passos de missão esperando envio
   acessoAte?: number; // até quando o passe vale sem internet
   missao?: { id: string; versao: number; titulo?: string }; // pedido do portal; sem título: este Codey não tem a missão
+  aula?: AulaNaTela; // a missão que o professor abriu na aula ao vivo
 }
 
 export interface DepsAparelho {
@@ -58,7 +60,7 @@ export interface DepsAparelho {
   /** O que a tela de Exercícios mostra mudou: chegou do portal, ou a conta deste PC trocou. */
   aoResolver?: () => void;
   publica?: string; // chave do passe, nos testes
-  tempos?: Partial<typeof TEMPOS> & { perguntar?: number; juntar?: number; suspensa?: number };
+  tempos?: Partial<typeof TEMPOS> & { perguntar?: number; juntar?: number; suspensa?: number; aula?: Partial<typeof RITMO_DA_AULA> };
   registrar?: (t: string) => void;
 }
 
@@ -101,6 +103,17 @@ export function criarAparelho(d: DepsAparelho) {
   const publicados = criarFilaDePublicados(`${d.pasta}/publicados.json`, registrar);
   const passe = criarPasse({ cofre: d.cofre, chave: () => chave, publica: d.publica });
 
+  const aula = criarAula({
+    pedir: d.pedir,
+    chave: () => chave,
+    titulo: (id, versao) => d.missoes?.titulo(id, versao),
+    aoMudar: () => mudou(),
+    chaveRecusada: () => void conferir(),
+    // Na aula o professor espera ver o passo: o envio que falhou não fica para a ronda de 5 minutos.
+    respondeu: () => void (faltouInternet && cuidar()),
+    ritmo: d.tempos?.aula,
+  });
+
   // ---------- De quem são os passos ----------
 
   /** Sem saber a conta (sem internet, portal antigo), a marca é a da própria chave, trocada quando a conta chegar. */
@@ -128,6 +141,7 @@ export function criarAparelho(d: DepsAparelho) {
 
   function estado(): EstadoPortal {
     const acessoAte = fase === "dentro" ? passe.valeAte() : undefined;
+    const naAula = fase === "dentro" ? aula.estado() : undefined;
     return {
       fase,
       nomePc,
@@ -138,6 +152,7 @@ export function criarAparelho(d: DepsAparelho) {
       ...(fase === "dentro" && nome && { nome }),
       ...(acessoAte && { acessoAte }),
       ...(missao && { missao }),
+      ...(naAula && { aula: naAula }),
     };
   }
   let anterior = "";
@@ -229,6 +244,7 @@ export function criarAparelho(d: DepsAparelho) {
       noAr = undefined;
       publicar();
       void cuidar();
+      aula.agora();
     },
     aoReceber: (m) => {
       const r = entrada(m);
@@ -247,6 +263,7 @@ export function criarAparelho(d: DepsAparelho) {
     fase = "fora";
     aviso = motivo;
     conexao.desligar();
+    aula.desligar();
     for (const apagar of [() => d.cofre.apagar("aparelho"), () => passe.esquecer()]) {
       try {
         apagar();
@@ -282,11 +299,13 @@ export function criarAparelho(d: DepsAparelho) {
 
   /** Passos pendentes e passe: ao conectar, a cada passo novo e de tempos em tempos. */
   let cuidando: Promise<void> | undefined;
+  let faltouInternet = false; // o último envio de passos ficou sem resposta
   let calarAte = 0; // o portal pediu calma, ou a conta está suspensa
   const cuidar = () => (cuidando ??= cuidarAgora().catch((e: Error) => registrar(`falha ao cuidar da ligação: ${e.name}`)).finally(() => (cuidando = undefined)));
   async function cuidarAgora(): Promise<void> {
     const minha = chave;
     if (!minha || encerrado || Date.now() < calarAte) return;
+    faltouInternet = false;
     const calma = (ms: number) => void (calarAte = Date.now() + ms);
     const de = dono()!;
     if (passos.tamanho(de)) {
@@ -295,7 +314,8 @@ export function criarAparelho(d: DepsAparelho) {
       if (r === "chave-recusada") return void (await conferir());
       if (r === "suspensa") return calma(d.tempos?.suspensa ?? 10 * 60_000);
       if (r === "aguardar") calma(60_000);
-      if (r === "sem-resposta") return;
+      faltouInternet = r === "sem-resposta";
+      if (faltouInternet) return;
     }
     if (chave === minha && exercicios.fila.tamanho(dono()!)) {
       // Portal sem resposta aqui não impede o resto: um portal antigo ainda não tem a rota dos exercícios.
@@ -394,6 +414,7 @@ export function criarAparelho(d: DepsAparelho) {
     adotar(dono()!);
     lembrar();
     conexao.ligar();
+    aula.ligar();
     void cuidar(); // o progresso vai por HTTP, com ou sem a ponte
     mudou();
   }
@@ -424,6 +445,7 @@ export function criarAparelho(d: DepsAparelho) {
       missao = undefined;
       mudou();
     },
+    aula,
     exercicios: {
       /** `id@versao` do que a conta deste PC (ou ninguém, sem conta) já resolveu. */
       resolvidos: () => exercicios.resolvidos(dono() ?? ""),
@@ -487,6 +509,7 @@ export function criarAparelho(d: DepsAparelho) {
       }
       fase = "dentro";
       conexao.ligar();
+      aula.ligar();
       void conferir();
       void cuidar();
     },
@@ -497,6 +520,7 @@ export function criarAparelho(d: DepsAparelho) {
       clearTimeout(marcado);
       clearInterval(ronda);
       conexao.desligar();
+      aula.desligar();
     },
   };
 }

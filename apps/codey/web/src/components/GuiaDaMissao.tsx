@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, ChevronDown, Copy, Lightbulb, ListChecks, MessageSquareQuote } from "lucide-react";
+import { Check, ChevronDown, Copy, Hand, Lightbulb, ListChecks, MessageSquareQuote } from "lucide-react";
 import comemorando from "@/img/comemorando.webp";
 import type { MissaoDaTrilha, MissaoNoProjeto } from "@/lib/ensino";
+import type { AulaNaTela } from "@/lib/portal";
+import { api } from "@/lib/socket";
 import type { Prova } from "../../../src/ensino/tipos";
 
 /** Como o passo fecha, dito para o aluno. Só `marcou` tem botão: o resto o Codey confere. */
@@ -31,6 +33,7 @@ export function GuiaDaMissao({
   onProxima,
   onMissoes,
   onExercicios,
+  aula,
 }: {
   m: MissaoNoProjeto;
   guia: boolean;
@@ -41,6 +44,7 @@ export function GuiaDaMissao({
   onProxima: () => void;
   onMissoes: () => void;
   onExercicios: (ids: string[]) => void;
+  aula?: AulaNaTela;
 }) {
   const { missao, feitos, atual, terminou } = m;
   const total = missao.passos.length;
@@ -137,6 +141,7 @@ export function GuiaDaMissao({
             ))}
           </div>
         </header>
+        {aula?.missao?.id === missao.id && (!terminou || aula.missao.ajuda?.situacao === "aberta") && <AjudaDaAula aula={aula} passo={terminou ? total : atual + 1} />}
         <p className="guia-aviso" role="status">
           {aviso && !terminou && (
             <>
@@ -236,6 +241,55 @@ export function GuiaDaMissao({
           </button>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Só durante a missão da aula. Vão a missão e o passo, e mais nada; o que o professor fez volta para cá. */
+function AjudaDaAula({ aula, passo }: { aula: AulaNaTela; passo: number }) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+  const ajuda = aula.missao!.ajuda;
+  const mandar = async (pedir: boolean) => {
+    setEnviando(true);
+    setErro("");
+    const r = await api("POST", "/portal/ajuda", { pedir, passo });
+    setEnviando(false);
+    if (!r.ok) setErro(r.erro);
+  };
+  const aberta = ajuda?.situacao === "aberta";
+  const atendida = ajuda?.situacao === "atendida" && ajuda.passo === passo && !aula.semInternet;
+  return (
+    <section className={`ajuda-aula${aberta ? " aberta" : ""}`} aria-label="Ajuda do professor">
+      <p role="status">
+        {aberta ? (
+          <>
+            <b>Ajuda pedida no passo {ajuda.passo}</b>
+            {aula.semInternet ? "Sem internet: não dá para saber se o professor já viu." : "O pedido chegou ao professor."}
+          </>
+        ) : atendida ? (
+          <>
+            <b>
+              <Check size={15} aria-hidden="true" /> Pedido atendido
+            </b>
+            O professor marcou o seu pedido como atendido.
+          </>
+        ) : (
+          <>
+            <b>Missão da aula</b>
+            {aula.semInternet ? "Sem internet: para pedir ajuda agora, levante a mão." : "Travou? O professor vê só o passo."}
+          </>
+        )}
+      </p>
+      <button type="button" className="botao" disabled={enviando} onClick={() => void mandar(!aberta)}>
+        {!aberta && <Hand size={16} aria-hidden="true" />}
+        {enviando ? "Enviando" : aberta ? "Cancelar pedido" : atendida ? "Pedir de novo" : "Pedir ajuda"}
+      </button>
+      {erro && (
+        <p className="ajuda-erro" role="alert">
+          {erro}
+        </p>
+      )}
     </section>
   );
 }

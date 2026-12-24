@@ -8,23 +8,25 @@ import { criarAparelho, type EstadoPortal } from "./aparelho.js";
 import type { Pedir, Resposta } from "./http.js";
 import { cofreFalso, esperar, pausa, ponteFalsa } from "./ponte-falsa.js";
 
-async function montar(t: TestContext, cofre = cofreFalso(), pasta = mkdtempSync(join(tmpdir(), "aparelho-"))) {
+async function montar(t: TestContext, cofre = cofreFalso(), pasta = mkdtempSync(join(tmpdir(), "aparelho-")), aula?: { semAula: number; aoVivo: number }) {
   const ponte = await ponteFalsa();
   const portal = {
     situacao: { status: 200, dados: { situacao: "esperando" } } as Resposta,
     parear: { status: 201, dados: { codigo: "ABCDEFGH", expiraEm: "2020-01-01T00:00:00Z" } } as Resposta,
     progresso: { status: 200, dados: { resultado: "gravado" } } as Resposta,
+    aula: { status: 404, dados: undefined } as Resposta, // portal antigo, sem a missão da aula
     apagar: { status: 200, dados: { ok: true } } as Resposta,
     pedidos: [] as { rota: string; chave?: string; corpo?: any }[],
   };
   const pedir: Pedir = async (m, c, op) => {
     portal.pedidos.push({ rota: `${m} ${c}`, ...op });
+    if (c === "/api/codey/aula") return portal.aula;
     if (c === "/api/codey/progresso") return portal.progresso;
     if (c === "/api/codey/passe") return { status: 200, dados: { passe: null } };
     return m === "POST" ? portal.parear : m === "GET" ? portal.situacao : portal.apagar;
   };
   const estados: EstadoPortal[] = [];
-  const a = criarAparelho({ ponte: ponte.url, pedir, cofre, pasta, sessoes: new Map(), cancelarPlano: () => {}, aoMudar: (e) => estados.push(e), registrar: () => {}, tempos: { perguntar: 10, primeira: 20, maxima: 40, juntar: 5 } });
+  const a = criarAparelho({ ponte: ponte.url, pedir, cofre, pasta, sessoes: new Map(), cancelarPlano: () => {}, aoMudar: (e) => estados.push(e), registrar: () => {}, tempos: { perguntar: 10, primeira: 20, maxima: 40, juntar: 5, aula } });
   t.after(async () => (a.encerrar(), await ponte.fechar()));
   const parear = async () => {
     await a.conectar("PC da sala");
@@ -194,4 +196,21 @@ test("conectado sem saber a conta: a marca provisória vira a conta quando o por
   a.iniciar();
   await esperar("enviar", () => a.estado().passos === 0 && portal.pedidos.some((p) => p.rota.includes("progresso")));
   assert.equal(JSON.parse(readFileSync(join(pasta, "portal.json"), "utf8")).conta, "conta-da-ana-000000");
+});
+
+test("passo que não saiu por falta de internet vai assim que a aula volta a responder, sem esperar a ronda", async (t) => {
+  const { a, portal, parear } = await montar(t, undefined, undefined, { semAula: 10, aoVivo: 10 });
+  await parear();
+  portal.aula = { status: 200, dados: { versao: 1, tipo: "aula", aula: true, convite: null } };
+  portal.progresso = { status: 0, dados: undefined };
+  a.aula.agora();
+  a.passoFeito(passo);
+  await esperar("tentar", () => portal.pedidos.some((p) => p.rota === "POST /api/codey/progresso"));
+  await pausa(40);
+  assert.equal(a.estado().passos, 1);
+  portal.progresso = { status: 200, dados: { resultado: "gravado" } };
+  await esperar("esvaziar", () => a.estado().passos === 0);
+  const n = portal.pedidos.filter((p) => p.rota === "POST /api/codey/progresso").length;
+  await pausa(60);
+  assert.equal(portal.pedidos.filter((p) => p.rota === "POST /api/codey/progresso").length, n, "com a fila vazia, nada mais é mandado");
 });

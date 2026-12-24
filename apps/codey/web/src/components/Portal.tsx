@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Check, Copy, ExternalLink, Laptop, Link2, RefreshCw, Rocket, ShieldCheck, Smartphone, TriangleAlert, Unplug, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Check, Copy, ExternalLink, Laptop, Presentation, Link2, RefreshCw, Rocket, ShieldCheck, Smartphone, TriangleAlert, Unplug, X } from "lucide-react";
 import apontando from "@/img/apontando.webp";
 import programando from "@/img/programando.webp";
-import { ENDERECO_DO_PORTAL, type EstadoPortal, type Portal } from "@/lib/portal";
+import { ENDERECO_DO_PORTAL, type AulaNaTela, type EstadoPortal, type Portal } from "@/lib/portal";
+import { api } from "@/lib/socket";
 
 const AVISO: Record<NonNullable<EstadoPortal["aviso"]>, { texto: string; bom?: boolean }> = {
   vencido: { texto: "O código venceu. Peça outro." },
@@ -75,7 +76,7 @@ const OQueSobe = () => (
       <Smartphone size={20} aria-hidden="true" />
       <div>
         <b>O que o portal recebe</b>
-        <p>Nome do projeto, passo da missão, a conversa e um resumo de cada pedido de permissão.</p>
+        <p>Nome do projeto, passo da missão, a conversa e um resumo de cada pedido de permissão. Na missão da aula, também a sua resposta ao convite e o pedido de ajuda. O professor vê só a missão, o passo e a situação.</p>
       </div>
     </li>
     <li>
@@ -242,17 +243,90 @@ function Conectado({ e, portal }: { e: EstadoPortal; portal: Portal }) {
   );
 }
 
-/** O portal pediu para abrir uma missão: nada abre sem a resposta do aluno. */
-export function ConviteMissao({ missao, onAbrir, onFechar, onAltura }: { missao: NonNullable<EstadoPortal["missao"]>; onAbrir: () => void; onFechar: () => void; onAltura?: (altura: number) => void }) {
+/** O Início abre espaço embaixo em vez de ficar por baixo do cartão. */
+function useAltura(onAltura?: (altura: number) => void) {
   const caixa = useRef<HTMLElement>(null);
-  const fechar = useRef(onFechar);
-  fechar.current = onFechar;
-  // O Início abre espaço embaixo em vez de ficar por baixo do convite.
   useEffect(() => {
-    const ro = new ResizeObserver(() => onAltura?.(caixa.current?.offsetHeight ?? 0));
+    const ro = new ResizeObserver(() => onAltura?.((caixa.current?.offsetHeight ?? 0) + 12));
     ro.observe(caixa.current!);
     return () => (ro.disconnect(), onAltura?.(0));
   }, [onAltura]);
+  return caixa;
+}
+
+/**
+ * O professor abriu uma missão na aula. Chega sem o aluno pedir, então não toma o foco de quem está escrevendo nem
+ * responde ao Esc fora dele. Começar pergunta antes ao portal: se a aula acabou, o cartão diz e nada abre.
+ */
+export function ConviteDaAula({ aula, onComecar, onAltura }: { aula?: AulaNaTela; onComecar: (missao: string) => void; onAltura?: (altura: number) => void }) {
+  const [enviando, setEnviando] = useState(false);
+  /** Fica na tela mesmo depois de o convite sumir: a pessoa clicou e precisa saber o que houve. */
+  const [falha, setFalha] = useState<{ texto: string; de: string; titulo: string }>();
+  const c = aula?.convite;
+  const mostra = c || falha;
+  if (!mostra) return null;
+  const acabou = !!falha && c?.id !== falha.de;
+  const titulo = acabou ? falha.titulo : c!.missao.titulo;
+  const responder = async (resposta: "comecar" | "agora-nao" | "fechar") => {
+    setFalha(undefined);
+    if (!c) return;
+    setEnviando(true);
+    const r = await api("POST", "/portal/convite", { convite: c.id, resposta });
+    setEnviando(false);
+    if (!r.ok) setFalha({ texto: r.erro, de: c.id, titulo: c.missao.titulo ?? "" });
+    else if (resposta === "comecar") onComecar(c.missao.id);
+  };
+  return (
+    <CartaoDaAula onAltura={onAltura} onEsc={() => void responder(titulo && !acabou ? "agora-nao" : "fechar")}>
+      <header>
+        <span className="convite-icone" aria-hidden="true">
+          <Presentation size={22} />
+        </span>
+        <div role="status">
+          <p className="cartao-topo">{acabou ? "Missão da aula" : "O professor abriu uma missão"}</p>
+          <h2>{titulo || "Este Codey ainda não tem esta missão"}</h2>
+          {falha ? (
+            <p className="cartao-falha">
+              <TriangleAlert size={15} aria-hidden="true" /> {falha.texto}
+            </p>
+          ) : (
+            <p>{titulo ? "Nada abre sem o seu clique. O professor vê em que passo você está, nunca a conversa nem os arquivos." : "Atualize o app para fazer com a turma. Enquanto isso, acompanhe pelo telão."}</p>
+          )}
+        </div>
+      </header>
+      <footer>
+        {acabou || !titulo ? (
+          <button type="button" className="botao claro" onClick={() => void responder("fechar")}>
+            Entendi
+          </button>
+        ) : (
+          <>
+            <button type="button" className="botao claro" disabled={enviando} onClick={() => void responder("comecar")}>
+              {enviando ? "Conferindo" : "Começar"}
+            </button>
+            <button type="button" className="botao" disabled={enviando} onClick={() => void responder("agora-nao")}>
+              Agora não
+            </button>
+          </>
+        )}
+      </footer>
+    </CartaoDaAula>
+  );
+}
+function CartaoDaAula({ onAltura, onEsc, children }: { onAltura?: (altura: number) => void; onEsc: () => void; children: ReactNode }) {
+  const caixa = useAltura(onAltura);
+  return (
+    <section ref={caixa} className="cartao" aria-label="Missão da aula" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onEsc())}>
+      {children}
+    </section>
+  );
+}
+
+/** O portal pediu para abrir uma missão: nada abre sem a resposta do aluno. */
+export function ConviteMissao({ missao, onAbrir, onFechar, onAltura }: { missao: NonNullable<EstadoPortal["missao"]>; onAbrir: () => void; onFechar: () => void; onAltura?: (altura: number) => void }) {
+  const caixa = useAltura(onAltura);
+  const fechar = useRef(onFechar);
+  fechar.current = onFechar;
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
     caixa.current?.focus({ preventScroll: true });
