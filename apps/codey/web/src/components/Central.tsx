@@ -372,7 +372,7 @@ export function Central({
             <section className="canto ciclo-canto vidro" aria-label="Ciclo de um pedido">
               <h2>O ciclo de um pedido</h2>
               <CicloPedido fase={fase} />
-              <p>Salvar no GitHub pelo Codey chega depois.</p>
+              <p>Para salvar e enviar ao GitHub, abra o Histórico do projeto.</p>
             </section>
           </>
         )}

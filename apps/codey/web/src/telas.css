@@ -60,7 +60,7 @@ h1, h2 { text-wrap: balance; }
 .guia-missao .guia-conta { display: flex; align-items: center; gap: 8px; }
 .guia-conta b { padding: 1px 9px; border-radius: 99px; background: var(--raised); color: var(--c-ink2); font-size: 12px; font-weight: 600; }
 .guia-conta b.feito { background: var(--done-bg); color: var(--lima); }
-.guia-missao .pedido-pronto p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.5em; overflow-y: auto; }
+.guia-missao .pedido-pronto p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 15em; overflow-y: auto; }
 .pedido-pronto .botao { max-width: 100%; min-height: 36px; padding-inline: 12px; font-size: 13.5px; white-space: nowrap; }
 .como-fecha { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 10px; border-top: 1px solid var(--c-line); }
 .como-fecha p { font-size: 13px; color: var(--c-ink2); }

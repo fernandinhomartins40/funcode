@@ -120,7 +120,7 @@ function Uma({ m, numero, vezes, daVez, nome, onComecar, onAbrir }: { m: MissaoD
         <h3>{m.titulo}</h3>
         <p>
           {terminou ? "Completa. " : ""}
-          {m.passos.length} passos: {m.passos.map((p) => p.titulo.toLowerCase()).join(", ")}.
+          {m.passos.length} passos: {m.passos.map((p) => p.titulo.charAt(0).toLowerCase() + p.titulo.slice(1)).join(", ")}.
         </p>
         {vezes.length > 0 && (
           <ul className="missao-projetos" aria-label="Projetos desta missão">

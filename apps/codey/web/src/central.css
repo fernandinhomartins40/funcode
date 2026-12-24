@@ -218,6 +218,9 @@
 .pedido .quem { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--c-ink2); }
 .pedido .quem b { color: var(--c-ink); }
 .pedido code { font-size: 13.5px; }
+/* Aqui os itens ficam em coluna: a largura inteira do aviso viraria altura e espremeria o texto do pedido. */
+.pedido .tem-mais { flex-basis: auto; }
+.pedido .texto-pedido { flex: none; }
 .sugestoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .sugestoes button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: rgba(48, 40, 90, .96); font-size: 14px; cursor: pointer; }
 .sugestoes button:hover, .sugestoes button[aria-selected="true"] { background: rgba(99, 57, 245, .9); }

@@ -266,6 +266,10 @@ export function ProjetoAberto({
     ro.observe(conversaRef.current!);
     return () => ro.disconnect();
   }, []);
+  // Escondida, a conversa perde a altura: ao voltar para ela, vai ao fim antes que isso pareça o aluno subindo para ler.
+  useLayoutEffect(() => {
+    if (vista === "conversa" && seguir.current) irAoFim();
+  }, [vista]);
 
   const parcial = texto.match(MENCAO_PARCIAL);
   const sugestoes = parcial ? [...p.agentes.map((x) => x.provedor as string), "codey"].filter((x) => x.startsWith(parcial[2].toLowerCase())) : [];
@@ -293,7 +297,10 @@ export function ProjetoAberto({
     }
     if (alvo && !p.agentes.some((x) => x.provedor === alvo)) return mostrarErro(`O ${NOME_PROVEDOR[alvo as Provedor]} não está neste projeto.`);
     seguir.current = true; // mandou mensagem: volta a acompanhar
-    if (await post(alvo ? `${rotaAgente(p.id, alvo as Provedor)}/mensagem` : `/projetos/${p.id}/mensagem`, { texto: corpo })) setTexto("");
+    if (await post(alvo ? `${rotaAgente(p.id, alvo as Provedor)}/mensagem` : `/projetos/${p.id}/mensagem`, { texto: corpo })) {
+      setTexto("");
+      if (!alvo) setVista("conversa"); // o plano espera o ok lá: na Prévia ou no Histórico, parecia que nada aconteceu
+    }
   }
 
   async function passar(de: AgenteResumo, para: AgenteResumo) {
@@ -430,7 +437,7 @@ export function ProjetoAberto({
           </button>
         )}
         <button type="button" className="botao vidro" aria-label="Publicar" title="Publicar na internet" onClick={() => (setVezDePublicar(vezDePublicar + 1), setGaveta("publicar"))}>
-          <Globe size={16} aria-hidden="true" /> <span className="no-celular-nao">Publicar</span>
+          <Globe size={16} aria-hidden="true" /> {!ocupado(p) && <span className="no-celular-nao">Publicar</span>}
         </button>
         <button type="button" className="botao vidro" aria-label={noPlano ? "Voltar à conversa" : "Plano"} onClick={() => setNoPlano(noPlano ? "saindo" : "aberto")}>
           {noPlano ? <MessagesSquare size={16} aria-hidden="true" /> : <Workflow size={16} aria-hidden="true" />} <span className="no-celular-nao">{noPlano ? "Conversa" : "Plano"}</span>

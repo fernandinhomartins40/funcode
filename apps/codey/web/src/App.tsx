@@ -114,8 +114,12 @@ export default function App() {
   projetosRef.current = projetos;
   const aberto = projetos.find((p) => p.id === selecionado);
   // Voltar à lista fecha o projeto, mas ele continua sendo o que está em uso (amarelo na Central).
-  const ultimoAberto = useRef<string>(undefined);
+  // Guardado: fechar e abrir o app volta ao mesmo projeto, não ao primeiro da lista.
+  const ultimoAberto = useRef(localStorage.getItem("ultimo-projeto") ?? undefined);
   if (selecionado) ultimoAberto.current = selecionado;
+  useEffect(() => {
+    if (selecionado) localStorage.setItem("ultimo-projeto", selecionado);
+  }, [selecionado]);
   const emUso = projetos.find((p) => p.id === ultimoAberto.current) ?? projetos[0];
   const login = useLogin(estado?.perfis ?? [], recarregar);
   const primeiroUso = useInicio(!!estado);
