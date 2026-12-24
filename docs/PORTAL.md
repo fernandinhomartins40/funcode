@@ -106,6 +106,15 @@ Se o Codey novo chegar antes do portal, o link do repositório espera na fila do
 
 Sem migração, sem chave nova e sem `seed`: nenhuma missão mudou, e a coluna `linkPublicado` já existe. Rodar `gh workflow run deploy-portal.yml` e só então soltar a versão nova do Codey. Se o Codey chegar antes, o link espera na fila do PC.
 
+### Instalar a A1 (telão e celular)
+
+Tem migração nova (`20261230000000_aula_ao_vivo`, só acrescenta uma coluna) e nenhuma chave nova. Nesta ordem:
+
+1. `gh workflow run deploy-portal.yml` (a migração roda no deploy).
+2. Na VPS, o mesmo `seed` da E3, que grava os slides das 12 semanas. Sem ele a tela do professor não tem aula para escolher.
+
+O endereço que aparece no telão sai de `PUBLIC_APP_URL`. Mudou um texto de `conteudo/semanas`, rodar o seed de novo: nasce um roteiro novo, e aula em andamento ou já dada continua com o antigo. O teste longo dos 30 celulares roda no PC: `pnpm --filter @funcode/portal build` e `pnpm --filter @funcode/portal aula:longa` (uns 5 minutos).
+
 **O que a volta não desfaz:** a migração. A versão anterior roda com o banco novo. Por isso toda migração precisa servir às duas versões: primeiro acrescentar e, só em um deploy seguinte, remover.
 
 **Migração que falhou** bloqueia os próximos deploys, até ser marcada como desfeita. Olhar o `deploy.log`, corrigir no repositório e rodar com o SHA que falhou:

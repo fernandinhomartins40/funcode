@@ -648,3 +648,31 @@ No Windows, trocar um arquivo pelo novo falha se outro programa estiver lendo o 
 - Quem já tem dois projetos com o mesmo nome continua com eles até renomear.
 
 **Não testado:** contas e modelos de verdade, app instalado (Electron), voz, celular de verdade, leitor de tela e produção. O fechamento do app no meio de uma publicação foi conferido só pelos testes da E5.
+
+## 42. Telão e celular (A1)
+
+**Como ficou**
+
+- Os slides saem do `NN.md` de cada semana (`packages/db/src/roteiro.ts`). A semana 1 tem também `conteudo/semanas/01/aula.json`, que só diz a ordem e aponta para lições, exercícios e missões: nenhum texto repetido. Texto comprido ou código que não cabe derruba o teste e o seed, com a semana e o slide na mensagem.
+- Semana 1: 28 slides e 4 votações. Semanas 2 a 12: sem votação, porque o `.md` não tem opções; os exercícios viram "Para a turma responder", com a resposta só nas anotações e no resumo.
+- Professor em `/professor/aula/[encontro]`, telão em `.../telao`, aluno em `/app/aula`. Sem WebSocket: o celular pergunta a cada 3 s (20 s com a aba escondida), com sorteio de 20% e resposta 304 quando nada mudou.
+- O roteiro gravado nunca muda. A sessão guarda o slide atual e o mais longe a que chegou (`maiorPasso`, a única coluna nova).
+
+**Decisões (o dono pode rever)**
+
+- Um voto por pessoa, sem troca. Votação encerrada não reabre. "Mostrar o resultado" é encerrar.
+- Entra na aula quem é da turma e está com a conta ativa; a assinatura não é conferida.
+- Conduz o professor da turma ou o admin.
+- Retomar a aula encerrada da mesma semana reabre a mesma sessão, com os votos. Sessão esquecida aberta vence em 12 h.
+- O professor vê só totais. O telão não mostra nomes.
+
+**Encaixes**
+
+- **A2:** o slide de missão leva `missao` (o id); a tela do professor (`components/aula/controle.tsx`) e o estado em `server/aula.ts` são o lugar de "quem abriu, terminou e travou" e do botão de ajuda.
+- **Presença:** a chamada (`MeetingAttendance`) não é tocada. O número de celulares acompanhando fica só na memória do servidor; para sugerir presença, seria preciso gravar quem consultou.
+- **V1 a V5:** para ter votação e ordem de aula, criar `NN/aula.json` e os exercícios com opções.
+
+**Limites:** os limites de pedidos e a contagem de celulares valem para um contêiner só. Num PC carregado por outros programas, o teste longo chegou a ver atrasos de 7 s; com o PC livre, 95% viram o slide novo em cerca de 3 s.
+
+**Não testado:** projetor, passador de slides físico, celular e rede móvel de verdade, leitor de tela, tela cheia em outro monitor e produção.
+
