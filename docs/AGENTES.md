@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: P6.**
+**Próxima tarefa: P7.**
 
 ## 1. Como lançar sem estourar o limite
 
@@ -266,7 +266,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 12 | P3 | pronta | git log "P3:" | não medido | **Aguarda o olhar do dono** nas telas e no texto da semana 1. Semana 1 com 5 lições, 8 exercícios e 2 missões; semanas 2 a 12 fechadas. Rodar o seed no banco de produção é da P5; o curso só aparece com `--publicar`. Falta: a missão feita no Codey de verdade com conta real, leitor de tela e celular de verdade (CONTEXTO, seção 27) |
 | 13 | P4 | pronta | git log "P4:" | não medido | **Aguarda o olhar do dono** nos prints de 1280 e 390 px. Última vaga com trava no banco e teste de concorrência; lista de espera por turma e por cidade; turma em abas; páginas em Pessoas; publicar o curso em Admin, Curso. `pnpm check` passa (100 testes no portal). Falta: leitor de tela, celular de verdade e e-mail com serviço real (CONTEXTO, seção 28) |
 | 14 | P5 | pronta | `9e3529b` | não medido | No ar em https://app.funcode.com.br (`docs/PORTAL.md`). Deploy, backup e restauração conferidos na VPS; os outros contêineres ficaram iguais. A volta automática só foi provada no ensaio do PC. Falta: o dono entrar como admin, cópia do backup fora da VPS e e-mail do domínio |
-| 15 | P6 | a fazer | | | |
+| 15 | P6 | pronta | git log "P6:" | não medido | **Aguarda o olhar do dono** nas telas. Só em modo de teste, com um Asaas falso: em produção a compra fica desligada e o servidor recusa. Nada foi conferido no Asaas de verdade nem no ambiente de testes dele. Falta: deploy (leva a migração nova), parcelamento, devolução parcial, preço da renovação, revisão jurídica do termo, leitor de tela e celular de verdade (`docs/PORTAL.md`; CONTEXTO, seção 30) |
 | 16 | P7 | a fazer | | | |
 | 17 | L1 | a fazer | | | |
 | 18 | L2 | a fazer | | | |
@@ -296,7 +296,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 ## 6. Só o dono pode fazer
 
 - **D3 (fora da lista):** autorização da Anthropic e termos da OpenAI e do Google. O dono disse em 23/12/2026 que o projeto é um conceito, sem venda. Só volta se um dia for vender ou distribuir ao público.
-- [ ] Criar a conta Asaas do Fun Code e a chave de testes (antes de P6).
+- [ ] Só se um dia for vender: conta Asaas do Fun Code, chaves e o roteiro "Cobrar de verdade" de `docs/PORTAL.md`. A P6 foi feita sem conta, por decisão de 23/12/2026.
 - [ ] Comprar a assinatura digital do instalador (antes de Z3).
 - [ ] Fechar o percentual com a faculdade e o preço do só online.
 - [ ] Definir a voz dos motions (antes de V2).

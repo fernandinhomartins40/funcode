@@ -351,3 +351,15 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Testes:** `testes/fechado.test.ts` roda o portal como vai ao ar; `testes/correio.ts` é um servidor de e-mail falso, que confere o link sem mandar nada para fora.
 - **Em aberto para o dono:** destino da cópia fora da VPS e canal do aviso de falha.
 - **Não testado:** GHCR, workflow e certificado de verdade, o timer rodando em um systemd de verdade e a memória na VPS B.
+
+## 30. Matrícula e pagamento (P6): só em modo de teste
+
+- **Decisão do dono (23/12/2026):** o projeto é um conceito, um experimento sem venda. Nenhuma cobrança real pode ser possível. Não há conta nem chave Asaas.
+- **Três estados** (`PAGAMENTO`): `desligado`, `simulado` e `asaas`. Regras e o que faltaria para vender em [PORTAL.md](PORTAL.md).
+- **Quem decide o pagamento:** só `conferirPagamento` (`server/compras.ts`), com a resposta do provedor. Aviso, botão e conferência de 10 minutos apenas pedem essa conferência. Valor, moeda ou referência diferente não libera nada e aparece para o admin.
+- **Vaga:** a cobrança guarda o lugar por 60 minutos. Quem paga depois e acha a turma cheia recebe o acesso e vai para a frente da fila; nenhum pago some nem é tirado da fila.
+- **Ordem das travas:** pagamento, pessoa, turma. Mudar a ordem traz travamento entre transações.
+- **CPF:** vai direto ao provedor; não fica no banco nem no log. Um teste procura em todas as tabelas.
+- **Preços:** os do NEGOCIO.md, gravados em `plans` no primeiro uso com a compra ligada. Nada foi publicado.
+- **Testes sem rede:** `testes/sem-rede.mjs` bloqueia e registra qualquer conexão para fora do PC.
+- **Não testado:** Asaas de verdade e o ambiente de testes dele. O falso segue a documentação pública.

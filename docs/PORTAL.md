@@ -127,3 +127,19 @@ Mudou o arquivo, aplicar com `export RELEASE=$(cat .release); docker compose up 
 - `CADASTRO_ABERTO`: só `sim` abre o cadastro pela própria pessoa. Fechado, a tela avisa, o servidor recusa e o admin cria contas em Pessoas.
 - `SMTP_*`: vazio, nada é enviado. A tela de recuperar a senha manda pedir uma senha provisória à equipe, e o link nunca vai para o log. O DNS do domínio ainda proíbe e-mail (`docs/INFRA.md`).
 - Trocar `AUTH_SECRET` derruba todas as sessões.
+- `PAGAMENTO`: `desligado` (padrão e o valor em produção), `simulado` ou `asaas`.
+  - `desligado`: a compra não aparece e o servidor recusa.
+  - `simulado`: Asaas falso dentro do próprio portal, com a faixa "Ambiente de teste. Nada é cobrado.". Recusado em `funcode.com.br`.
+  - `asaas`: **cobra de verdade**. Só liga com `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` e a frase de `PAGAMENTO_LIBERADO` (em `apps/portal/src/server/configuracao.ts`).
+  - Configuração errada desliga a compra e escreve o motivo no log; o portal continua no ar.
+
+## Cobrar de verdade
+
+O Fun Code é um conceito, sem venda: nada disto foi feito. Se um dia mudar, falta nesta ordem:
+
+1. Conta Asaas do Fun Code e chave do ambiente de testes. Repetir lá os casos de `apps/portal/testes/pagamento.test.ts`, que hoje rodam contra um Asaas falso.
+2. Termo revisado por advogado (`apps/portal/src/lib/termo.ts` é provisório).
+3. Decidir parcelamento, renovação e devolução parcial. A devolução é feita no Asaas; o portal só acompanha.
+4. E-mail funcionando e cópia do backup fora da VPS.
+5. Aviso do Asaas em `https://app.funcode.com.br/api/pagamentos/aviso`, com um token novo de 32 letras ou mais. A fila dele pausa depois de 15 falhas; a conferência do portal, a cada 10 minutos, cobre a pausa.
+6. Chave de produção, liberação e uma compra real pequena, devolvida em seguida.

@@ -29,7 +29,7 @@ As telas de entrar, cadastro, aluno, professor e admin foram escritas de novo, m
 | Login por telefone, importação de alunos em lote | Cada aluno cria a própria conta |
 | Configurações e chaves de e-mail pelo painel | Configuração por variável de ambiente |
 | `packages/types`, `packages/ui`, `packages/config`, Turborepo | Não fazem falta com este tamanho |
-| Telas de planos, assinaturas e cobranças | P6 (lá não há cobrança automática) |
+| Telas de planos, assinaturas e cobranças | Feitas do zero na P6 (lá não há cobrança automática) |
 | Telas da aula ao vivo | A1 (os modelos já estão no banco) |
 | Relatórios além da lista de alunos | P4, se fizer falta |
 
