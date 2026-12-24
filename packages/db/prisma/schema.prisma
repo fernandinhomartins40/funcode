@@ -369,29 +369,58 @@ enum StatusPagamento {
   PAGO
   ATRASADO
   CANCELADO
+  /// O dinheiro voltou para a pessoa. Não volta a valer.
+  ESTORNADO
+  /// Compra contestada no cartão: o acesso para até a decisão.
+  CONTESTADO
 }
 
 model Payment {
-  id             String          @id @default(cuid())
-  userId         String
-  subscriptionId String?
-  descricao      String
-  valorCentavos  Int
-  status         StatusPagamento @default(PENDENTE)
-  vencimentoEm   DateTime
-  pagoEm         DateTime?
-  formaPagamento String?
-  gatewayId      String?         @unique
-  criadoEm       DateTime        @default(now())
-  atualizadoEm   DateTime        @updatedAt
+  id               String          @id @default(cuid())
+  userId           String
+  subscriptionId   String?
+  descricao        String
+  valorCentavos    Int
+  status           StatusPagamento @default(PENDENTE)
+  vencimentoEm     DateTime
+  pagoEm           DateTime?
+  formaPagamento   String?
+  gatewayId        String?         @unique
+  /// "asaas" ou "simulado" (nada cobrado). Nulo = lançado sem provedor.
+  provedor         String?
+  /// O pedido de matrícula que esta cobrança paga.
+  inscricaoId      String?
+  /// O que o provedor devolveu para mostrar na tela. Nunca CPF nem cartão.
+  pixCodigo        String?
+  pixImagem        String?
+  linkPagamento    String?
+  /// Última resposta do provedor e quando ela foi pedida.
+  situacaoProvedor String?
+  conferidoEm      DateTime?
+  estornadoEm      DateTime?
+  /// O que a equipe precisa olhar: "valor-divergente", "referencia-divergente", "moeda-divergente" ou "pago-em-dobro".
+  problema         String?
+  criadoEm         DateTime        @default(now())
+  atualizadoEm     DateTime        @updatedAt
 
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inscricao     Inscricao?    @relation(fields: [inscricaoId], references: [id], onDelete: SetNull)
   assinatura    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   modulosExtras ModuloExtra[]
 
   @@index([userId])
   @@index([status])
+  @@index([inscricaoId])
   @@map("payments")
+}
+
+/// Cobranças do Asaas falso (`PAGAMENTO=simulado`). Vazia em produção. Nunca recebe CPF.
+model CobrancaSimulada {
+  id       String   @id
+  dados    Json
+  criadoEm DateTime @default(now())
+
+  @@map("cobrancas_simuladas")
 }
 
 model ModuloExtra {
@@ -542,10 +571,18 @@ model Inscricao {
   fila                   String?
   maioridadeConfirmadaEm DateTime
   aceiteEm               DateTime
+  /// Qual texto a pessoa aceitou (`lib/termo`). Nulo na lista de espera, que não tem contrato.
+  aceiteVersao           String?
+  /// Vaga guardada enquanto a pessoa paga. Passou da hora, não conta mais.
+  reservaAte             DateTime?
+  /// Pagou e ficou sem vaga: espera na frente de quem não pagou.
+  pagaEm                 DateTime?
   criadoEm               DateTime        @default(now())
 
   user  User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
   turma Cohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+
+  pagamentos Payment[]
 
   @@unique([userId, fila])
   @@index([fila, criadoEm])
