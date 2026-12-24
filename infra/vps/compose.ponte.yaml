@@ -1,0 +1,35 @@
+# Ponte do Fun Code (ponte.funcode.com.br). Instalado em /opt/funcode/ponte/compose.yaml
+# Projeto separado do portal: subir, parar ou trocar um não mexe no outro. Só o banco é o mesmo, com um usuário restrito.
+# .env guarda PONTE_BANCO_SENHA (criada por funcode-ponte-banco) e não vai para o Git.
+name: funcode-ponte
+services:
+  ponte:
+    image: ghcr.io/fernandinhomartins40/funcode-ponte:${RELEASE:?informe RELEASE}
+    restart: unless-stopped
+    init: true
+    networks: [banco, entrada]
+    ports: ["127.0.0.1:3161:3161"]
+    environment:
+      DATABASE_URL: postgresql://funcode_ponte:${PONTE_BANCO_SENHA:?rode funcode-ponte-banco}@banco:5432/funcode
+      PORTAL_ORIGEM: https://app.funcode.com.br
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3161/saude"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    stop_grace_period: 15s
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { nofile: 4096 }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+networks:
+  # Criada pelo compose do portal, sem saída para a internet.
+  banco: { external: true, name: funcode-portal_banco }
+  entrada: {}

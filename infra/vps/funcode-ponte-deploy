@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Deploy da ponte na VPS. Instalado em /usr/local/bin/funcode-ponte-deploy e amarrado à chave SSH
+# "github-actions funcode-ponte" como comando forçado: essa chave só consegue rodar isto.
+# Entrada (stdin, 3 linhas): SHA do commit, usuário do GHCR, token do GHCR. A VPS não compila: só baixa a imagem.
+#
+# Ordem: baixar, subir, conferir. Se a versão nova não responde, volta a imagem anterior. Não mexe no portal nem no
+# banco. A ponte depende da migração do portal: quando ela muda, o deploy do portal vem antes (docs/PONTE.md).
+#
+# O log do GitHub é público: na tela sai só o andamento; o detalhe fica em deploy.log, na VPS.
+# Ao mudar este arquivo ou o compose.ponte.yaml, reinstale na VPS (docs/PONTE.md).
+set -euo pipefail
+umask 077
+PASTA=/opt/funcode/ponte
+IMAGEM=ghcr.io/fernandinhomartins40/funcode-ponte
+cd "$PASTA"
+read -r RELEASE; read -r GHCR_USER; read -r GHCR_TOKEN
+[[ $RELEASE =~ ^[0-9a-f]{40}$ ]] || { echo "ERRO: RELEASE inválida"; exit 1; }
+[[ $GHCR_USER =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "ERRO: usuário inválido"; exit 1; }
+
+# O trabalho roda solto da conexão: se o SSH cair no meio, a volta automática termina mesmo assim.
+if [ "${1:-}" != executar ]; then
+  SAIDA=$(mktemp)
+  trap 'rm -f "$SAIDA"' EXIT
+  setsid "$0" executar >"$SAIDA" 2>&1 <<<"$RELEASE"$'\n'"$GHCR_USER"$'\n'"$GHCR_TOKEN" &
+  PID=$!
+  tail -n +1 -f --pid="$PID" "$SAIDA" || true
+  RC=0; wait "$PID" || RC=$?
+  exit "$RC"
+fi
+
+exec 3>&1
+diz() { echo "$*" >&3; echo "$(date +%T) $*"; }
+exec 9>/var/lock/funcode-ponte-deploy.lock
+flock -w 600 9 || { echo "ERRO: já existe um deploy em andamento" >&3; exit 1; }
+exec >"$PASTA/deploy.log" 2>&1
+export RELEASE
+ANTERIOR=$(cat .release 2>/dev/null || true)
+
+# Login isolado: não mexe no ~/.docker/config.json que os outros projetos da VPS usam.
+LOGIN=$(mktemp -d)
+ETAPA='preparar'
+ao_sair() {
+  local rc=$?
+  rm -rf "$LOGIN"
+  [ "$rc" = 0 ] || diz "ERRO: o deploy parou em: $ETAPA. Detalhe na VPS: $PASTA/deploy.log"
+}
+trap ao_sair EXIT
+
+ETAPA='conferir a instalação'
+grep -q '^PONTE_BANCO_SENHA=.' .env || { diz "ERRO: falta rodar funcode-ponte-banco"; exit 1; }
+docker network inspect funcode-portal_banco >/dev/null || { diz "ERRO: o portal não está instalado"; exit 1; }
+[ "$(df -Pk "$PASTA" | awk 'NR==2 {print $4}')" -gt 2000000 ] || { diz "ERRO: menos de 2 GB livres em disco"; exit 1; }
+
+ETAPA='baixar a imagem'
+docker --config "$LOGIN" login ghcr.io -u "$GHCR_USER" --password-stdin <<<"$GHCR_TOKEN" >/dev/null
+for t in 1 2 3; do
+  docker --config "$LOGIN" pull -q "$IMAGEM:$RELEASE" && break
+  [ "$t" != 3 ] || exit 1
+  sleep 10
+done
+diz "Imagem baixada."
+
+saudavel() {
+  for _ in $(seq 1 20); do
+    curl -fsS --max-time 8 http://127.0.0.1:3161/saude >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+ETAPA='subir a versão nova'
+if ! docker compose up -d ponte || ! saudavel; then
+  diz "ERRO: a versão nova não respondeu."
+  docker compose logs --tail=100 ponte || true
+  if [ -n "$ANTERIOR" ]; then
+    diz "Voltando para $ANTERIOR."
+    export RELEASE=$ANTERIOR
+    if docker compose up -d ponte && saudavel; then diz "A versão anterior voltou e responde."
+    else diz "ERRO: a versão anterior também não respondeu. A ponte está fora do ar; o portal não depende dela."; fi
+  else
+    docker compose stop ponte || true
+    diz "Não há versão anterior: a ponte ficou parada."
+  fi
+  exit 1
+fi
+[ "$ANTERIOR" = "$RELEASE" ] || [ -z "$ANTERIOR" ] || echo "$ANTERIOR" > .release-anterior
+echo "$RELEASE" > .release
+
+# Mantém a release atual e a anterior; só imagens da ponte.
+GUARDADA=$(cat .release-anterior 2>/dev/null || true)
+docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$IMAGEM:" | grep -v -e ":$RELEASE$" ${GUARDADA:+-e ":$GUARDADA$"} | xargs -r docker rmi >/dev/null 2>&1 || true
+diz "Deploy concluído ($RELEASE)"

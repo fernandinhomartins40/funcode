@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Cria (ou atualiza) o usuário da ponte no banco do portal e guarda a senha dele em /opt/funcode/ponte/.env.
+# Instalado em /usr/local/bin/funcode-ponte-banco. Rodar na instalação, sempre que ponte-banco.sql mudar e depois de
+# trocar o banco por uma cópia restaurada. Precisa do portal no ar com a migração da ponte já aplicada.
+set -euo pipefail
+umask 077
+PASTA=/opt/funcode/ponte
+BANCO=funcode-portal-banco-1
+SQL=$PASTA/ponte-banco.sql
+[ -f "$SQL" ] || { echo "ERRO: falta $SQL"; exit 1; }
+SENHA=$(sed -n 's/^PONTE_BANCO_SENHA=//p' "$PASTA/.env" 2>/dev/null || true)
+if [ -z "$SENHA" ]; then
+  SENHA=$(openssl rand -hex 24)
+  echo "PONTE_BANCO_SENHA=$SENHA" > "$PASTA/.env"
+fi
+[[ $SENHA =~ ^[0-9a-f]{48}$ ]] || { echo "ERRO: PONTE_BANCO_SENHA inválida em $PASTA/.env"; exit 1; }
+# A senha vai pela entrada padrão, nunca na linha de comando. Tudo ou nada (-1).
+{ cat "$SQL"; echo "ALTER ROLE funcode_ponte PASSWORD '$SENHA';"; } \
+  | docker exec -i "$BANCO" psql -U funcode -d funcode -X -q -1 -v ON_ERROR_STOP=1
+echo "Usuário da ponte pronto."

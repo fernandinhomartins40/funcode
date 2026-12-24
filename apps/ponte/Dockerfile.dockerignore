@@ -1,0 +1,13 @@
+# Tudo fora, menos o que a imagem usa. Assim nenhum .env ou arquivo solto entra por engano.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/ponte
+!packages/contratos
+**/node_modules
+**/dist
+**/testes
+**/.env*
+**/*.key
+**/*.pem
