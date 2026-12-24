@@ -2,16 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Check, Lightbulb, X } from "lucide-react";
+import { Check, Lightbulb, X } from "lucide-react";
 import { responderExercicio } from "@/server/acoes-conta";
 import type { ExercicioPublico, Resposta, Retorno } from "@/server/exercicios";
+import { Ordenar } from "./ordenar";
 import { Rico } from "./rico";
 
 const TIPO = {
   "caca-ao-erro": ["Caça ao erro", "Toque em uma linha para marcar."],
   "preveja-o-resultado": ["Preveja", ""],
   complete: ["Complete", ""],
-  ordene: ["Ordene", "Use as setas para colocar na ordem."],
+  ordene: ["Ordene", "Arraste pela alça, ou use as setas."],
 };
 
 const MOLDE_CODIGO = "overflow-hidden rounded-xl bg-chao font-mono text-[12.5px] leading-6 shadow-[inset_0_0_0_1px_rgba(214,204,255,.14)] sm:text-sm";
@@ -36,12 +37,6 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
     fazer();
     setRetorno(null);
   }
-  const mover = (i: number, para: -1 | 1) =>
-    mudar(() => {
-      const nova = [...ordem];
-      [nova[i], nova[i + para]] = [nova[i + para]!, nova[i]!];
-      setOrdem(nova);
-    });
   const conferir = () =>
     iniciar(async () => {
       try {
@@ -132,26 +127,7 @@ export function Exercicio({ licaoId, exercicio: e, numero, total }: { licaoId: s
           </fieldset>
         )}
 
-        {e.tipo === "ordene" && (
-          <ol className="grid gap-2">
-            {ordem.map((item, i) => (
-              <li key={item} className={`flex min-h-[56px] items-center gap-3 rounded-xl py-1.5 pl-3 pr-1.5 ${acertou ? "bg-lima text-noite" : errou ? "bg-alto shadow-[inset_0_0_0_1.5px_#ff9c9c]" : "bg-alto"}`}>
-                <span aria-hidden="true" className="w-5 shrink-0 text-center font-titulo font-extrabold">{i + 1}</span>
-                <span className="flex-1 leading-6">{item}</span>
-                {!acertou && (
-                  <span className="flex shrink-0 flex-col gap-1 sm:flex-row">
-                    <button type="button" aria-label={`Subir: ${item}`} disabled={i === 0} onClick={() => mover(i, -1)} className="grid h-9 w-11 place-items-center rounded-lg bg-chao enabled:hover:bg-roxo disabled:opacity-30 sm:h-11">
-                      <ArrowUp aria-hidden="true" className="h-4 w-4" />
-                    </button>
-                    <button type="button" aria-label={`Descer: ${item}`} disabled={i === ordem.length - 1} onClick={() => mover(i, 1)} className="grid h-9 w-11 place-items-center rounded-lg bg-chao enabled:hover:bg-roxo disabled:opacity-30 sm:h-11">
-                      <ArrowDown aria-hidden="true" className="h-4 w-4" />
-                    </button>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
+        {e.tipo === "ordene" && <Ordenar ordem={ordem} travado={acertou} errado={errou} onOrdem={(nova) => mudar(() => setOrdem(nova))} />}
 
         <div aria-live="polite" className="grid gap-4 empty:hidden">
           {acertou && (

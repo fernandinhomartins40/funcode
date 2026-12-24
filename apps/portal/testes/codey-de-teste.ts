@@ -18,7 +18,11 @@ export const SENHA = "senha-de-teste-123";
 export const TELA = "/app/perfil/aparelhos";
 export const poll = (f: () => unknown, ms = 20_000) => expect.poll(f, { timeout: ms, interval: 50 });
 
-export async function prepararCodey(extra: (amb: { nodeOptions: string }) => Record<string, string> = () => ({})) {
+export async function prepararCodey(
+  extra: (amb: { nodeOptions: string }) => Record<string, string> = () => ({}),
+  // O endereço do portal que o Codey usa: um teste põe um repasse no meio para tirar a "internet" dele.
+  doCodey: (portal: string) => Promise<string> = async (u) => u,
+) {
   const COFRE = `funcode-teste-${randomBytes(6).toString("hex")}`;
   const dados = mkdtempSync(path.join(tmpdir(), "codey-ponta-"));
   const pastaDoProjeto = path.join(dados, "projeto");
@@ -35,6 +39,7 @@ export async function prepararCodey(extra: (amb: { nodeOptions: string }) => Rec
   const amb = await subirAmbiente({ PONTE_URL: `ws://127.0.0.1:${portaDaPonte}`, PASSE_CHAVE_PRIVADA: par.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64"), ...extra({ nodeOptions: semRede }) });
   const banco = new PrismaClient({ datasourceUrl: amb.env.DATABASE_URL });
   let ponte = await subirPonte(amb, banco, portaDaPonte);
+  const portalDoCodey = await doCodey(amb.url);
 
   let codey: ChildProcess | undefined;
   let saida = "";
@@ -54,7 +59,7 @@ export async function prepararCodey(extra: (amb: { nodeOptions: string }) => Rec
         NODE_OPTIONS: semRede,
         CODEY_DADOS: dados,
         CODEY_PORTA: String(porta),
-        CODEY_TESTE_PORTAL: amb.url,
+        CODEY_TESTE_PORTAL: portalDoCodey,
         CODEY_TESTE_PONTE: amb.env.PONTE_URL,
         CODEY_TESTE_COFRE: COFRE,
         CODEY_TESTE_PASSE: par.publicKey.export({ type: "spki", format: "der" }).toString("base64"),
