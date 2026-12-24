@@ -55,6 +55,7 @@ export async function subirAmbiente(extra: Record<string, string> = {}) {
     ASAAS_API_KEY: "",
     ASAAS_WEBHOOK_TOKEN: "",
     PONTE_URL: "",
+    PASSE_CHAVE_PRIVADA: "",
     NODE_OPTIONS: `--import=${new URL("sem-rede.mjs", import.meta.url).href}`,
     ...extra,
   };
@@ -92,6 +93,21 @@ export async function subirAmbiente(extra: Record<string, string> = {}) {
   }
   await parar();
   throw new Error(`O portal não subiu:\n${saida}`);
+}
+
+/** A ponte de verdade, no mesmo banco e com o mesmo usuário restrito que a instalação cria na VPS. */
+export async function subirPonte(amb: Awaited<ReturnType<typeof subirAmbiente>>, banco: { $executeRawUnsafe(sql: string): Promise<unknown> }, porta: number) {
+  execFileSync(process.execPath, [require.resolve("prisma/build/index.js"), "db", "execute", "--file", "../../infra/vps/ponte-banco.sql", "--schema", "prisma/schema.prisma"], { cwd: db, env: amb.env });
+  await banco.$executeRawUnsafe("ALTER ROLE funcode_ponte PASSWORD 'da-ponte'");
+  const url = new URL(amb.env.DATABASE_URL);
+  url.username = "funcode_ponte";
+  url.password = "da-ponte";
+  const processo = spawn(process.execPath, [path.join(portal, "../ponte/src/servidor.ts")], { env: { ...amb.env, DATABASE_URL: url.href, PORTAL_ORIGEM: amb.url, PORT: String(porta) }, stdio: ["ignore", "pipe", "pipe"] });
+  let saida = "";
+  processo.stdout.on("data", (d) => (saida += d));
+  processo.stderr.on("data", (d) => (saida += d));
+  for (let i = 0; i < 100 && !(await fetch(`http://127.0.0.1:${porta}/saude`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200));
+  return { processo, registro: () => saida };
 }
 
 /** Um navegador mínimo: guarda cookies e não segue redirecionamento. */

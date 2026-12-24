@@ -1,11 +1,11 @@
 // Conectar computador, revogar e o caminho inteiro: portal de verdade, ponte de verdade e o mesmo banco.
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import type { ChildProcess } from "node:child_process";
+import { createHash, generateKeyPairSync, randomBytes, verify } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { acoesPublicadas, chamarAcao, formularios, navegadorDe, portaLivre, subirAmbiente } from "./ambiente";
+import { acoesPublicadas, chamarAcao, formularios, navegadorDe, portaLivre, subirAmbiente, subirPonte } from "./ambiente";
 
 const ponteDir = fileURLToPath(new URL("../../ponte/", import.meta.url));
 const { WebSocket } = createRequire(`${ponteDir}package.json`)("ws");
@@ -16,27 +16,18 @@ let amb: Awaited<ReturnType<typeof subirAmbiente>>;
 let banco: PrismaClient;
 let ponte: ChildProcess;
 let ponteUrl = "";
-let logPonte = "";
+let logPonte = () => "";
 let senhaHash = "";
 let serie = 0;
 const chavesUsadas: string[] = [];
+const parDoPasse = generateKeyPairSync("ed25519");
 
 beforeAll(async () => {
   const porta = await portaLivre();
   ponteUrl = `ws://127.0.0.1:${porta}`;
-  amb = await subirAmbiente({ PONTE_URL: ponteUrl });
+  amb = await subirAmbiente({ PONTE_URL: ponteUrl, PASSE_CHAVE_PRIVADA: parDoPasse.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64") });
   banco = new PrismaClient({ datasourceUrl: amb.env.DATABASE_URL });
-  // O mesmo arquivo que a instalação usa na VPS.
-  const db = fileURLToPath(new URL("../../../packages/db/", import.meta.url));
-  execFileSync(process.execPath, [createRequire(import.meta.url).resolve("prisma/build/index.js"), "db", "execute", "--file", "../../infra/vps/ponte-banco.sql", "--schema", "prisma/schema.prisma"], { cwd: db, env: amb.env });
-  await banco.$executeRawUnsafe("ALTER ROLE funcode_ponte PASSWORD 'da-ponte'");
-  const url = new URL(amb.env.DATABASE_URL);
-  url.username = "funcode_ponte";
-  url.password = "da-ponte";
-  ponte = spawn(process.execPath, [`${ponteDir}src/servidor.ts`], { env: { ...amb.env, DATABASE_URL: url.href, PORTAL_ORIGEM: amb.url, PORT: String(porta) }, stdio: ["ignore", "pipe", "pipe"] });
-  ponte.stdout!.on("data", (d) => (logPonte += d));
-  ponte.stderr!.on("data", (d) => (logPonte += d));
-  for (let i = 0; i < 100 && !(await fetch(`http://127.0.0.1:${porta}/saude`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200));
+  ({ processo: ponte, registro: logPonte } = await subirPonte(amb, banco, porta));
   await navegadorDe(amb.url, "molde").json("/api/cadastro", { nome: "Molde", email: "molde@exemplo.test", senha: SENHA, confirmarSenha: SENHA, maior: true });
   senhaHash = (await banco.user.findUniqueOrThrow({ where: { email: "molde@exemplo.test" } })).senhaHash;
 });
@@ -265,6 +256,31 @@ test("progresso por HTTP: confirma, não repete, recusa o futuro e devolve o que
   expect(await banco.progressoMissao.count({ where: { userId: a.id } })).toBe(1);
 });
 
+test("passe: só com acesso ativo, assinado e preso ao computador; suspenso ou desconectado não recebe", async () => {
+  const [a, pc] = [await aluno(), await codey()];
+  await digitar(a, pc.codigo);
+  const pedir = async () => {
+    const r = await pc.pedir("/api/codey/passe");
+    return { status: r.status, corpo: await r.json() };
+  };
+  expect((await pedir()).corpo.passe).toBeNull();
+  const curso = await banco.course.create({ data: { slug: "passe", titulo: "Passe", descricao: "x" } });
+  const plano = await banco.plan.create({ data: { nome: "Passe", slug: "passe", precoCentavos: 0, cursos: { create: { courseId: curso.id } } } });
+  const assinatura = await banco.subscription.create({ data: { userId: a.id, planId: plano.id, status: "ATIVA", precoCentavos: 0, periodicidade: "UNICA", cicloFimEm: new Date(Date.now() + 86_400_000) } });
+  const { corpo } = await pedir();
+  const [dados, assinado] = corpo.passe.split(".");
+  expect(verify(null, Buffer.from(dados), parDoPasse.publicKey, Buffer.from(assinado, "base64url"))).toBe(true);
+  const agora = Date.parse(corpo.agora);
+  expect(JSON.parse(Buffer.from(dados, "base64url").toString())).toEqual({ versao: 1, aparelho: createHash("sha256").update(pc.chave).digest("hex"), emitidoEm: agora, validoAte: agora + 14 * 86_400_000 });
+  await banco.subscription.update({ where: { id: assinatura.id }, data: { cicloFimEm: new Date(Date.now() - 1000) } });
+  expect((await pedir()).corpo.passe).toBeNull();
+  await banco.user.update({ where: { id: a.id }, data: { situacao: "SUSPENSO" } });
+  expect((await pedir()).status).toBe(403);
+  await pc.pedir("/api/codey/parear", { method: "DELETE" });
+  expect((await pedir()).status).toBe(401);
+  expect((await fetch(`${amb.url}/api/codey/passe`)).status).toBe(401);
+});
+
 // Por último: a ponte morre e o portal nem percebe.
 test("ponte fora do ar: o portal continua, e nenhuma chave foi parar no log", async () => {
   const [a, pc] = [await aluno(), await codey("PC sem ponte")];
@@ -274,6 +290,6 @@ test("ponte fora do ar: o portal continua, e nenhuma chave foi parar no log", as
   expect(await (await a.pedir(TELA)).text()).toContain("Desligado");
   expect(await a.vai("/app")).toBe("200");
   expect((await fetch(`${amb.url}/api/health`)).status).toBe(200);
-  expect(logPonte).toContain('"entrou"');
-  for (const s of [...chavesUsadas, "bilhete.", "Pronto."]) expect(logPonte + amb.registro()).not.toContain(s);
+  expect(logPonte()).toContain('"entrou"');
+  for (const s of [...chavesUsadas, "bilhete.", "Pronto."]) expect(logPonte() + amb.registro()).not.toContain(s);
 });

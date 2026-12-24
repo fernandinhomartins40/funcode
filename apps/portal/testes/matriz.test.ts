@@ -34,6 +34,7 @@ const PUBLICAS = [
   "/api/cadastro",
   // Sem sessão de propósito: quem chama é o Codey. A chave do aparelho é a credencial, conferida mais abaixo.
   "/api/codey/parear",
+  "/api/codey/passe",
   "/api/codey/progresso",
   "/api/fuse-admin/v1/[...rota]",
   "/api/health",
