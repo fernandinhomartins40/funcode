@@ -439,7 +439,28 @@ test("o usuário da ponte no banco não lê pessoas, senhas nem progresso, e nã
     `SELECT "email" FROM "users"`, `SELECT "senhaHash" FROM "users"`, `UPDATE "users" SET "situacao" = 'ATIVO'`, `SELECT * FROM "progresso_missoes"`, `SELECT * FROM "payments"`,
     `SELECT * FROM "admin_audit_logs"`, `SELECT * FROM "ponte_registros"`, `DELETE FROM "ponte_registros"`, `INSERT INTO "dispositivos" ("id") VALUES ('x')`, `UPDATE "dispositivos" SET "revogadoEm" = NULL`,
     `INSERT INTO "ponte_bilhetes" VALUES ('x', 'y', now())`, `SELECT * FROM "pareamentos"`, `CREATE TABLE x (a int)`, `DELETE FROM "sessions"`,
+    `SELECT * FROM "push_subscriptions"`, `SELECT * FROM "ponte_avisos"`, `INSERT INTO "ponte_avisos" VALUES ('x', 'y', 'z', now())`, `UPDATE "sessions" SET "expiraEm" = now()`, `UPDATE "ponte_bilhetes" SET "sessaoId" = 'x'`,
+    `UPDATE "dispositivos" SET "chaveHash" = 'x'`, `SET ROLE funcode`,
   ]) await assert.rejects(c.query(sql), { code: "42501" }, sql);
+  // A lista inteira do que ela alcança: qualquer permissão nova aparece aqui.
+  const { rows } = await c.query(`
+    SELECT x FROM (
+      SELECT c.relname || ' ' || p.p || CASE WHEN has_table_privilege(c.oid, p.p) THEN '' ELSE ' ' || (
+        SELECT string_agg(a.attname, ',' ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped AND has_column_privilege(c.oid, a.attnum, CASE WHEN p.p IN ('DELETE','TRUNCATE','TRIGGER') THEN NULL ELSE p.p END)) END AS x
+      FROM pg_class c, unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','TRIGGER']) p(p) WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','v','m','p')
+      UNION ALL SELECT 'função ' || proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prorettype <> 'trigger'::regtype AND has_function_privilege(oid, 'EXECUTE')
+    ) t WHERE x IS NOT NULL ORDER BY x`);
+  assert.deepEqual(rows.map((r) => r.x).sort(), [
+    "dispositivos SELECT chaveHash,criadoEm,id,nomePc,revogadoEm,ultimoContatoEm,userId",
+    "dispositivos UPDATE desligadoEm,ultimoContatoEm",
+    "função ponte_avisar_pedido",
+    "função ponte_registrar_passo",
+    "ponte_bilhetes DELETE",
+    "ponte_bilhetes SELECT",
+    "ponte_registros INSERT",
+    "sessions SELECT expiraEm,id,userId",
+    "users SELECT id,situacao",
+  ]);
   await c.end();
 });
 
