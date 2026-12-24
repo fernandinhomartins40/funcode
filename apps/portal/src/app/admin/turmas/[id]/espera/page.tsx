@@ -16,12 +16,12 @@ export default async function EsperaDaTurma({ params }: { params: Promise<{ id: 
     const p = lista.find((i) => i.user?.situacao === "ATIVO" && !membros.has(i.userId!));
     return p?.user!.nome ?? null;
   };
-  const livres = turma.vagas === null ? null : Math.max(0, turma.vagas - turma.membros.length);
+  const livres = turma.vagas === null ? null : Math.max(0, turma.vagas - turma.membros.length - turma._count.inscricoes);
   const fechada = turma.situacao === "CANCELADA" || turma.situacao === "CONCLUIDA";
   const impedimento = fechada
     ? `Turma ${turma.situacao === "CANCELADA" ? "cancelada" : "concluída"}: não recebe mais alunos.`
     : livres === 0
-      ? "Sem vaga. Quando alguém sair ou as vagas aumentarem, o botão de chamar aparece aqui."
+      ? (turma._count.inscricoes ? `Sem vaga: ${plural(turma._count.inscricoes, "está guardada", "estão guardadas")} para quem está pagando. ` : "Sem vaga. ") + "Quando alguém sair ou as vagas aumentarem, o botão de chamar aparece aqui."
       : null;
 
   return (
@@ -58,7 +58,7 @@ export default async function EsperaDaTurma({ params }: { params: Promise<{ id: 
         <h2 className="titulo-painel mb-3">Como a fila funciona</h2>
         <ul className="grid gap-3 text-sm text-suave">
           {[
-            "A ordem é a de chegada, e cada pessoa tem um lugar só.",
+            "A ordem é a de chegada, e cada pessoa tem um lugar só. Quem já pagou vem primeiro.",
             "Chamar coloca o primeiro na turma e manda o aviso no portal e, se houver envio configurado, por e-mail.",
             "Ninguém entra sozinho: é sempre a equipe que chama.",
             "A pessoa vê a própria posição, nunca os nomes dos outros.",

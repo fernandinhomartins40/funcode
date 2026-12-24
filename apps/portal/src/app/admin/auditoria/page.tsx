@@ -7,7 +7,7 @@ import { exigirAdmin } from "@/server/guardas";
 
 export const metadata = { title: "Histórico" };
 
-const TIPOS = { "": "Tudo", conta: "Contas", acesso: "Acesso", turma: "Turmas", curso: "Curso", aviso: "Avisos" } as const;
+const TIPOS = { "": "Tudo", conta: "Contas", acesso: "Acesso", turma: "Turmas", pagamento: "Pagamentos", curso: "Curso", aviso: "Avisos" } as const;
 
 export default async function Historico({ searchParams }: { searchParams: Promise<{ q?: string; tipo?: string }> }) {
   await exigirAdmin();
@@ -23,7 +23,7 @@ export default async function Historico({ searchParams }: { searchParams: Promis
   const registros = await prisma.adminAuditLog.findMany({ where, orderBy: { criadoEm: "desc" }, take: 100 });
   return (
     <div className="space-y-5">
-      <Cabecalho titulo="Histórico" apoio="O que a equipe fez no portal." />
+      <Cabecalho titulo="Histórico" apoio="O que a equipe e o pagamento mudaram no portal." />
       <section aria-label="Registros" className="painel !p-3 sm:!p-4">
         <form role="search" className="flex gap-2">
           {tipo && <input type="hidden" name="tipo" value={tipo} />}

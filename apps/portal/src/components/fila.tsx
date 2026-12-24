@@ -26,12 +26,13 @@ export function Fila({ pessoas }: { pessoas: NaFila[] }) {
               </p>
               <p className="text-[13px] text-fraco">
                 Entrou: {faz(p.criadoEm).toLowerCase()}
+                {p.pagaEm && <span className="selo-lima ml-2">Já pagou</span>}
                 {p.user?.situacao === "SUSPENSO" && <span className="selo-perigo ml-2">Suspenso, não é chamado</span>}
               </p>
             </div>
-            <Confirmar acao={tirarDaFila} campos={{ id: p.id }} rotulo="Tirar" nomeAcessivel={`Tirar ${nome} da fila`} titulo={`Tirar ${nome} da fila?`} confirmar="Tirar da fila">
+            {!p.pagaEm && <Confirmar acao={tirarDaFila} campos={{ id: p.id }} rotulo="Tirar" nomeAcessivel={`Tirar ${nome} da fila`} titulo={`Tirar ${nome} da fila?`} confirmar="Tirar da fila">
               <p>A pessoa perde o lugar e deixa de ver a lista de espera no portal. Se ela entrar de novo, vai para o fim.</p>
-            </Confirmar>
+            </Confirmar>}
           </li>
         );
       })}

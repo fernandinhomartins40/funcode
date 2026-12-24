@@ -4,6 +4,8 @@ import type { Papel } from "@funcode/db";
 import { temPermissao } from "@funcode/auth/permissao";
 import { sair } from "@/server/acoes-conta";
 import { PAPEL } from "@/lib/texto";
+import { pagamento } from "@/server/configuracao";
+import { FaixaDeTeste } from "./faixa-de-teste";
 import { Menu, type ItemMenu } from "./menu";
 import { Avatar } from "./pecas";
 
@@ -71,9 +73,12 @@ export function Casca({ usuario, area, menu, children }: { usuario: { nome: stri
         </div>
       </header>
 
-      <main id="conteudo" className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8">
-        {children}
-      </main>
+      <div>
+        {pagamento().modo === "simulado" && <FaixaDeTeste />}
+        <main id="conteudo" className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8">
+          {children}
+        </main>
+      </div>
 
       <div className="nao-imprimir fixed inset-x-0 bottom-0 z-30 border-t border-linha bg-[#1a1632] pb-[env(safe-area-inset-bottom)] lg:hidden">
         <Menu itens={menu} forma="barra" />

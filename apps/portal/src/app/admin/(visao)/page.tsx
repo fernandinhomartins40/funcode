@@ -28,8 +28,10 @@ export default async function PainelAdmin() {
   ];
   const pessoas = (f: string) => `/admin/alunos?filtro=${f}`;
   const atencao = [
+    { n: v.inscricoes["sem-vaga"], um: "aluno pagou e está sem vaga", muitos: "alunos pagaram e estão sem vaga", href: "/admin/inscricoes?filtro=sem-vaga", acao: "Resolver" },
+    { n: v.inscricoes.problema, um: "pagamento precisa da equipe", muitos: "pagamentos precisam da equipe", href: "/admin/inscricoes?filtro=problema", acao: "Conferir" },
     { n: v.cursoFechado, um: "curso com lições ainda em rascunho", muitos: "cursos com lições ainda em rascunho", href: "/admin/curso", acao: "Publicar" },
-    ...v.paraChamar.map((t) => ({ n: t.vagas === null ? 1 : t.vagas - t._count.membros, um: `vaga com fila em ${t.nome}`, muitos: `vagas com fila em ${t.nome}`, href: `/admin/turmas/${t.id}/espera`, acao: "Chamar" })),
+    ...v.paraChamar.map((t) => ({ n: t.vagas === null ? 1 : t.vagas - t._count.membros - t._count.inscricoes, um: `vaga com fila em ${t.nome}`, muitos: `vagas com fila em ${t.nome}`, href: `/admin/turmas/${t.id}/espera`, acao: "Chamar" })),
     { n: v.esperando, um: "lugar na lista de espera", muitos: "lugares na lista de espera", href: "/admin/turmas/espera", acao: "Ver" },
     { n: v.semAcesso, um: "aluno sem acesso ao curso", muitos: "alunos sem acesso ao curso", href: pessoas("sem-acesso"), acao: "Liberar" },
     { n: v.semEntrar, um: "com acesso, sem entrar há 7 dias", muitos: "com acesso, sem entrar há 7 dias", href: pessoas("sem-entrar"), acao: "Ver" },

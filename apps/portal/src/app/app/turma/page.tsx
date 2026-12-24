@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@funcode/db";
 import { EntrarNaFilaDaCidade, EntrarNaFilaDaTurma } from "@/components/entrar-na-fila";
 import { ListaEncontros } from "@/components/lista-encontros";
@@ -5,6 +6,8 @@ import { MeusLugares } from "@/components/meus-lugares";
 import { Cabecalho, Onde, Vazio } from "@/components/pecas";
 import { dataCurta } from "@/lib/datas";
 import { MODALIDADE, plural, PRESENCA } from "@/lib/texto";
+import { acessoDoAluno } from "@/server/acesso";
+import { compraLigada } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
 import { filasDoAluno, turmasAbertas } from "@/server/turmas";
 
@@ -28,6 +31,8 @@ export default async function MinhaTurma() {
   // Quem não tem turma vê o que está aberto e pode entrar numa fila. A equipe não entra.
   const procura = turmas.length === 0 && eu.papel === "ALUNO";
   const abertas = procura ? await turmasAbertas(eu.id) : [];
+  // Quem já tem acesso não compra de novo: a equipe coloca na turma.
+  const comprar = procura && compraLigada() && (await acessoDoAluno(eu.id)).porCurso.size === 0;
   const naFila = new Set(lugares.map((l) => l.fila));
 
   return (
@@ -35,7 +40,7 @@ export default async function MinhaTurma() {
       <Cabecalho titulo="Turma" />
       {turmas.length === 0 && !lugares.length && (
         <Vazio titulo="Você ainda não está em uma turma" imagem="boas-vindas">
-          <p>{procura ? "A equipe inclui você na turma. Se ela estiver lotada, ou se a sua cidade ainda não tiver uma, entre na lista de espera abaixo." : "Quando a equipe colocar você em uma turma, as datas e o local aparecem aqui."}</p>
+          <p>{procura ? comprar ? "Escolha uma turma com vaga e faça a inscrição. Se ela estiver lotada, ou se a sua cidade ainda não tiver uma, entre na lista de espera." : "A equipe inclui você na turma. Se ela estiver lotada, ou se a sua cidade ainda não tiver uma, entre na lista de espera abaixo." : "Quando a equipe colocar você em uma turma, as datas e o local aparecem aqui."}</p>
         </Vazio>
       )}
       <MeusLugares lugares={lugares} />
@@ -50,7 +55,7 @@ export default async function MinhaTurma() {
               <ul className="lista">
                 {abertas.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
+                    <div className="flex-1 basis-56">
                       <p className="font-titulo text-lg font-bold">{t.nome}</p>
                       <p className="text-sm text-suave">
                         {[MODALIDADE[t.modalidade], t.modalidade !== "ONLINE" && t.cidade ? [t.cidade, t.uf].filter(Boolean).join(", ") : null, t.inicioEm ? `começa em ${dataCurta(t.inicioEm)}` : null].filter(Boolean).join(" · ")}
@@ -61,6 +66,8 @@ export default async function MinhaTurma() {
                       <span className="selo-lima">Você está na lista</span>
                     ) : t.lotada ? (
                       <EntrarNaFilaDaTurma cohortId={t.id} nome={t.nome} />
+                    ) : comprar ? (
+                      <Link href={`/app/inscricao?turma=${t.id}`} className="btn-primario">Fazer a inscrição</Link>
                     ) : (
                       <p className="max-w-[220px] text-sm text-fraco">Quem inclui você é a equipe do Fun Code.</p>
                     )}

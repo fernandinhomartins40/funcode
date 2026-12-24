@@ -21,7 +21,7 @@ export default async function AlunosDaTurma({ params }: { params: Promise<{ id: 
     }),
     prisma.inscricao.count({ where: { fila: turma.id, listaDeEspera: true } }),
   ]);
-  const livres = turma.vagas === null ? null : Math.max(0, turma.vagas - turma.membros.length);
+  const livres = turma.vagas === null ? null : Math.max(0, turma.vagas - turma.membros.length - turma._count.inscricoes);
   const fechada = turma.situacao === "CANCELADA" || turma.situacao === "CONCLUIDA";
   const chamadas = turma.encontros.filter((e) => !e.canceladoEm && e.presencas.length > 0);
 
@@ -70,7 +70,7 @@ export default async function AlunosDaTurma({ params }: { params: Promise<{ id: 
           <p className="mt-1 font-titulo text-3xl font-extrabold">{livres === null ? "Sem limite" : livres === 0 ? "Lotada" : plural(livres, "livre", "livres")}</p>
           {turma.vagas !== null && (
             <>
-              <p className="mb-2 text-sm text-fraco">{turma.membros.length} de {turma.vagas} ocupadas</p>
+              <p className="mb-2 text-sm text-fraco">{turma.membros.length} de {turma.vagas} ocupadas{turma._count.inscricoes > 0 && `, ${plural(turma._count.inscricoes, "guardada", "guardadas")} para quem está pagando`}</p>
               <Barra valor={turma.membros.length} total={turma.vagas} rotulo="Vagas ocupadas" />
             </>
           )}

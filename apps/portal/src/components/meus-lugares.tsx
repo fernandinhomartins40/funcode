@@ -9,7 +9,7 @@ export function MeusLugares({ lugares }: { lugares: Awaited<ReturnType<typeof fi
   return (
     <section aria-labelledby="minha-espera" className="painel">
       <h2 id="minha-espera" className="titulo-painel">Você está na lista de espera</h2>
-      <p className="mb-4 text-sm text-fraco">A equipe chama por ordem de chegada. Quando chamar, você recebe um aviso aqui no portal.</p>
+      <p className="mb-4 text-sm text-fraco">A equipe chama por ordem de chegada, e quem já pagou vem primeiro. Quando chamar, você recebe um aviso aqui no portal.</p>
       <ul className="lista">
         {lugares.map((l) => (
           <li key={l.id} className="flex items-center gap-4">
@@ -22,9 +22,9 @@ export function MeusLugares({ lugares }: { lugares: Awaited<ReturnType<typeof fi
               </p>
               <p className="text-[13px] text-fraco">Entrou: {faz(l.desde).toLowerCase()}</p>
             </div>
-            <Confirmar acao={sairDaFila} campos={{ id: l.id }} rotulo="Sair" nomeAcessivel={`Sair da lista de ${l.nome}`} titulo="Sair da lista de espera?" confirmar="Sair da lista">
+            {l.jaPagou ? <span className="selo-lima">Pago</span> : <Confirmar acao={sairDaFila} campos={{ id: l.id }} rotulo="Sair" nomeAcessivel={`Sair da lista de ${l.nome}`} titulo="Sair da lista de espera?" confirmar="Sair da lista">
               <p>Você perde o {l.posicao}º lugar em {l.nome}. Se entrar de novo, vai para o fim.</p>
-            </Confirmar>
+            </Confirmar>}
           </li>
         ))}
       </ul>

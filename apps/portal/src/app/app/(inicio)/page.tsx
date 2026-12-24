@@ -8,14 +8,16 @@ import { Rico } from "@/components/rico";
 import { dataLonga, faixaHoraria } from "@/lib/datas";
 import { contagem, faz, hoje, plural } from "@/lib/texto";
 import { painelDoAluno } from "@/server/aluno";
+import { compraLigada } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
+import { pedidoAberto } from "@/server/inscricoes";
 import { filasDoAluno } from "@/server/turmas";
 
 export const metadata = { title: "Início" };
 
 export default async function InicioDoAluno({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const eu = await exigirSessao();
-  const [painel, encontros, avisos, novos, lugares, { erro }] = await Promise.all([
+  const [painel, encontros, avisos, novos, lugares, pedido, { erro }] = await Promise.all([
     painelDoAluno(eu.id),
     prisma.cohortMeeting.findMany({
       where: { cohort: { membros: { some: { userId: eu.id } } }, canceladoEm: null, data: { gte: hoje() } },
@@ -26,6 +28,7 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
     prisma.notification.findMany({ where: { userId: eu.id }, orderBy: { criadoEm: "desc" }, take: 3 }),
     prisma.notification.count({ where: { userId: eu.id, lidoEm: null } }),
     filasDoAluno(eu.id),
+    compraLigada() ? pedidoAberto(eu.id) : null,
     searchParams,
   ]);
   const { situacao, semanas, atual, proxima, total, feitas } = painel;
@@ -54,10 +57,11 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
       acao: null,
     },
     "sem-acesso": {
-      titulo: "Seu acesso ao curso ainda não foi liberado",
-      texto: `Falta a equipe do Fun Code liberar o curso para ${eu.email}. Depois disso, a primeira lição aparece aqui.`,
-      imagem: "pensativo",
-      acao: { href: "/app/perfil", rotulo: "Conferir meus dados" },
+      ...(pedido
+        ? { titulo: "Falta pagar a sua inscrição", texto: "O pedido está aberto. Assim que o pagamento for confirmado, a primeira lição aparece aqui.", imagem: "pensativo" as const, acao: { href: `/app/inscricao/${pedido.id}`, rotulo: "Voltar ao pagamento" } }
+        : compraLigada()
+          ? { titulo: "Faça a sua inscrição no Fun Code", texto: "Escolha a turma ou estude no seu ritmo. São 12 semanas de curso e 1 ano de plataforma.", imagem: "boas-vindas" as const, acao: { href: "/app/inscricao", rotulo: "Fazer a inscrição" } }
+          : { titulo: "Seu acesso ao curso ainda não foi liberado", texto: `Falta a equipe do Fun Code liberar o curso para ${eu.email}. Depois disso, a primeira lição aparece aqui.`, imagem: "pensativo" as const, acao: { href: "/app/perfil", rotulo: "Conferir meus dados" } }),
     },
     suspenso: {
       titulo: "Seu acesso está suspenso",
