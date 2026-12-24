@@ -61,6 +61,7 @@ model User {
   paginaFamilia     PaginaFamilia?
   inscricoes        Inscricao[]
   modulosExtras     ModuloExtra[]
+  registrosPonte    RegistroPonte[]
 
   @@index([papel])
   @@index([situacao])
@@ -74,7 +75,8 @@ model Session {
   expiraEm DateTime
   criadoEm DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bilhetesPonte BilhetePonte[]
 
   @@index([userId])
   @@index([expiraEm])
@@ -730,14 +732,63 @@ model Dispositivo {
   userId          String
   nomePc          String
   chaveHash       String    @unique
+  /// Gravado pela ponte ao conectar e a cada 30 segundos.
   ultimoContatoEm DateTime?
+  /// Gravado pela ponte quando a conexão termina. Ligado = contato recente e depois deste.
+  desligadoEm     DateTime?
   revogadoEm      DateTime?
+  /// `aluno` (no portal), `pc` (no Codey) ou `senha` (a senha da conta mudou).
+  revogadoMotivo  String?
   criadoEm        DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("dispositivos")
+}
+
+/// Computador esperando o aluno digitar o código. Usado ou vencido, some.
+model Pareamento {
+  id         String   @id @default(cuid())
+  codigoHash String   @unique
+  chaveHash  String   @unique
+  nomePc     String
+  expiraEm   DateTime
+  criadoEm   DateTime @default(now())
+
+  @@index([expiraEm])
+  @@map("pareamentos")
+}
+
+/// Entrada de uma tela na ponte: vale uma vez, por segundos, e some junto com a sessão. Só o resumo é guardado.
+model BilhetePonte {
+  tokenHash String   @id
+  sessaoId  String
+  expiraEm  DateTime
+
+  sessao Session @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+
+  @@index([sessaoId])
+  @@index([expiraEm])
+  @@map("ponte_bilhetes")
+}
+
+/// Auditoria da ponte: o que aconteceu e quando. Nunca o texto da conversa.
+model RegistroPonte {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId        String
+  dispositivoId String?
+  /// `parear`, `conectar`, `revogar` ou `comando`.
+  acao          String
+  /// Em `comando`, o tipo da mensagem. Em `revogar`, o motivo.
+  tipo          String?
+  criadoEm      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, criadoEm])
+  @@index([criadoEm])
+  @@map("ponte_registros")
 }
 
 /// Só o que se vê de fora do projeto. Sem código, arquivos ou caminho da pasta.

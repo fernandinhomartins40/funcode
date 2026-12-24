@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@funcode/auth": "workspace:*",
+    "@funcode/contratos": "workspace:*",
     "@funcode/db": "workspace:*",
     "@prisma/client": "^6.19.0",
     "lucide-react": "^0.468.0",
