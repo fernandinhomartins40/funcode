@@ -95,6 +95,8 @@ Regras do contrato:
 
 ## Instalar a L3
 
+**Feito em 24/12/2026**, com as chaves de aviso criadas direto na VPS.
+
 Nesta ordem. Nada muda no nginx nem no `compose`.
 
 1. **Chaves de aviso.** Conferir na VPS: `grep -c '^VAPID_PRIVATE_KEY=.' /opt/funcode/portal/portal.env`. Se der 0, gerar um par no PC (`pnpm --filter @funcode/portal exec web-push generate-vapid-keys`) e preencher `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`. Sem elas a tela funciona, mas nenhum aviso sai. A privada é segredo.
