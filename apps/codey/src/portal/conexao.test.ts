@@ -108,6 +108,13 @@ test("sem ping da ponte: encerra e reconecta; com ping, fica", async (t) => {
   await esperar("reconectar", () => ponte.entradas.length === 2);
 });
 
+test("avalanche de pings é cortada como a de mensagens", async (t) => {
+  const { ponte, c } = await montar(t, { tempos: { pausa: 100_000 } });
+  await esperar("ligar", () => c.situacao() === "ligada");
+  for (let i = 0; i < 300; i++) ponte.ws!.ping();
+  await esperar("corte", () => c.situacao() === "excesso");
+});
+
 test("ponte que não abre a conexão não segura o Codey, e redirecionamento não leva a chave", async (t) => {
   const { ponte, c } = await montar(t);
   await esperar("ligar", () => c.situacao() === "ligada");

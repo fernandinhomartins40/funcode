@@ -37,6 +37,8 @@ export function ambienteDoPerfil(perfil: ComPasta, chaveApi?: string): Record<st
     "ANTHROPIC_CUSTOM_HEADERS",
   ]);
   env.CLAUDE_CONFIG_DIR = perfil.pasta;
+  // Cada comando começa na raiz do projeto: um "cd" de antes não muda o que o próximo pedido quer dizer.
+  env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1";
   env.CLAUDE_AGENT_SDK_CLIENT_APP = "codey/1.0";
   if (chaveApi) env.ANTHROPIC_API_KEY = chaveApi;
   return env;

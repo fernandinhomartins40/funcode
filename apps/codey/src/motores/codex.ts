@@ -174,7 +174,9 @@ async function turno(op: OpcoesTurno): Promise<ResultadoTurno> {
     }
     if (method === "item/commandExecution/requestApproval") {
       const q = params as P.CommandExecutionRequestApprovalParams;
-      const comando = q.command ?? comandos.get(q.itemId);
+      const pedido = q.command ?? comandos.get(q.itemId);
+      // Fora da raiz do projeto o mesmo texto faz outra coisa: a pasta entra no que a pessoa lê.
+      const comando = pedido && q.cwd && path.resolve(q.cwd) !== path.resolve(op.pasta) ? `${pedido}\n(na pasta ${q.cwd})` : pedido;
       return { decision: await permissao({ ferramenta: "shell", resumo: comando ?? "comando que o Codex não informou", podeSempre: !!comando }) };
     }
     if (method === "item/fileChange/requestApproval") {

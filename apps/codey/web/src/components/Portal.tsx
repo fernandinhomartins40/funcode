@@ -147,6 +147,7 @@ function Codigo({ e, portal }: { e: EstadoPortal; portal: Portal }) {
             Confirme o nome deste computador.
           </li>
         </ol>
+        <p>Não passe este código a ninguém. Quem digitar vê a conversa e comanda a IA deste computador.</p>
         <div className="portal-botoes">
           <a className="botao claro" href={ENDERECO_DO_PORTAL} target="_blank" rel="noreferrer">
             <ExternalLink size={17} aria-hidden="true" /> Abrir o portal

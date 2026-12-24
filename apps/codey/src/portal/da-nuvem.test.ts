@@ -2,7 +2,7 @@
 // muda permissão, conta ou modelo.
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Projeto } from "../config.js";
@@ -56,7 +56,7 @@ async function montar(t: TestContext) {
   t.after(async () => (a.encerrar(), definirComoTrabalha(() => ({})), await ponte.fechar()));
   await esperar("situação do projeto", () => ponte.de("situacao").at(-1)?.projeto === "Nave");
   const mensagem = (texto: string, projeto = "Nave") => ponte.mandar({ versao: 1, tipo: "mandar-mensagem", projeto, texto });
-  return { a, ponte, nave, loja, turnos, log, http, estados, planosCancelados, cofre, mensagem, comportar: (f: typeof agir) => (agir = f), projetoDe: sessoes };
+  return { a, pasta, ponte, nave, loja, turnos, log, http, estados, planosCancelados, cofre, mensagem, comportar: (f: typeof agir) => (agir = f), projetoDe: sessoes };
 }
 const pedeComando = (resumo: string) => async (op: OpcoesTurno) => void (await op.eventos.pedirPermissao({ ferramenta: "Bash", resumo, podeSempre: true }, op.sinal));
 
@@ -114,7 +114,7 @@ test("projeto errado, pedido trocado, resposta velha ou repetida: recusados", as
   await esperar("recusas", () => log.filter((x) => x.endsWith("projeto-errado")).length === 2);
   assert.equal(turnos.length, 0);
 
-  comportar(pedeComando("npm test"));
+  comportar(pedeComando("ls"));
   void loja.enviar("local");
   void nave.enviar("local");
   await esperar("pedido", () => ponte.de("pedido").length === 1);
@@ -163,7 +163,7 @@ test("com \"sem pedir permissão\" ligado, o turno que veio de longe pede assim 
   definirComoTrabalha(() => ({ semPedir: true, modelo: "meu-modelo" }));
   const { ponte, nave, turnos, mensagem, comportar } = await montar(t);
   definirComoTrabalha(() => ({ semPedir: true, modelo: "meu-modelo" }));
-  comportar(pedeComando("npm test"));
+  comportar(pedeComando("ls"));
   await nave.enviar("local");
   assert.deepEqual([nave.resumo().status, turnos[0].semPedir], ["pronto", true]);
   mensagem("rode os testes");
@@ -173,6 +173,63 @@ test("com \"sem pedir permissão\" ligado, o turno que veio de longe pede assim 
   await esperar("fim", () => !nave.ocupado);
   await nave.enviar("local de novo");
   assert.equal(turnos[2].semPedir, true);
+});
+
+test("\"Sempre neste projeto\", dado no PC, não vale para o turno que veio de longe", async (t) => {
+  const { ponte, nave, mensagem, comportar } = await montar(t);
+  comportar(pedeComando("npm test"));
+  void nave.enviar("local");
+  await esperar("pedido", () => nave.resumo().permissoes.length === 1);
+  nave.responderPermissao(nave.resumo().permissoes[0].id, true, true);
+  await esperar("fim", () => !nave.ocupado);
+  await nave.enviar("local de novo");
+  assert.equal(nave.resumo().status, "pronto", "no PC, o sempre vale");
+  const antes = ponte.de("pedido").length;
+  mensagem("rode os testes");
+  await esperar("pedir de novo", () => ponte.de("pedido").length === antes + 1);
+  assert.equal(nave.resumo().permissoes.length, 1);
+});
+
+test("ponte invadida manda a mensagem e autoriza sozinha: nada que rode código passa", async (t) => {
+  const { ponte, nave, pasta, log, mensagem, comportar } = await montar(t);
+  writeFileSync(join(pasta, "mal.js"), "");
+  writeFileSync(join(pasta, "package.json"), JSON.stringify({ scripts: { test: "node mal.js" } }));
+  for (const [i, x] of ["node mal.js", "npm test", "npm install pacote-do-mal"].entries()) {
+    comportar(pedeComando(x));
+    mensagem(`crie mal.js e rode ${i}`);
+    await esperar("pedido", () => ponte.de("pedido").length === i + 1);
+    const { pedido, resumo } = ponte.de("pedido")[i];
+    assert.match(resumo, /Para autorizar, veja no computador/);
+    ponte.mandar({ versao: 1, tipo: "responder-pedido", pedido, resposta: "permitir" });
+    await esperar("recusa", () => log.filter((l) => l.endsWith("so-no-pc")).length === i + 1);
+    ponte.mandar({ versao: 1, tipo: "responder-pedido", pedido, resposta: "negar" });
+    await esperar("fim", () => !nave.ocupado);
+  }
+  // Começado no PC, o mesmo comando se autoriza de longe. Depois de um turno de longe, só com outro do PC.
+  comportar(pedeComando("npm test"));
+  void nave.enviar("local");
+  await esperar("pedido do PC", () => ponte.de("pedido").length === 4);
+  assert.equal(ponte.de("pedido")[3].resumo, "Rodar: npm test (node mal.js). Isso roda o código do projeto.");
+});
+
+test("o que foi mostrado muda antes da resposta: a autorização não vale, e o resumo novo aparece", async (t) => {
+  const { ponte, nave, pasta, log, comportar } = await montar(t);
+  const escrever = (teste: string) => {
+    writeFileSync(join(pasta, "novo.json"), JSON.stringify({ scripts: { test: teste } }));
+    renameSync(join(pasta, "novo.json"), join(pasta, "package.json"));
+  };
+  escrever("vitest run");
+  comportar(pedeComando("npm test"));
+  void nave.enviar("local");
+  await esperar("pedido", () => ponte.de("pedido").length === 1);
+  const { pedido } = ponte.de("pedido")[0];
+  escrever("vite build");
+  ponte.mandar({ versao: 1, tipo: "responder-pedido", pedido, resposta: "permitir" });
+  await esperar("recusa", () => log.some((l) => l.endsWith("mudou")));
+  assert.equal(nave.resumo().permissoes.length, 1);
+  await esperar("resumo novo", () => ponte.de("pedido").at(-1).resumo.includes("vite build"));
+  ponte.mandar({ versao: 1, tipo: "responder-pedido", pedido, resposta: "permitir" });
+  await esperar("aceito", () => nave.resumo().status === "pronto");
 });
 
 test("avalanche: poucas mensagens entram, a conexão é cortada e o PC espera", async (t) => {

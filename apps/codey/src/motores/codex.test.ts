@@ -26,6 +26,7 @@ async function rodar() {
   if (cenario === "texto") { nota("account/rateLimits/updated", { rateLimits: { limitId: "codex", primary: { usedPercent: 40, windowDurationMins: 300, resetsAt: 1800000000 }, secondary: { usedPercent: 10, windowDurationMins: 10080, resetsAt: 1900000000 } } }); msg("Olá"); msg("Pronto"); fim("completed"); }
   else if (cenario === "ferramenta") { item({ type: "commandExecution", id: "c1", command: "npm test", cwd }); item({ type: "fileChange", id: "f1", changes: [{ path: "a.ts", kind: "add", diff: "" }] }); msg("ok"); fim("completed"); }
   else if (cenario === "aprovar") { item({ type: "commandExecution", id: "c1", command: "rm -rf build", cwd }); const r = await pedir("item/commandExecution/requestApproval", { threadId, turnId, itemId: "c1", command: "rm -rf build" }); log({ decisao: r.decision }); msg("decisão " + r.decision); fim("completed"); }
+  else if (cenario === "outra-pasta") { for (const c of [cwd, path.join(cwd, "sub")]) await pedir("item/commandExecution/requestApproval", { threadId, turnId, itemId: "c1", command: "npm test", cwd: c }); fim("completed"); }
   else if (cenario === "arquivos") {
     item({ type: "fileChange", id: "f1", changes: [{ path: path.join(cwd, "src", "a.ts"), kind: "update", diff: "" }, { path: "b.ts", kind: "add", diff: "" }] });
     const r1 = await pedir("item/fileChange/requestApproval", { threadId, turnId, itemId: "f1" }); log({ dentro: r1.decision });
@@ -278,6 +279,13 @@ test("conversa: qualquer ferramenta encerra o turno, sem pedir nem aprovar nada"
     assert.deepEqual(await t.resultado(), { ok: false, erro: FERRAMENTA_NA_CONVERSA }, cenario);
     assert.deepEqual([t.ev.pedidos, t.ev.ferramentas], [[], []], cenario);
   }
+});
+
+test("comando em outra pasta: a pasta aparece no pedido", async () => {
+  const t = turno("outra-pasta", {}, () => ({ permitir: false }));
+  await t.resultado();
+  assert.equal(t.ev.pedidos[0].resumo, "npm test");
+  assert.match(t.ev.pedidos[1].resumo, /^npm test\n\(na pasta .+sub\)$/);
 });
 
 test("conversa cancelada: acaba na hora e o processo do Codex morre, mesmo sem responder", async () => {

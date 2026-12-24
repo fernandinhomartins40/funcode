@@ -12,6 +12,8 @@ const base = mkdtempSync(join(tmpdir(), "para-nuvem-"));
 const pasta = join(base, "Projeto da Ana");
 const fora = join(base, "fora");
 for (const p of [pasta, fora, join(pasta, "src"), join(pasta, ".git")]) mkdirSync(p, { recursive: true });
+writeFileSync(join(pasta, ".git", "HEAD"), "ref: refs/heads/main");
+writeFileSync(join(pasta, "package.json"), JSON.stringify({ scripts: { build: "vite build", test: "vitest", dev: "vite" } }));
 symlinkSync(fora, join(pasta, "atalho"), "junction");
 const ID = "3f0e8a52-6d1c-4b7a-9c55-0a1b2c3d4e5f";
 const pedir = (ferramenta: string, resumo: string) => {
@@ -37,13 +39,13 @@ test("fora do projeto, por atalho, configuração ou nome estranho: não diz qua
 
 test("comando conhecido aparece inteiro, sozinho ou dentro do terminal do Codex", () => {
   for (const [cmd, texto] of [
-    ["npm install", "npm install"],
-    ["npm install -D vite @types/node@^24", "npm install -D vite @types/node@^24"],
-    ["npm run build && npm test", "npm run build && npm test"],
+    ["npm install", "npm install. Isso baixa e roda código da internet."],
+    ["npm install -D vite @types/node@^24", "npm install -D vite @types/node@^24. Isso baixa e roda código da internet."],
+    ["npm run build && npm test", "npm run build (vite build) && npm test (vitest). Isso roda o código do projeto."],
     ["git add -A && git commit -m \"Nave mais rápida, senha: 12345678\"", "git add -A && git commit -m (mensagem)"],
-    [`cd "${pasta}" && npm run dev`, "npm run dev"],
-    [`"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'npm run build'`, "npm run build"],
-    ["node src/jogo.js", "node src/jogo.js"],
+    [`cd "${pasta}" && npm run dev`, "npm run dev (vite). Isso roda o código do projeto."],
+    [`"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'npm run build'`, "npm run build (vite build). Isso roda o código do projeto."],
+    ["node src/jogo.js", "node src/jogo.js. Isso roda o código do projeto."],
   ]) assert.deepEqual(pedir("Bash", cmd), { texto: `Rodar: ${texto}`, acao: "rodar-comando", deLonge: true }, cmd);
 });
 
@@ -96,6 +98,28 @@ test("fala: só aluno e IA, sem ferramenta, sistema, coordenador, código, camin
   const longa = falaDe(linha({ texto: "palavra ".repeat(1500) }))!;
   assert.ok(longa.texto.length <= 2000 && longa.texto.endsWith("[continua no computador]"));
   assert.ok(paraOFio(longa));
+});
+
+test("conversa: código solto, segredo conhecido, caminho codificado e usuário do Windows não saem", () => {
+  const sai = (texto: string) => falaDe(linha({ texto }))?.texto ?? "";
+  const maiuscula = "Ab1".repeat(12);
+  for (const segredo of [
+    `github_pat_${maiuscula}`, `npm_${maiuscula}`, `glpat-${maiuscula}`, `sk_live_${maiuscula}`, `AKIA${"ABCD".repeat(4)}`,
+    `eyJ${maiuscula}.${maiuscula}.${maiuscula}`, "postgres://ana:trocada9@banco:5432/x", `a chave é ${maiuscula}, guarde`, `${"0a1b".repeat(16)}`,
+    "MINHA_SENHA=abc123", "URL_DO_BANCO = segredinho",
+  ]) assert.doesNotMatch(sai(`Achei: \n${segredo}\nfim`), /Ab1Ab1|ABCDABCD|trocada9|0a1b0a1b|abc123|segredinho/, segredo);
+  assert.match(sai('Ficou assim:\nconst x = 1;\nfunction andar() {\n  nave.x += 1;\n}\nPronto.'), /^Ficou assim:\n\[código no PC\]\nPronto\.$/);
+  assert.match(sai("<div>\n  <p>oi</p>\n</div>"), /^\[código no PC\]$/);
+  for (const c of ["C%3A%5CUsers%5Cana.souza%5Cx.js", "file%3A%2F%2F%2FC%3A%2FUsers%2Fana.souza", "//servidor/ana.souza/x"]) assert.doesNotMatch(sai(`em ${c} fim`), /ana\.souza/, c);
+  const antes = process.env.USERNAME;
+  process.env.USERNAME = "ana.souza9";
+  assert.equal(sai("Oi, ana.souza9. Tudo certo"), "Oi, [usuário do PC]. Tudo certo");
+  process.env.USERNAME = "jogo"; // palavra comum: esconder estragaria a conversa
+  assert.equal(sai("O jogo abriu"), "O jogo abriu");
+  if (antes === undefined) delete process.env.USERNAME;
+  else process.env.USERNAME = antes;
+  // Conversa comum passa inteira.
+  for (const x of ["Mudei a cor da nave (agora azul);\nfalta o som.", "Veja https://exemplo.com/guia/passo-1 // depois me conte", "Passos:\n1. Abra o jogo\n2. Aperte espaço", "Use a função andar() e me diga.", "Pontos = 10 e vidas = 3"]) assert.equal(sai(x), x);
 });
 
 test("situação: nome sem jeito de caminho, estado da lista e nenhuma missão de exemplo", () => {

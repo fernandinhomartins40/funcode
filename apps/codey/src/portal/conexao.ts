@@ -104,6 +104,7 @@ export function criarConexao(d: DepsConexao) {
     let estavel: ReturnType<typeof setTimeout> | undefined;
     // Quem manda demais é cortado antes de qualquer validação custar caro.
     const cabe = balde(60, 6);
+    const cabePing = balde(60, 6);
     const s = (ws = new WebSocket(`${d.ponte}/codey`, {
       headers: { Authorization: `Bearer ${chave}` },
       handshakeTimeout: t.entrar,
@@ -140,7 +141,7 @@ export function criarConexao(d: DepsConexao) {
       mudar("ligada");
       d.aoAbrir();
     });
-    s.on("ping", ouviu);
+    s.on("ping", () => (cabePing() ? ouviu() : fim(4429)));
     s.on("message", (bruto: Buffer, binario: boolean) => {
       if (acabou || ws !== s) return;
       if (!cabe()) return fim(4429);

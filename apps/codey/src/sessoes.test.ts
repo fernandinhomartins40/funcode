@@ -108,6 +108,7 @@ test("ambienteDoPerfil remove chaves e define CLAUDE_CONFIG_DIR", () => {
     assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN, undefined);
     assert.equal(env.CLAUDE_CONFIG_DIR, perfil.pasta);
     assert.ok(env.PATH ?? env.Path, "mantém o resto do ambiente");
+    assert.equal(env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR, "1", "um cd de antes não muda o próximo comando");
   } finally {
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_AUTH_TOKEN;

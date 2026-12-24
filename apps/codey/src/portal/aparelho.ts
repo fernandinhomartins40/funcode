@@ -12,7 +12,7 @@ import type { Cofre } from "./cofre.js";
 import { criarConexao, type SituacaoConexao, type TEMPOS } from "./conexao.js";
 import { criarEntrada } from "./da-nuvem.js";
 import type { Pedir } from "./http.js";
-import { falaDe, pedidoDe, situacaoDe, type PedidoResumido } from "./para-nuvem.js";
+import { falaDe, pedidoDe, situacaoDe, type PedidoDoPc, type PedidoResumido } from "./para-nuvem.js";
 import { criarPasse } from "./passe.js";
 import { criarFilaDePassos, type PassoFeito } from "./passos.js";
 
@@ -144,6 +144,11 @@ export function criarAparelho(d: DepsAparelho) {
   let noAr: PedidoResumido | undefined;
   let marcado: ReturnType<typeof setTimeout> | undefined;
   const aberto = () => (abertoId ? d.sessoes.get(abertoId) : undefined);
+  /** O resumo do pedido com o disco de agora: o script, o atalho e a pasta podem ter mudado. */
+  function resumir(p: ProjetoSessoes, x: PedidoDoPc): PedidoResumido {
+    const agente = p.agentes.find((a) => a.temPermissao(x.id));
+    return pedidoDe(x, agente?.pastaEfetiva ?? p.projeto.pasta, { turnoDeLonge: p.agentes.some((a) => a.pedePermissaoSempre), provedor: agente?.provedor });
+  }
 
   /** Situação antes do pedido: ao receber uma sem espera, a ponte apaga o pedido que guardava. */
   function publicar(): void {
@@ -161,8 +166,7 @@ export function criarAparelho(d: DepsAparelho) {
     const pendente = s.ia === "esperando-permissao" ? resumo?.permissoes[0] : undefined;
     if (!pendente) noAr = undefined;
     else if (noAr?.mensagem.pedido !== pendente.id) {
-      const pasta = p!.agentes.find((a) => a.temPermissao(pendente.id))?.pastaEfetiva ?? p!.projeto.pasta;
-      const novo = pedidoDe(pendente, pasta);
+      const novo = resumir(p!, pendente);
       noAr = conexao.mandar(novo.mensagem) ? novo : undefined;
     }
   }
@@ -173,8 +177,18 @@ export function criarAparelho(d: DepsAparelho) {
   const entrada = criarEntrada({
     aberto,
     pedido: () => {
-      const id = noAr?.mensagem.pedido;
-      return id && aberto()?.agentes.some((a) => a.temPermissao(id)) ? { id, deLonge: noAr!.deLonge } : undefined;
+      const visto = noAr;
+      const p = aberto();
+      const pendente = visto && p?.resumo().permissoes.find((x) => x.id === visto.mensagem.pedido);
+      if (!p || !pendente) return undefined;
+      const conferir = () => {
+        const agora = resumir(p, pendente);
+        if (agora.deLonge && agora.mensagem.resumo === visto.mensagem.resumo) return true;
+        noAr = undefined; // mostra de novo, com o que vale agora
+        marcar();
+        return false;
+      };
+      return { id: pendente.id, deLonge: visto.deLonge, conferir };
     },
     cancelarPlano: d.cancelarPlano,
     convidar: (m) => {

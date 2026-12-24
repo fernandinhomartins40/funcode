@@ -467,7 +467,8 @@ export class Sessao extends EventEmitter {
   private pedirPermissao(ferramenta: string, resumo: string, podeSempre: boolean, signal: AbortSignal, semPedir = this.como().semPedir): Promise<RespostaPermissao> {
     // O dono liberou tudo em Ajustes. O que foi feito continua na linha do tempo, pelos passos da IA.
     if (semPedir) return Promise.resolve({ permitir: !signal.aborted });
-    if (podeSempre && this.sempre.has(this.chaveDoPedido(ferramenta, resumo))) return Promise.resolve({ permitir: !signal.aborted });
+    // "Sempre" foi dito por quem estava no PC: num turno que veio do portal, pergunta de novo.
+    if (podeSempre && !this.turnoDeLonge && this.sempre.has(this.chaveDoPedido(ferramenta, resumo))) return Promise.resolve({ permitir: !signal.aborted });
     return new Promise((resolver) => {
       const id = randomUUID();
       this.permissoes.set(id, { id, ferramenta, resumo, podeSempre, resolver });
@@ -795,14 +796,17 @@ export function arquivoDaFerramenta(entrada: unknown): string | undefined {
 }
 
 /**
- * Troca por *** o que parece chave, token ou senha: sk-ant-, sk-, AIza, fai_, ghp_, xox?-, Bearer e NOME_KEY=valor.
+ * Troca por *** o que parece chave, token ou senha: os formatos conhecidos, Bearer, endereço com senha e NOME_KEY=valor.
  * Aplicado em todo texto que entra no log e na linha do tempo.
  */
 export function ocultarSegredos(texto: string): string {
   return texto
     .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "***")
     .replace(/\bfcd_[A-Za-z0-9_-]{16,}/g, "fcd_***")
-    .replace(/\b(sk-ant-|sk-|AIza|fai_|gh[pousr]_|xox[abprs]-)[A-Za-z0-9_-]{16,}/g, "$1***")
+    .replace(/\b(sk-ant-|sk-|AIza|fai_|gh[pousr]_|github_pat_|glpat-|npm_|sbp_|[srp]k_(?:live|test)_|xox[abprs]-)[A-Za-z0-9_-]{16,}/g, "$1***")
+    .replace(/\b(AKIA|ASIA)[A-Z0-9]{16}\b/g, "$1***")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]*)?/g, "eyJ***")
+    .replace(/\b([a-z][a-z0-9+.-]{1,15}:\/\/[^\s/:@"']{0,80}:)[^\s/@"']{1,200}@/gi, "$1***@")
     .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{16,}=*/gi, "$1***")
     .replace(/\b([A-Za-z_]*(?:api[_-]?key|token|secret|password|passwd|senha)[A-Za-z_]*)(\s*[:=]\s*["']?)[^\s"'&]{6,}/gi, "$1$2***");
 }
