@@ -24,7 +24,7 @@ async function missoesPublicadas(): Promise<Missoes> {
 export default async function PaginaDeAcompanhar({ searchParams }: { searchParams: Promise<{ computador?: string }> }) {
   const eu = await exigirSessao();
   const cabecalho = (
-    <Cabecalho titulo="Acompanhar" apoio="O Codey do seu computador, de onde você estiver.">
+    <Cabecalho titulo="Acompanhar" apoio={<span className="hidden sm:inline">O Codey do seu computador, de onde você estiver.</span>}>
       <Link href="/app/perfil/aparelhos" className="btn-fantasma text-sm">Computadores</Link>
     </Cabecalho>
   );

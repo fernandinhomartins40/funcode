@@ -146,7 +146,7 @@ export function Acompanhar({ escolhido: daUrl, missoes, avisos }: { escolhido?: 
               <span className="text-lilas">Ver</span>
             </button>
           )}
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
             <div className="space-y-4">
               {estado.nota?.aparelho === pc.id && <Nota tom={estado.nota.tom} texto={estado.nota.texto} aoFechar={() => agir({ tipo: "limpar-nota" })} />}
               {pc.ligado && pc.pedido && (
@@ -172,17 +172,20 @@ export function Acompanhar({ escolhido: daUrl, missoes, avisos }: { escolhido?: 
                 parando={ops.parada?.aparelho === pc.id ? ops.parada : undefined}
                 aoParar={(projeto) => mandar((n) => ({ tipo: "parar", envio: n, aparelho: pc.id }), pc.id, { versao: VERSAO_PONTE, tipo: "parar", projeto })}
               />
-              {avisos}
             </div>
-            <Conversa
-              key={pc.id}
-              pc={pc}
-              ligada={ligada}
-              op={ops.mensagem?.aparelho === pc.id ? ops.mensagem : undefined}
-              devolvida={estado.devolvida?.aparelho === pc.id ? estado.devolvida.texto : undefined}
-              aoDevolver={() => agir({ tipo: "devolvida-lida" })}
-              aoMandar={(mensagem, texto) => mandar((n) => ({ tipo: "mandar", envio: n, aparelho: pc.id, texto }), pc.id, mensagem)}
-            />
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-stretch">
+              <Conversa
+                key={pc.id}
+                pc={pc}
+                ligada={ligada}
+                op={ops.mensagem?.aparelho === pc.id ? ops.mensagem : undefined}
+                devolvida={estado.devolvida?.aparelho === pc.id ? estado.devolvida.texto : undefined}
+                aoDevolver={() => agir({ tipo: "devolvida-lida" })}
+                aoMandar={(mensagem, texto) => mandar((n) => ({ tipo: "mandar", envio: n, aparelho: pc.id, texto }), pc.id, mensagem)}
+              />
+            </div>
+            {/* No celular, o convite para os avisos vem depois da conversa. */}
+            <div className="empty:hidden lg:col-start-1">{avisos}</div>
           </div>
         </>
       )}
@@ -251,14 +254,14 @@ function Esqueleto() {
 
 function Escolher({ lista, atual, aoEscolher }: { lista: Computador[]; atual: string; aoEscolher: (id: string) => void }) {
   return (
-    <div role="group" aria-label="Escolher o computador" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+    <div role="group" aria-label="Escolher o computador" className="flex flex-wrap gap-2">
       {lista.map((c) => (
         <button
           key={c.id}
           type="button"
           aria-pressed={c.id === atual}
           onClick={() => aoEscolher(c.id)}
-          className={`flex min-h-[48px] shrink-0 items-center gap-2.5 rounded-xl px-4 text-sm font-semibold ${c.id === atual ? "bg-roxo text-white" : "bg-painel text-suave hover:bg-alto"}`}
+          className={`flex min-h-[48px] items-center gap-2.5 rounded-xl px-4 text-sm font-semibold ${c.id === atual ? "bg-roxo text-white" : "bg-painel text-suave hover:bg-alto"}`}
         >
           <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${c.ligado ? "bg-lima" : "border-2 border-contorno"}`} />
           <span className="max-w-[12rem] truncate">{c.nome}</span>
@@ -354,8 +357,8 @@ function CartaoDoPc({ pc, missoes, ligada, parando, aoParar }: { pc: Computador;
         </span>
         <div className="flex-1">
           <h2 id="computador" className="break-words text-lg font-bold leading-snug">{pc.nome}</h2>
-          <p className={`text-sm ${pc.ligado ? "text-suave" : "font-semibold text-alerta"}`}>
-            {pc.ligado ? "Ligado agora" : pc.ultimoContato ? `Desligado. Último contato: ${quando.format(new Date(pc.ultimoContato))}` : "Desligado. O Codey ainda não entrou"}
+          <p className={`text-sm ${pc.ligado && ligada ? "text-suave" : "font-semibold text-alerta"}`}>
+            {pc.ligado ? (ligada ? "Ligado agora" : "Como estava antes de a ligação cair") : pc.ultimoContato ? `Desligado. Último contato: ${quando.format(new Date(pc.ultimoContato))}` : "Desligado. O Codey ainda não entrou"}
           </p>
         </div>
       </div>
@@ -450,14 +453,14 @@ function Conversa({ pc, ligada, op, devolvida, aoDevolver, aoMandar }: {
   };
 
   return (
-    <section aria-labelledby="conversa" className="painel flex flex-col !p-0 lg:sticky lg:top-6 lg:h-[calc(100vh-150px)] lg:min-h-[520px]">
+    <section aria-labelledby="conversa" className="painel flex flex-col !p-0 lg:sticky lg:top-6 lg:h-[calc(100vh-172px)] lg:min-h-[480px]">
       <div className="border-b border-linha px-5 py-4">
         <h2 id="conversa" className="titulo-painel">Conversa</h2>
         <p className="text-[13px] text-fraco">Aparece daqui em diante. Nada dela fica guardado.</p>
       </div>
-      <div ref={rolagem} role="log" aria-label="Falas da conversa" tabIndex={0} className="max-h-[55vh] min-h-[180px] flex-1 space-y-3 overflow-y-auto px-4 py-4 lg:max-h-none">
+      <div ref={rolagem} role="log" aria-label="Falas da conversa" tabIndex={0} className="max-h-[55vh] min-h-[160px] flex-1 space-y-3 overflow-y-auto px-4 py-4 lg:max-h-none">
         {!pc.falas.length && !op ? (
-          <div className="grid h-full min-h-[150px] content-center justify-items-center gap-2 text-center">
+          <div className="grid content-center justify-items-center gap-2 py-2 text-center lg:h-full">
             <img src="/arte/codey-programando.webp" alt="" className="h-24 w-auto" />
             <p className="max-w-xs text-sm text-suave">Nada por aqui ainda. O que foi dito antes de abrir esta tela fica só no computador.</p>
           </div>
@@ -492,7 +495,7 @@ function Conversa({ pc, ligada, op, devolvida, aoDevolver, aoMandar }: {
           e.preventDefault();
           enviar();
         }}
-        className="sticky bottom-[calc(61px+env(safe-area-inset-bottom))] rounded-b-2xl border-t border-linha bg-painel p-3 lg:static"
+        className="rounded-b-2xl border-t border-linha p-3"
       >
         <label htmlFor="mensagem" className="sr-only">Mensagem para a IA{projeto ? ` no projeto ${projeto}` : ""}</label>
         <div className="flex items-end gap-2">

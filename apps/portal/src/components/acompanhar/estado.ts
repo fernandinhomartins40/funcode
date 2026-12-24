@@ -125,6 +125,8 @@ function daPonte(e: Estado, m: MensagemParaTela): Estado {
     pc = { ...pc, situacao: msg, falas: falasDe(pc, msg), pedido: msg.ia === "esperando-permissao" ? pc.pedido : null };
   } else if (msg.tipo === "pedido") {
     pc = { ...pc, pedido: msg };
+    // Pedido novo: a frase sobre o anterior já não diz nada.
+    if (novo.nota?.aparelho === pc.id) novo = { ...novo, nota: undefined };
   } else if (msg.tipo === "fala") {
     const serie = e.serie + 1;
     pc = { ...pc, falas: [...pc.falas, { n: serie, autor: msg.autor, texto: msg.texto }].slice(-MAXIMO_DE_FALAS) };
