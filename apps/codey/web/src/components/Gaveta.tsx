@@ -22,7 +22,7 @@ export function Gaveta({ aberta, titulo, marca, acao, onFechar, children }: { ab
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Tab") {
         // O que está atrás do véu não recebe o foco enquanto a gaveta está aberta.
-        const itens = [...caixa.current!.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex='0']")].filter((x) => !x.matches(":disabled") && x.checkVisibility());
+        const itens = [...caixa.current!.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, [tabindex='0']")].filter((x) => !x.matches(":disabled") && x.checkVisibility());
         const i = voltaDoFoco(itens.length, itens.indexOf(document.activeElement as HTMLElement), e.shiftKey);
         if (i !== undefined) e.preventDefault(), itens[i].focus();
         return;

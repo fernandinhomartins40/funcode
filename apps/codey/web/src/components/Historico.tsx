@@ -10,7 +10,7 @@ import type { Achado, Envio, EstadoVersoes, Mudanca, Resumo, TrechoMudado, Versa
 import { GithubDoProjeto } from "./GithubDoProjeto";
 
 /** O que a tela diz depois de uma ação. Some na próxima. */
-export type Recado = { tom: "bom" | "ruim"; texto: string; achados?: Achado[]; pedido?: { rotulo: string; texto: string }; link?: { rotulo: string; url: string } };
+export type Recado = { tom: "bom" | "ruim"; texto: string; achados?: Achado[]; refazer?: string; pedido?: { rotulo: string; texto: string }; link?: { rotulo: string; url: string } };
 
 export function Historico({ projeto, linha, ocupado, onPedir }: { projeto: ProjetoResumo; linha: EntradaLinha[]; ocupado: boolean; onPedir: (texto: string) => void }) {
   const [parte, setParte] = useState<"versoes" | "atividade">("versoes");
@@ -176,7 +176,7 @@ function Versoes({ projeto: p, ocupado, onPedir }: { projeto: ProjetoResumo; ocu
   );
 }
 
-const pedidoDeTirar = (achados: Achado[]) => {
+export const pedidoDeTirar = (achados: Achado[]) => {
   const lugares = [...new Set(achados.map((a) => (a.linha ? `${a.arquivo}, linha ${a.linha}` : a.arquivo)))].slice(0, 8).join("; ");
   const antigas = achados.some((a) => a.versao);
   return antigas
@@ -221,7 +221,7 @@ export function RecadoNaTela({ recado: r, onPedir }: { recado: Recado; onPedir: 
                 </li>
               ))}
             </ul>
-            <p>Tire do arquivo e salve de novo. Se a chave já foi vista por alguém, troque por outra no site onde ela foi criada.</p>
+            <p>Tire do arquivo e {r.refazer ?? "salve de novo"}. Se a chave já foi vista por alguém, troque por outra no site onde ela foi criada.</p>
             {palpite && (
               <p>
                 Não é um segredo? Escreva <code>codey: nao e segredo</code> em um comentário na mesma linha.

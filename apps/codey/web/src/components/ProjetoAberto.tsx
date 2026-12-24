@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { AgenteResumo, PerfilResumo, ProjetoResumo, Provedor, Status } from "../../../src/tipos";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Ellipsis, MessagesSquare, Square, Workflow } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Ellipsis, Globe, MessagesSquare, Square, Workflow } from "lucide-react";
 import { Conversa } from "./Conversa";
 import { PaginaPlano } from "./PaginaPlano";
 import { AvisoLimite } from "./AvisoLimite";
@@ -9,6 +9,7 @@ import { CONFIRMA, FormAgente, FormMidia } from "./FormulariosProjeto";
 import { Gaveta, PontoIa } from "./Gaveta";
 import { GavetaIa } from "./GavetaIa";
 import { EditarProjeto, Memoria } from "./GavetaProjeto";
+import { Publicar } from "./Publicar";
 import { PedidoPermissao } from "./PedidoPermissao";
 import { Abas } from "./Abas";
 import { CicloPedido } from "./CicloPedido";
@@ -49,7 +50,7 @@ function textoPassagem(de: AgenteResumo) {
   return `O ${NOME_PROVEDOR[de.provedor]} trabalhou neste projeto. Último resumo dele:\n\n${de.ultimoResumo}${onde}\n\nContinue esse trabalho ou revise o que foi feito.`;
 }
 
-type Aberta = { ia: Provedor } | "adicionar" | "midia" | "memoria" | "editar" | "remover" | null;
+type Aberta = { ia: Provedor } | "adicionar" | "midia" | "memoria" | "editar" | "remover" | "publicar" | null;
 
 export function ProjetoAberto({
   projeto: p,
@@ -98,6 +99,7 @@ export function ProjetoAberto({
 }) {
   const [vista, setVista] = useState<Vista>("conversa");
   const [gaveta, setGaveta] = useState<Aberta>(null);
+  const [vezDePublicar, setVezDePublicar] = useState(0); // cada abertura começa lendo de novo
   const [noPlano, setNoPlano] = useState<"aberto" | "saindo" | null>(null);
   const [logCompleto, setLogCompleto] = useState(false);
   // Rascunho por projeto: voltar à lista desmonta a tela e o texto não pode se perder.
@@ -427,6 +429,9 @@ export function ProjetoAberto({
             <Square size={13} aria-hidden="true" /> <span className="no-celular-nao">Parar</span>
           </button>
         )}
+        <button type="button" className="botao vidro" aria-label="Publicar" title="Publicar na internet" onClick={() => (setVezDePublicar(vezDePublicar + 1), setGaveta("publicar"))}>
+          <Globe size={16} aria-hidden="true" /> <span className="no-celular-nao">Publicar</span>
+        </button>
         <button type="button" className="botao vidro" aria-label={noPlano ? "Voltar à conversa" : "Plano"} onClick={() => setNoPlano(noPlano ? "saindo" : "aberto")}>
           {noPlano ? <MessagesSquare size={16} aria-hidden="true" /> : <Workflow size={16} aria-hidden="true" />} <span className="no-celular-nao">{noPlano ? "Conversa" : "Plano"}</span>
           {!noPlano && doPlano.length > 0 ? `${feitas}/${doPlano.length}` : ""}
@@ -605,7 +610,7 @@ export function ProjetoAberto({
 
       <Gaveta
         aberta={naGaveta ? naGaveta.provedor : typeof gaveta === "string" ? gaveta : undefined}
-        titulo={naGaveta ? NOME_PROVEDOR[naGaveta.provedor] : ({ adicionar: "Incluir uma IA", midia: "Imagem e vídeo", memoria: "O que o Codey sabe", editar: "Editar projeto", remover: "Tirar do painel" }[gaveta as string] ?? "")}
+        titulo={naGaveta ? NOME_PROVEDOR[naGaveta.provedor] : ({ adicionar: "Incluir uma IA", midia: "Imagem e vídeo", memoria: "O que o Codey sabe", editar: "Editar projeto", remover: "Tirar do painel", publicar: "Publicar na internet" }[gaveta as string] ?? "")}
         marca={naGaveta && <PontoIa ia={naGaveta.provedor} ativa={agenteOcupado(naGaveta)} />}
         onFechar={() => setGaveta(null)}
       >
@@ -629,6 +634,14 @@ export function ProjetoAberto({
           <Memoria projeto={p} />
         ) : gaveta === "editar" ? (
           <EditarProjeto projeto={p} onFechar={() => setGaveta(null)} />
+        ) : gaveta === "publicar" ? (
+          <Publicar
+            key={vezDePublicar}
+            projeto={p}
+            ocupado={ocupado(p)}
+            onPedir={(t) => (setGaveta(null), usarPedido(t))}
+            onHistorico={() => (setGaveta(null), setNoPlano(null), setVista("historico"))}
+          />
         ) : gaveta === "remover" ? (
           <div className={CONFIRMA}>
             Tirar {p.nome} do painel? A pasta e os arquivos continuam no computador.

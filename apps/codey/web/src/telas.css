@@ -305,6 +305,87 @@ h1, h2 { text-wrap: balance; }
 }
 @media (prefers-reduced-motion: reduce) { .github-espera svg, .versoes-lendo i { animation: none; } }
 
+/* Publicar: tudo numa coluna estreita, dentro da gaveta. */
+.publicar { display: flex; flex-direction: column; gap: 14px; margin: 0 -8px; padding: 2px 8px 4px; }
+.publicar > * { flex: none; }
+.publicar p { margin: 0; }
+.publicar h3 { margin: 0; font: 600 17px/1.35 "Sora", sans-serif; letter-spacing: -.01em; }
+.publicar h3:focus { outline: none; }
+.publicar code { padding: 1px 6px; border-radius: 6px; background: rgba(9, 7, 24, .55); font-size: 12.5px; overflow-wrap: anywhere; }
+.publicar .versoes-painel { padding: 18px 16px; }
+.publicar .versoes-linha .campo { flex: 1 1 150px; }
+.publicar .versoes-botoes .botao { flex: 1 1 auto; }
+.publicar a:not(.botao, .publicar-link) { color: var(--c-ink); text-decoration: underline; text-underline-offset: 3px; }
+.publicar-quadro { padding: 26px 14px; }
+.publicar .publicar-pasta { height: auto; min-height: 48px; padding-block: 6px; line-height: 1.25; }
+.publicar-pasta small { display: block; font-size: 12px; font-weight: 500; }
+.publicar-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.publicar-topo > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.publicar-topo img { flex: none; width: 84px; height: auto; margin-block: -6px; }
+.publicar-passos { display: flex; flex-direction: column; gap: 16px; margin: 4px 0 6px; padding: 0; list-style: none; counter-reset: passo; }
+.publicar-passos li { position: relative; display: flex; flex-direction: column; gap: 10px; padding-left: 38px; font-size: 14px; line-height: 1.5; color: var(--c-ink2); counter-increment: passo; }
+.publicar-passos li::before { content: counter(passo); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--c-ink); font: 600 13px "Sora", sans-serif; }
+.publicar-passos b { color: var(--c-ink); font-weight: 600; }
+.publicar-passos label { font-size: 14px; }
+.publicar-passos .botao { align-self: flex-start; min-height: 44px; }
+.publicar-endereco { overflow-wrap: anywhere; padding: 10px 14px; border-radius: 12px; background: var(--bg); font-size: 14px; color: var(--c-ink3) !important; }
+.publicar-endereco b { color: var(--c-ink); font-weight: 600; }
+.publicar .versoes-testes b { color: var(--c-ink); font-weight: 600; }
+.publicar-avisos { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--need-bg); }
+.publicar-avisos h3 { font-size: 14.5px; }
+.publicar-avisos ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.publicar-avisos li { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+.publicar-avisos li span { min-width: 0; overflow-wrap: anywhere; }
+.publicar-avisos svg { flex: none; margin-top: 3px; color: var(--need); }
+.publicar-salvar { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; padding: 6px 4px 6px 16px; border-radius: 16px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 1.45; color: var(--c-ink2); }
+.gaveta .publicar-salvar .ligacao { flex: none; align-self: center; padding: 0 12px; color: var(--c-ink); }
+.publicar-listas { display: flex; flex-direction: column; border-radius: 18px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.publicar-listas details + details { border-top: 1px solid var(--line); }
+.publicar summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; border-radius: 14px; font-size: 14px; color: var(--c-ink2); cursor: pointer; list-style: none; }
+.publicar summary::-webkit-details-marker { display: none; }
+.publicar summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 auto; border: solid currentColor; border-width: 0 1.75px 1.75px 0; rotate: 45deg; }
+.publicar details[open] > summary::after { margin-top: 4px; rotate: -135deg; }
+.publicar summary:hover { color: var(--c-ink); }
+.publicar summary > span { flex: 1; min-width: 0; }
+.publicar summary svg { flex: none; }
+.publicar-listas small { flex: none; max-width: 50%; font-size: 12.5px; color: var(--c-ink3); text-align: right; }
+.publicar-listas ul { max-height: 230px; margin: 0; padding: 0 16px 10px; overflow-y: auto; list-style: none; }
+.publicar-listas li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 5px 0; font-size: 13.5px; }
+.publicar-listas li span { min-width: 0; overflow-wrap: anywhere; }
+.publicar .publicar-trocar summary { padding: 0; }
+.publicar-trocar > * + * { margin-top: 8px; }
+.publicar-trocar > label { display: block; }
+.publicar-enviando { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 6px; text-align: center; }
+.publicar-enviando > img { width: 132px; height: auto; }
+.publicar-barra { width: 100%; height: 10px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .1); }
+.publicar-barra i { display: block; height: 100%; border-radius: inherit; background: var(--lima); transition: width .5s ease-out; }
+.publicar-enviando ol { display: flex; flex-direction: column; align-self: stretch; gap: 4px; margin: 0; padding: 8px 16px; border-radius: 18px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); list-style: none; text-align: left; }
+.publicar-enviando li { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 0 10px; min-height: 40px; font-size: 14px; color: var(--c-ink3); }
+.publicar-enviando li > i { justify-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.publicar-enviando li svg { justify-self: center; }
+.publicar-enviando li.feito { color: var(--c-ink2); }
+.publicar-enviando li.feito svg { color: var(--done); }
+.publicar-enviando li.agora { color: var(--c-ink); font-weight: 600; }
+.publicar-enviando li.agora svg { color: var(--lima); animation: portal-gira 1.1s linear infinite; }
+.publicar-enviando li small { grid-column: 2; padding-bottom: 6px; font-size: 12.5px; font-weight: 400; color: var(--c-ink2); font-variant-numeric: tabular-nums; }
+.publicar-link { display: block; padding: 12px 14px; border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); font: 600 15.5px/1.4 "Sora", sans-serif; overflow-wrap: anywhere; text-decoration: none; }
+.publicar-link:hover { text-decoration: underline; }
+.publicar-link svg { display: inline; vertical-align: -2px; margin-left: 4px; color: var(--c-ink3); }
+.publicar-quando { display: flex; align-items: center; gap: 8px; }
+.publicar-quando i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 4px var(--done-bg); }
+.publicar-quando i.velho, .publicar-quando i.espera { background: var(--need); box-shadow: 0 0 0 4px var(--need-bg); }
+.publicar-celular { border-top: 1px solid var(--line); margin-bottom: -10px; }
+.publicar .publicar-celular summary { padding: 0; }
+.publicar-qr { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 6px 0 14px; text-align: center; }
+.publicar-qr svg { width: 188px; height: 188px; border-radius: 16px; background: #fff; }
+.publicar-qr figcaption { font-size: 13px; color: var(--c-ink2); }
+.publicar-mais { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.publicar-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--c-line); font-size: 13px; color: var(--c-ink3); }
+.publicar-conta > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.publicar-conta b { font-weight: 500; color: var(--c-ink2); }
+.gaveta .publicar-conta .ligacao { align-self: center; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .publicar-enviando li.agora svg { animation: none; } .publicar-barra i { transition: none; } }
+
 /* Projeto de verdade: o guia à esquerda e, no lugar da conversa, as outras vistas. */
 .oficina-projeto { display: flex; flex: 1; min-height: 0; }
 .oficina-guia { min-height: 0; overflow-y: auto; padding: 8px 18px 20px; border-right: 1px solid var(--c-line); }
