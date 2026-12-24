@@ -218,10 +218,9 @@ h1, h2 { text-wrap: balance; }
 .portal-codigo-topo { display: flex; align-items: center; gap: 16px; }
 .portal-codigo-topo > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .portal-codigo-topo img { flex: none; width: 96px; height: auto; margin-block: -10px; }
-.letras { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.letras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 6px repeat(4, minmax(0, 1fr)); gap: 8px; }
 .portal .letras span { display: grid; place-items: center; height: 74px; border-radius: 16px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--c-ink); font: 700 34px "Sora", sans-serif; }
-.letras span:nth-child(5) { margin-left: 10px; }
-.letras span:nth-child(4) { margin-right: 10px; }
+.letras span:nth-child(5) { grid-column: 6; }
 .prazo { display: flex; align-items: center; gap: 14px; font-size: 13.5px; color: var(--c-ink2); font-variant-numeric: tabular-nums; }
 .prazo i { flex: 1; height: 6px; border-radius: 99px; background: var(--raised); overflow: hidden; }
 .prazo b { display: block; height: 100%; border-radius: 99px; background: var(--lima); transition: width .5s linear; }
@@ -266,8 +265,6 @@ h1, h2 { text-wrap: balance; }
   .portal-regras { grid-template-columns: 1fr; gap: 16px; }
   .letras { gap: 5px; }
   .portal .letras span { height: 54px; border-radius: 12px; font-size: 23px; }
-  .letras span:nth-child(5) { margin-left: 4px; }
-  .letras span:nth-child(4) { margin-right: 4px; }
   .portal-codigo-topo img { width: 74px; }
 }
 @media (prefers-reduced-motion: reduce) { .portal-espera svg { animation: none; } }

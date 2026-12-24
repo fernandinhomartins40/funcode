@@ -11,8 +11,8 @@ export function usePortal() {
   useEffect(() => ouvirPortal(setEstado), []);
   const pedir = async (acao: "conectar" | "cancelar" | "desconectar" | "tentar" | "missao", corpo?: object) => {
     const r = await api<EstadoPortal>("POST", `/portal/${acao}`, corpo);
-    if (r.ok) setEstado(r.dados);
-    else mostrarErro(r.erro);
+    // O estado novo vem só pelo /ws, na ordem certa: a resposta daqui pode chegar depois de uma mudança mais nova e apagá-la.
+    if (!r.ok) mostrarErro(r.erro);
   };
   return { estado, pedir };
 }

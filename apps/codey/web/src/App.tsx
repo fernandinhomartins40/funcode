@@ -334,8 +334,10 @@ export default function App() {
       {revogado && !vistoRevogado && !(aba === "contas" && secao === "portal") && (
         <div role="status" className="relative mx-5 mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-2 text-[13px] max-md:mx-3.5">
           <span className="flex-1 basis-60">Este computador foi desconectado do portal.</span>
-          <Button onClick={() => irParaSecao("portal")}>Conectar de novo</Button>
-          <Button onClick={() => setVistoRevogado(true)}>Agora não</Button>
+          <div className="flex gap-3">
+            <Button onClick={() => irParaSecao("portal")}>Conectar de novo</Button>
+            <Button onClick={() => setVistoRevogado(true)}>Agora não</Button>
+          </div>
         </div>
       )}
       {estado && !primeiroUso.pronto ? (
