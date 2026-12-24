@@ -30,7 +30,7 @@ export function iniciarAvisosDePedido(): void {
   setInterval(async () => {
     if (rodando) return;
     rodando = true;
-    await enviarAvisosDePedido().catch((e) => console.error("Aviso de pedido:", (e as { code?: string }).code ?? "erro"));
+    await enviarAvisosDePedido().catch((e) => console.error("Aviso de pedido:", (e as { code?: string; name?: string }).code ?? (e as Error).name));
     rodando = false;
   }, INTERVALO_MS).unref();
 }
