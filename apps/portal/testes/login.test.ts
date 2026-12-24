@@ -2,17 +2,21 @@ import { createHash, randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { navegadorDe, subirAmbiente } from "./ambiente";
+import { correioFalso } from "./correio";
 
 let amb: Awaited<ReturnType<typeof subirAmbiente>>;
 let banco: PrismaClient;
+let correio: Awaited<ReturnType<typeof correioFalso>>;
 
 beforeAll(async () => {
-  amb = await subirAmbiente();
+  correio = await correioFalso();
+  amb = await subirAmbiente(correio.env);
   banco = new PrismaClient({ datasourceUrl: amb.env.DATABASE_URL });
 });
 afterAll(async () => {
   await banco?.$disconnect();
   await amb?.parar();
+  await correio?.parar();
 });
 
 const navegador = (ip?: string) => navegadorDe(amb.url, ip);
@@ -124,6 +128,8 @@ describe("portal com banco novo", () => {
     expect([existe.status, await existe.text()]).toEqual([naoExiste.status, await naoExiste.text()]);
     await expect.poll(() => banco.passwordResetToken.count({ where: { userId: u.id } })).toBe(1);
     // O link vai por e-mail e não pode aparecer no log.
+    await expect.poll(() => correio.cartas.length).toBe(1);
+    expect(correio.cartas[0]).toContain("/redefinir-senha/");
     expect(amb.registro()).not.toContain("/redefinir-senha/");
 
     const token = randomBytes(32).toString("hex");

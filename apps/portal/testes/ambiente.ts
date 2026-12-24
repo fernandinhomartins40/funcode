@@ -21,7 +21,7 @@ export const portaLivre = () =>
     });
   });
 
-export async function subirAmbiente() {
+export async function subirAmbiente(extra: Record<string, string> = {}) {
   const pasta = mkdtempSync(path.join(tmpdir(), "funcode-teste-"));
   const senha = randomBytes(12).toString("hex");
   const portaBanco = await portaLivre();
@@ -48,6 +48,8 @@ export async function subirAmbiente() {
     PUBLIC_APP_URL: url,
     SMTP_HOST: "",
     FUSE_ADMIN_KEY: "",
+    CADASTRO_ABERTO: "sim",
+    ...extra,
   };
   const rodar = (script: string, args: string[], extra: Record<string, string> = {}) =>
     execFileSync(process.execPath, [script, ...args], { cwd: db, env: { ...env, ...extra }, encoding: "utf8" });
@@ -65,14 +67,19 @@ export async function subirAmbiente() {
   servidor.stdout.on("data", (d) => (saida += d));
   servidor.stderr.on("data", (d) => (saida += d));
 
+  let bancoNoAr = true;
+  const pararBanco = async () => {
+    if (bancoNoAr) await pg.stop();
+    bancoNoAr = false;
+  };
   const parar = async () => {
     servidor.kill();
-    await pg.stop();
+    await pararBanco();
     rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   };
   for (let i = 0; i < 120; i++) {
     if (await fetch(`${url}/api/health`).then((r) => r.ok, () => false)) {
-      return { url, env, admin, parar, registro: () => saida };
+      return { url, env, admin, parar, pararBanco, registro: () => saida };
     }
     await new Promise((r) => setTimeout(r, 500));
   }

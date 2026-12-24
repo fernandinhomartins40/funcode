@@ -3,6 +3,7 @@ import { auth } from "@funcode/auth";
 import { destinoSeguro } from "@funcode/auth/permissao";
 import { Aviso } from "@/components/aviso";
 import { Moldura } from "@/components/moldura";
+import { cadastroAberto } from "@/server/configuracao";
 import { FormularioEntrar } from "./formulario";
 
 export const metadata = { title: "Entrar" };
@@ -18,7 +19,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
           <Aviso ok>Senha criada. Entre com ela.</Aviso>
         </div>
       )}
-      <FormularioEntrar destino={destino} />
+      <FormularioEntrar destino={destino} podeCriarConta={cadastroAberto()} />
     </Moldura>
   );
 }

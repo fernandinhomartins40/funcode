@@ -6,7 +6,7 @@ import { signIn } from "next-auth/react";
 import { Aviso } from "@/components/aviso";
 import { CampoSenha } from "@/components/campo-senha";
 
-export function FormularioEntrar({ destino }: { destino: string }) {
+export function FormularioEntrar({ destino, podeCriarConta }: { destino: string; podeCriarConta: boolean }) {
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
 
@@ -47,9 +47,9 @@ export function FormularioEntrar({ destino }: { destino: string }) {
       <button type="submit" disabled={carregando} className="btn-primario w-full">
         {carregando ? "Entrando…" : "Entrar"}
       </button>
-      <p className="flex flex-wrap justify-between gap-2 text-sm">
+      <p className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link href="/recuperar-senha" className="link">Esqueci a senha</Link>
-        <Link href="/cadastro" className="link">Criar conta</Link>
+        {podeCriarConta ? <Link href="/cadastro" className="link">Criar conta</Link> : <span className="text-suave">As inscrições ainda não abriram.</span>}
       </p>
     </form>
   );

@@ -1,71 +1,25 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
-import { Aviso } from "@/components/aviso";
-import { CampoSenha } from "@/components/campo-senha";
 import { Moldura } from "@/components/moldura";
+import { cadastroAberto } from "@/server/configuracao";
+import { FormularioCadastro } from "./formulario";
+
+export const metadata = { title: "Criar conta" };
+// A chave é lida no servidor em cada pedido, e não na montagem da imagem.
+export const dynamic = "force-dynamic";
 
 export default function Cadastro() {
-  const [erro, setErro] = useState("");
-  const [carregando, setCarregando] = useState(false);
-
-  async function criar(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = Object.fromEntries(new FormData(e.currentTarget));
-    setErro("");
-    setCarregando(true);
-    try {
-      const resposta = await fetch("/api/cadastro", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...dados, maior: dados.maior === "on" }),
-      });
-      const corpo = await resposta.json().catch(() => ({}));
-      if (!resposta.ok) setErro(corpo.erro ?? "Não foi possível criar a conta.");
-      else {
-        const r = await signIn("credentials", { email: dados.email, senha: dados.senha, redirect: false });
-        return window.location.assign(r?.error ? "/entrar" : "/app");
-      }
-    } catch {
-      setErro("Não conseguimos falar com o servidor. Confira a conexão e tente de novo.");
-    }
-    setCarregando(false);
+  if (!cadastroAberto()) {
+    return (
+      <Moldura titulo="As inscrições ainda não abriram" subtitulo="Por enquanto, só a equipe do Fun Code cria contas.">
+        <p className="text-suave">
+          Já recebeu a sua? <Link href="/entrar" className="link">Entrar</Link>
+        </p>
+      </Moldura>
+    );
   }
-
   return (
     <Moldura titulo="Criar conta" subtitulo="Para maiores de 18 anos. O acesso ao curso é liberado depois da matrícula.">
-      <form method="post" onSubmit={criar} className="space-y-4">
-        <Aviso>{erro}</Aviso>
-        <div>
-          <label htmlFor="nome" className="rotulo">Nome completo</label>
-          <input id="nome" name="nome" required minLength={3} autoComplete="name" className="campo" />
-        </div>
-        <div>
-          <label htmlFor="email" className="rotulo">E-mail</label>
-          <input id="email" name="email" type="email" required autoComplete="email" className="campo" />
-        </div>
-        <div>
-          <label htmlFor="telefone" className="rotulo">
-            Telefone <span className="font-normal text-fraco">(opcional)</span>
-          </label>
-          <input id="telefone" name="telefone" type="tel" autoComplete="tel" className="campo" />
-        </div>
-        <CampoSenha id="senha" name="senha" rotulo="Senha (ao menos 8 caracteres)" required minLength={8} autoComplete="new-password" />
-        <CampoSenha id="confirmarSenha" name="confirmarSenha" rotulo="Repita a senha" required autoComplete="new-password" />
-        <label className="marcar">
-          <input type="checkbox" name="maior" required />
-          Tenho 18 anos ou mais
-        </label>
-        <button type="submit" disabled={carregando} className="btn-primario w-full">
-          {carregando ? "Criando…" : "Criar conta"}
-        </button>
-        <p className="text-center text-sm text-suave">
-          Já tem conta?{" "}
-          <Link href="/entrar" className="link">Entrar</Link>
-        </p>
-      </form>
+      <FormularioCadastro />
     </Moldura>
   );
 }

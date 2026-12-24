@@ -3,6 +3,7 @@ import { FormAcao } from "@/components/form-acao";
 import { Barra, Cabecalho } from "@/components/pecas";
 import { faz, plural } from "@/lib/texto";
 import { enviarAviso } from "@/server/acoes-admin";
+import { emailLigado } from "@/server/configuracao";
 import { exigirAdmin } from "@/server/guardas";
 
 export const metadata = { title: "Enviar aviso" };
@@ -36,9 +37,13 @@ export default async function EnviarAvisos() {
               <label htmlFor="corpo" className="rotulo">Mensagem</label>
               <textarea id="corpo" name="corpo" required maxLength={2000} rows={6} className="campo" />
             </div>
-            <label className="marcar">
-              <input type="checkbox" name="email" /> Mandar também por e-mail
-            </label>
+            {emailLigado() ? (
+              <label className="marcar">
+                <input type="checkbox" name="email" /> Mandar também por e-mail
+              </label>
+            ) : (
+              <p className="text-sm text-fraco">O envio por e-mail ainda não está ligado: o aviso sai só no portal.</p>
+            )}
           </FormAcao>
         </section>
         <section className="painel">

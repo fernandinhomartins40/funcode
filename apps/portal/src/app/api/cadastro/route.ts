@@ -2,10 +2,12 @@ import { ipDe, permitir } from "@funcode/auth/limite";
 import { gerarHashSenha } from "@funcode/auth/senha";
 import { cadastro } from "@funcode/auth/validacao";
 import { prisma } from "@funcode/db";
+import { cadastroAberto } from "@/server/configuracao";
 import { erro, lerJson } from "@/server/corpo";
 
 /** Cria uma conta de aluno. Conta nova não abre curso nenhum: o acesso vem da matrícula. */
 export async function POST(req: Request) {
+  if (!cadastroAberto()) return erro("As inscrições ainda não abriram.", 403);
   if (!permitir(`cadastro:${ipDe(req.headers)}`, 30, 60 * 60_000)) return erro("Muitas tentativas. Aguarde um pouco.", 429);
   const corpo = await lerJson(req);
   if (!corpo) return erro("Requisição inválida.");

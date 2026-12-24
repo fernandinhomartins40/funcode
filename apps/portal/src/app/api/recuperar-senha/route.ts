@@ -1,9 +1,12 @@
 import { ipDe, permitir } from "@funcode/auth/limite";
 import { pedirRecuperacao } from "@funcode/auth/recuperacao";
+import { emailLigado } from "@/server/configuracao";
 import { erro, lerJson } from "@/server/corpo";
 
 /** Responde sempre igual, exista a conta ou não. */
 export async function POST(req: Request) {
+  // Sem envio configurado o link não chegaria a ninguém: nem cria o token.
+  if (!emailLigado()) return erro("O portal ainda não envia e-mail. Peça uma senha provisória à equipe do Fun Code.", 503);
   const corpo = await lerJson(req);
   const email = String(corpo?.email ?? "").toLowerCase().trim();
   if (!email) return erro("Informe o seu e-mail.");
