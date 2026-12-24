@@ -20,7 +20,6 @@ import { Central } from "@/components/Central";
 import { CartaoCodey } from "@/components/CartaoCodey";
 import { Fundo } from "@/components/Fundo";
 import { OficinaSemProjeto } from "@/components/OficinaSemProjeto";
-import { EXERCICIOS_EXEMPLO } from "../../src/ensino/exemplo";
 import { Exercicios } from "@/components/Exercicios";
 import { ComecarMissao, Missoes } from "@/components/Missoes";
 import { useMissoes, type MissaoNoProjeto } from "@/lib/ensino";
@@ -133,6 +132,11 @@ export default function App() {
   const { projetoNaTela } = assistente;
   const naTela = aba === "projetos" ? aberto?.id : undefined;
   useEffect(() => projetoNaTela(naTela), [projetoNaTela, naTela]);
+  // Os exercícios da missão recém-terminada, para a tela abrir neles. Sair da tela esquece.
+  const [daMissao, setDaMissao] = useState<string[]>();
+  useEffect(() => {
+    if (aba !== "exercicios") setDaMissao(undefined);
+  }, [aba]);
   const irPara = (a: Aba) => {
     setAba(a);
     if (a === "contas") setSecao("contas");
@@ -304,7 +308,7 @@ export default function App() {
       <Topo
         aba={aba === "projetos" && aberto ? "oficina" : aba}
         onAba={irNaAba}
-        guia={aba === "central" || (aba === "projetos" && aberto) ? guia : undefined}
+        guia={aba === "central" || aba === "exercicios" || (aba === "projetos" && aberto) ? guia : undefined}
         onGuia={setGuia}
         conectado={conectado}
         semLogin={(estado?.perfis ?? []).filter((p) => p.logado === false).length}
@@ -419,7 +423,7 @@ export default function App() {
       ) : aba === "oficina" ? (
         <OficinaSemProjeto perfis={estado?.perfis ?? []} temProjetos={projetos.length > 0} onMissoes={() => irPara("missoes")} onProjetos={() => irPara("projetos")} onContas={() => irPara("contas")} onCriado={abrir} />
       ) : aba === "exercicios" ? (
-        <Exercicios exercicios={EXERCICIOS_EXEMPLO} />
+        <Exercicios guia={guia} daMissao={daMissao} />
       ) : aberto ? (
         <ProjetoAberto
           key={aberto.id}
@@ -446,6 +450,10 @@ export default function App() {
           missoes={missoes}
           onProxima={setComecando}
           onMissoes={() => irPara("missoes")}
+          onExercicios={(ids) => {
+            setDaMissao(ids);
+            irPara("exercicios");
+          }}
         />
       ) : projetos.length > 0 ? (
         <ListaProjetos projetos={projetos} agora={agora} onAbrir={abrir} onNovo={novoProjeto} fila={{ posicao: fila.posicao, total: fila.total, onProximo: fila.proximo }} />

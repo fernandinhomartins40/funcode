@@ -1,14 +1,7 @@
-// Correção dos quatro tipos de exercício. Pura: não lê nem grava nada.
-import type { Exercicio } from "./tipos.js";
-
-/** Caça ao erro: a linha tocada (começa em 1). Escolha: a opção. Ordene: os itens na ordem montada. */
-export type Resposta = number | string | string[];
-
-export function corrigir(e: Exercicio, resposta: Resposta): boolean {
-  if (e.tipo === "caca-ao-erro") return resposta === e.linhaErrada;
-  if (e.tipo === "ordene") return Array.isArray(resposta) && resposta.length === e.itens.length && resposta.every((x, i) => x === e.itens[i]);
-  return resposta === e.correta;
-}
+// O que a tela recebe de um exercício e a correção do que ela manda. A regra é a de packages/contratos, a mesma do portal.
+// Puro: não lê nem grava nada. O gabarito fica aqui, no servidor local: à tela ele só vai depois do acerto.
+import { conferirResposta, respostaCerta, type Exercicio, type RespostaDeExercicio } from "../contratos/index.js";
+import type { ExercicioPublico, Retorno } from "./tipos.js";
 
 /** Embaralha sempre igual para o mesmo exercício (nada pula de lugar ao redesenhar) e nunca devolve a ordem certa. */
 export function embaralhar(itens: string[], semente: string): string[] {
@@ -26,11 +19,22 @@ export function embaralhar(itens: string[], semente: string): string[] {
   return lista;
 }
 
-/** Sobe (-1) ou desce (+1) o item da posição i; nas pontas, nada muda. */
-export function mover<T>(lista: T[], i: number, sentido: -1 | 1): T[] {
-  const j = i + sentido;
-  if (i < 0 || j < 0 || i >= lista.length || j >= lista.length) return lista;
-  const nova = [...lista];
-  [nova[i], nova[j]] = [nova[j], nova[i]];
-  return nova;
+export function publico(e: Exercicio, resolvido: boolean): ExercicioPublico {
+  return {
+    id: e.id,
+    versao: e.versao,
+    tipo: e.tipo,
+    enunciado: e.enunciado,
+    codigo: "codigo" in e ? e.codigo : null,
+    opcoes: e.tipo === "ordene" ? embaralhar(e.itens, e.id) : "opcoes" in e ? embaralhar(e.opcoes, e.id) : [],
+    // Só o acerto é guardado, então quem resolveu respondeu isto.
+    resolvido: resolvido ? { resposta: respostaCerta(e), explicacao: e.explicacao } : null,
+  };
+}
+
+/** Nulo: o que chegou não tem a forma de uma resposta deste exercício. */
+export function responder(e: Exercicio, resposta: unknown): (Retorno & { resposta: RespostaDeExercicio }) | null {
+  const r = conferirResposta(e, resposta);
+  if (!r) return null;
+  return r.correta ? { acertou: true, explicacao: e.explicacao, resposta: r.resposta } : { acertou: false, dica: e.dica, resposta: r.resposta };
 }

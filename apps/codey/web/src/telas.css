@@ -25,7 +25,6 @@ h1, h2 { text-wrap: balance; }
 .guia-desligado { color: var(--c-ink2); }
 .guia-desligado h2 { color: var(--c-ink); }
 .guia-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 13px; color: var(--c-ink2); }
-.selo-exemplo { padding: 1px 10px; border: 1px dashed var(--c-warn); border-radius: 99px; color: var(--c-warn); font-size: 12px; font-weight: 600; }
 .guia-conta { margin: 0; font-size: 13px; color: var(--c-ink3); }
 .porque { color: var(--c-ink2); font-size: 13.5px; }
 .porque b { color: var(--lima); }
@@ -220,7 +219,35 @@ h1, h2 { text-wrap: balance; }
 .ordenar button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border: 0; border-radius: 10px; background: var(--raised); cursor: pointer; }
 .ordenar button:hover:not(:disabled) { background: var(--roxo); }
 .ordenar button:disabled { opacity: .3; cursor: default; }
+.ordenar .pega { width: 30px; margin-left: -8px; background: none; color: var(--c-ink3); cursor: grab; touch-action: none; }
+.ordenar .pega:hover:not(:disabled) { background: var(--raised); color: var(--c-ink); }
+.ordenar li.arrastando { border-color: var(--lima); background: var(--raised); box-shadow: 0 12px 26px -14px #000; }
+.ordenar li.arrastando .pega { cursor: grabbing; }
+.ordenar.certa li { min-height: 46px; border-color: var(--lima); }
+.ordenar li { user-select: none; }
+:is(.linhas-codigo, .opcoes-exercicio) label.certa { border-color: var(--lima); background: var(--done-bg); }
+.opcoes-exercicio:disabled label, .linhas-codigo label:has(input:disabled) { cursor: default; }
+.opcoes-exercicio:disabled label:not(.marcada) { opacity: .55; }
 .exercicio-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.exercicio-acoes:empty { display: none; }
+.enunciado + .como { margin-top: -8px; }
+.semanas-ex { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.semana-ex { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border: 0; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); text-align: left; cursor: pointer; }
+.semana-ex:hover { background: var(--raised); }
+.semana-ex[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--line-strong); cursor: default; }
+.semana-ex span { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.semana-ex small { display: block; font-size: 12px; font-weight: 500; color: var(--c-ink3); }
+.semana-ex b { font-size: 13px; font-weight: 600; color: var(--c-ink2); font-variant-numeric: tabular-nums; }
+.passos-guia .nome { flex: 1; }
+.passos-guia em, .selo-missao { margin-left: 8px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--lima); color: var(--lima); font-size: 11.5px; font-style: normal; font-weight: 600; white-space: nowrap; }
+.selo-missao { margin-left: 0; }
+.semanas-fechadas { font-size: 13px; color: var(--c-ink3); }
+.semanas-fechadas summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 12px; cursor: pointer; list-style: none; }
+.semanas-fechadas summary::-webkit-details-marker { display: none; }
+.semanas-fechadas summary:hover { background: var(--raised); color: var(--c-ink); }
+.semanas-fechadas ul { margin: 4px 0 0; padding: 0 12px 0 34px; list-style: none; line-height: 1.5; }
+.semanas-fechadas li { padding: 3px 0; }
+.semanas-fechadas b { display: block; font-size: 12px; font-weight: 600; }
 .botao:disabled { opacity: .45; cursor: not-allowed; }
 .retorno { scroll-margin-block: 16px; display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--lima); background: var(--done-bg); }
 .retorno.errado { border-color: var(--c-warn); background: var(--need-bg); }
@@ -255,7 +282,20 @@ h1, h2 { text-wrap: balance; }
   .oficina-projeto > .oficina-guia { width: 250px; }
 }
 @media (max-width: 760px) {
-  .exercicios { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .exercicios { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; }
+  /* Estreito: a esfera menor e os exercícios da semana numa fileira de números. */
+  .exercicios-lista { overflow: visible; padding: 4px 14px 0; }
+  .exercicios-lista .esfera { height: 104px; }
+  .exercicios-lista .passos-guia { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .exercicios-lista .passos-guia button { width: 40px; justify-content: center; padding: 0; }
+  .exercicios-lista .passos-guia .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .exercicios-lista .passos-guia button[aria-current] .num { background: var(--roxo); color: #fff; }
+  .exercicios-lista .passos-guia button[aria-current] .num.feito { background: var(--lima); color: var(--noite); }
+  .exercicios-lista .guia-nota { display: none; }
+  .exercicio { overflow: visible; padding: 18px 14px 32px; }
+  .exercicio h1 { font-size: 24px; }
+  .ordenar li { gap: 8px; padding-left: 10px; }
+  .ordenar .num { display: none; }
   .oficina-guia, .exercicios-lista { border-right: 0; }
   /* O guia vira uma faixa no alto: o passo de agora sempre à vista, e o resto abre embaixo dela. */
   .oficina-projeto { flex-direction: column; }

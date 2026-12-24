@@ -43,14 +43,23 @@ test("200 sem confirmação de verdade não apaga nada", async () => {
   assert.equal(f.tamanho(), 1);
 });
 
-test("422 sai da fila, menos data no futuro, que vai de novo com a hora do portal", async () => {
+test("422 sai da fila, menos data no futuro (vai de novo com a hora do portal) e missão ainda não publicada", async () => {
   const f = fila(arquivo());
   for (const n of [1, 2, 3, 4]) f.adicionar(passo(n));
   const nao = (resultado: string, agora = "2026-12-24T09:00:00.000Z") => ({ status: 422, dados: { resultado, agora } });
-  const p = falar([nao("missao-desconhecida"), nao("passo-invalido"), nao("data-no-futuro"), { status: 200, dados: { resultado: "gravado" } }, nao("data-no-futuro"), nao("data-no-futuro")]);
+  const p = falar([nao("projetos-demais"), nao("passo-invalido"), nao("data-no-futuro"), { status: 200, dados: { resultado: "gravado" } }, nao("data-no-futuro"), nao("data-no-futuro")]);
   assert.equal(await f.enviar(p.pedir, "k"), "aguardar");
   assert.equal(p.vistos[3].feitoEm, "2026-12-24T09:00:00.000Z");
   assert.equal(f.tamanho(), 1, "o que continua no futuro fica para depois");
+});
+
+test("missão que o portal ainda não publicou fica na fila sem travar as outras", async () => {
+  const f = fila(arquivo());
+  for (const n of [1, 2]) f.adicionar(passo(n));
+  const p = falar([{ status: 422, dados: { resultado: "missao-desconhecida" } }]);
+  assert.equal(await f.enviar(p.pedir, "k"), "adiada");
+  assert.deepEqual([p.vistos.length, f.tamanho()], [2, 1]);
+  assert.equal(await f.enviar(falar([]).pedir, "k"), "vazia");
 });
 
 test("chave recusada, conta suspensa e excesso param sem perder nada; pedidos juntos viram uma rodada", async () => {

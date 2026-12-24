@@ -1,7 +1,6 @@
-// Formato de missão, painel e exercício: o mesmo de packages/contratos (missao.ts, painel.ts, exercicio.ts), só os tipos.
-// A tela usa estes tipos para não levar os contratos (e o zod) junto; o servidor valida com src/contratos. exemplo.test.ts
-// valida o exemplo contra os contratos: se o formato mudar lá, o teste falha e estes tipos são atualizados.
-// No fim, o que o motor de missões conta para a tela.
+// Formato de missão e painel: o mesmo de packages/contratos (missao.ts, painel.ts), só os tipos, mais o que a tela recebe.
+// A tela usa estes tipos para não levar os contratos (e o zod) junto; o servidor valida com src/contratos.
+// Depois, o que o motor de missões e os exercícios contam para a tela.
 
 export type Modelo = "pagina" | "quiz" | "app-tarefas" | "jogo-nave" | "mundo-3d" | "api-postgres";
 
@@ -66,14 +65,25 @@ export interface Painel {
   controles: Controle[];
 }
 
-type Comum = { id: string; versao: number; enunciado: string; explicacao: string; dica: string };
-export type Exercicio = Comum &
-  (
-    | { tipo: "caca-ao-erro"; codigo: string; linhaErrada: number }
-    | { tipo: "preveja-o-resultado"; codigo: string | null; opcoes: string[]; correta: string }
-    | { tipo: "complete"; codigo: string; opcoes: string[]; correta: string }
-    | { tipo: "ordene"; itens: string[] }
-  );
+/** Caça ao erro: o número da linha. Escolha: a opção. Ordene: os itens na ordem montada. */
+export type Resposta = number | string | string[];
+
+/** Um exercício como a tela o recebe: sem o gabarito, a dica ou a explicação de quem ainda não acertou. */
+export interface ExercicioPublico {
+  id: string;
+  versao: number;
+  tipo: "caca-ao-erro" | "preveja-o-resultado" | "complete" | "ordene";
+  enunciado: string;
+  codigo: string | null;
+  /** Opções (ou itens para ordenar), embaralhados. */
+  opcoes: string[];
+  resolvido: { resposta: Resposta; explicacao: string } | null;
+}
+export type Retorno = { acertou: true; explicacao: string } | { acertou: false; dica: string };
+/** As 12 semanas, na ordem da trilha. Lista vazia: os exercícios da semana ainda não chegaram. */
+export interface EstadoExercicios {
+  semanas: { numero: number; titulo: string; exercicios: ExercicioPublico[] }[];
+}
 
 // ---------- Oficina: o projeto de verdade ----------
 

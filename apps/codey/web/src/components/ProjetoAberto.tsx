@@ -72,6 +72,7 @@ export function ProjetoAberto({
   missoes,
   onProxima,
   onMissoes,
+  onExercicios,
 }: {
   projeto: ProjetoResumo;
   projetos: ProjetoResumo[]; // para trocar de projeto pelo nome
@@ -93,6 +94,7 @@ export function ProjetoAberto({
   missoes: Pick<Missoes, "guia" | "doProjeto" | "marcar" | "proxima" | "marco">;
   onProxima: (missao: string) => void;
   onMissoes: () => void;
+  onExercicios: (ids: string[]) => void;
 }) {
   const [vista, setVista] = useState<Vista>("conversa");
   const [gaveta, setGaveta] = useState<Aberta>(null);
@@ -321,7 +323,7 @@ export function ProjetoAberto({
     <div className="oficina-projeto">
       {m ? (
         <div className="oficina-guia com-missao">
-          <GuiaDaMissao key={m.missao.id} m={m} guia={guia} pasta={p.pasta} proxima={proxima} onUsarPedido={usarPedido} onMarcar={(i) => missoes.marcar(m, i)} onProxima={() => proxima && onProxima(proxima.id)} onMissoes={onMissoes} />
+          <GuiaDaMissao key={m.missao.id} m={m} guia={guia} pasta={p.pasta} proxima={proxima} onUsarPedido={usarPedido} onMarcar={(i) => missoes.marcar(m, i)} onProxima={() => proxima && onProxima(proxima.id)} onMissoes={onMissoes} onExercicios={onExercicios} />
         </div>
       ) : (
         guia && (

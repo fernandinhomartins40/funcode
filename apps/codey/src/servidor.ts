@@ -36,6 +36,7 @@ import { registrarPortal } from "./portal/rotas.js";
 import { carregarCatalogo } from "./ensino/conteudo.js";
 import { criarMotor } from "./ensino/motor.js";
 import { registrarMissoes } from "./ensino/rotas.js";
+import { registrarExercicios } from "./ensino/exercicios-rotas.js";
 import { abrirPrevia } from "./ensino/previa.js";
 import { criarPainel } from "./ensino/painel.js";
 import { registrarOficina } from "./ensino/oficina-rotas.js";
@@ -166,6 +167,7 @@ const aparelho = criarAparelho({
   cancelarPlano: (id) => void coordenador.cancelar(id),
   missoes: { titulo: (id, versao) => motor.catalogo.achar(id, versao)?.titulo, lugar: (id) => motor.lugar(id) },
   aoMudar: (portal) => transmitir({ tipo: "portal", portal }),
+  aoResolver: () => transmitir({ tipo: "exercicios" }),
   ...(nuvem.deTeste && { publica: process.env.CODEY_TESTE_PASSE }),
 });
 
@@ -323,6 +325,7 @@ app.get("/api/ias/:provedor/modelos", async (req, res) => {
   }
 });
 registrarMissoes(app, { motor, gestao, perfis: resumoPerfis, sessoes, avisar: avisarMissoes });
+registrarExercicios(app, { semanas: motor.catalogo.exercicios, conta: aparelho.exercicios });
 registrarOficina(app, {
   pasta: (id) => sessoes.get(id)?.projeto.pasta,
   painel: criarPainel(),

@@ -1,5 +1,5 @@
 // Estado das telas de ensino. As missões e o progresso vêm do servidor local (src/ensino/motor.ts): a tela mostra e pede,
-// quem confere e guarda é ele. Os Exercícios ainda são de exemplo, até a E3.
+// quem confere e guarda é ele.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { lerGuia } from "../../../src/ensino/anel";
 import type { EstadoMissoes, Missao, SemanaDeMissoes } from "../../../src/ensino/tipos";

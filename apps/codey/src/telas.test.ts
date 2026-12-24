@@ -31,7 +31,7 @@ async function missoes(andamentos: object[] = [], guia = true) {
 const andamento = (x: object = {}) => ({ projetoId: "loja", missao: "s01-m1", versao: 1, feitos: [0], atual: 1, terminou: false, aberta: true, mexeu: "2026-01-01T00:00:00.000Z", ...x });
 async function telaDoProjeto(dados: object) {
   const { ProjetoAberto } = await vite.ssrLoadModule("/src/components/ProjetoAberto.tsx");
-  return renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, missoes: dados, onProxima: nada, onMissoes: nada }));
+  return renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, missoes: dados, onProxima: nada, onMissoes: nada, onExercicios: nada }));
 }
 
 test("projeto seu, sem missão: o guia diz isso e leva à trilha", async () => {

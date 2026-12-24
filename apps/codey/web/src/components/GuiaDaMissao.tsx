@@ -30,6 +30,7 @@ export function GuiaDaMissao({
   onMarcar,
   onProxima,
   onMissoes,
+  onExercicios,
 }: {
   m: MissaoNoProjeto;
   guia: boolean;
@@ -39,6 +40,7 @@ export function GuiaDaMissao({
   onMarcar: (passo: number) => Promise<boolean>;
   onProxima: () => void;
   onMissoes: () => void;
+  onExercicios: (ids: string[]) => void;
 }) {
   const { missao, feitos, atual, terminou } = m;
   const total = missao.passos.length;
@@ -156,10 +158,18 @@ export function GuiaDaMissao({
             <h2 ref={titulo} tabIndex={-1}>
               Missão completa
             </h2>
+            {missao.exercicios.length > 0 && (
+              <>
+                <p>{missao.exercicios.length === 1 ? "Há 1 exercício" : `Há ${missao.exercicios.length} exercícios`} sobre o que você acabou de fazer.</p>
+                <button type="button" className="botao claro" onClick={() => onExercicios(missao.exercicios)}>
+                  <ListChecks size={16} aria-hidden="true" /> {missao.exercicios.length === 1 ? "Fazer o exercício" : "Fazer os exercícios"}
+                </button>
+              </>
+            )}
             {proxima ? (
               <>
                 <p>A próxima da trilha é {proxima.titulo}.</p>
-                <button type="button" className="botao claro" onClick={onProxima}>
+                <button type="button" className={missao.exercicios.length ? "botao" : "botao claro"} onClick={onProxima}>
                   Próxima missão
                 </button>
               </>

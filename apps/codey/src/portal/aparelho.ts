@@ -4,12 +4,13 @@ import { createHash, randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { z } from "zod";
 import { gravarAtomico, lerJsonDeDados } from "../config.js";
-import { chaveAparelho, lerCodigo, pedidoDePareamento, VALIDADE_DO_CODIGO_MS } from "../contratos/index.js";
+import { chaveAparelho, lerCodigo, pedidoDePareamento, VALIDADE_DO_CODIGO_MS, type RespostaDeExercicio } from "../contratos/index.js";
 import type { ProjetoSessoes } from "../sessoes.js";
 import type { EntradaLinha } from "../tipos.js";
 import type { Cofre } from "./cofre.js";
 import { criarConexao, type SituacaoConexao, type TEMPOS } from "./conexao.js";
 import { criarEntrada } from "./da-nuvem.js";
+import { criarExercicios } from "./exercicios.js";
 import type { Pedir } from "./http.js";
 import { falaDe, pedidoDe, situacaoDe, type PedidoDoPc, type PedidoResumido } from "./para-nuvem.js";
 import { criarPasse } from "./passe.js";
@@ -53,6 +54,8 @@ export interface DepsAparelho {
     lugar(projetoId: string): { id: string; versao: number; passo: number } | undefined;
   };
   aoMudar: (e: EstadoPortal) => void;
+  /** O que a tela de Exercícios mostra mudou: chegou do portal, ou a conta deste PC trocou. */
+  aoResolver?: () => void;
   publica?: string; // chave do passe, nos testes
   tempos?: Partial<typeof TEMPOS> & { perguntar?: number; juntar?: number; suspensa?: number };
   registrar?: (t: string) => void;
@@ -92,6 +95,7 @@ export function criarAparelho(d: DepsAparelho) {
   let encerrado = false;
 
   const passos = criarFilaDePassos(`${d.pasta}/passos.json`, registrar);
+  const exercicios = criarExercicios(d.pasta, registrar);
   const passe = criarPasse({ cofre: d.cofre, chave: () => chave, publica: d.publica });
 
   // ---------- De quem são os passos ----------
@@ -99,12 +103,18 @@ export function criarAparelho(d: DepsAparelho) {
   /** Sem saber a conta (sem internet, portal antigo), a marca é a da própria chave, trocada quando a conta chegar. */
   const marcaDaChave = (c: string) => `chave:${createHash("sha256").update(c).digest("hex").slice(0, 32)}`;
   const dono = () => (chave ? (conta ?? marcaDaChave(chave)) : undefined);
+  /** Passos e exercícios feitos sem conta (ou com a marca provisória) passam a ser desta. */
+  function adotar(para: string, antes?: string): void {
+    passos.adotar(para, antes);
+    exercicios.adotar(para, antes);
+    d.aoResolver?.();
+  }
   /** Diz se a conta era desconhecida e passou a ser conhecida. */
   function lembrarConta(x: unknown): boolean {
     const lida = contaOpaca.safeParse(x);
     if (!chave || !lida.success || lida.data === conta) return false;
     conta = lida.data;
-    passos.adotar(conta, marcaDaChave(chave));
+    adotar(conta, marcaDaChave(chave));
     lembrar();
     return true;
   }
@@ -241,6 +251,7 @@ export function criarAparelho(d: DepsAparelho) {
     }
     lembrar();
     mudou();
+    d.aoResolver?.();
   }
 
   /** Pergunta ao portal se a chave ainda vale. Só "revogado", dito por ele, apaga a chave. */
@@ -281,12 +292,30 @@ export function criarAparelho(d: DepsAparelho) {
       if (r === "aguardar") calma(60_000);
       if (r === "sem-resposta") return;
     }
+    if (chave === minha && exercicios.fila.tamanho(dono()!)) {
+      // Portal sem resposta aqui não impede o resto: um portal antigo ainda não tem a rota dos exercícios.
+      const r = await exercicios.fila.enviar(d.pedir, minha, dono()!);
+      if (r === "chave-recusada") return void (await conferir());
+      if (r === "suspensa") return calma(d.tempos?.suspensa ?? 10 * 60_000);
+      if (r === "aguardar") calma(60_000);
+    }
+    await puxar();
     if (chave === minha && passe.precisaRenovar()) {
       const r = await d.pedir("GET", "/api/codey/passe", { chave: minha });
       if (r.status === 200 && r.dados?.passe && chave === minha) passe.receber(r.dados.passe, r.dados.agora);
     }
     passe.anotarHora();
     mudou();
+  }
+  /** Traz do portal o que a conta resolveu no site ou em outro computador. */
+  async function puxar(): Promise<void> {
+    const minha = chave;
+    if (!minha || encerrado || Date.now() < calarAte) return;
+    const r = await d.pedir("GET", "/api/codey/exercicios", { chave: minha });
+    // A conta pode ter trocado enquanto a resposta vinha: ela não vale para a outra.
+    if (chave !== minha) return;
+    if (r.status === 401) return void (await conferir());
+    if (r.status === 200 && exercicios.receber(dono()!, r.dados?.resolvidos)) d.aoResolver?.();
   }
   const ronda = setInterval(() => void cuidar(), CUIDAR_MS);
   ronda.unref();
@@ -350,7 +379,7 @@ export function criarAparelho(d: DepsAparelho) {
     fase = "dentro";
     conta = undefined;
     lembrarConta(deQuem);
-    passos.adotar(dono()!);
+    adotar(dono()!);
     lembrar();
     conexao.ligar();
     void cuidar(); // o progresso vai por HTTP, com ou sem a ponte
@@ -382,6 +411,19 @@ export function criarAparelho(d: DepsAparelho) {
     responderMissao(): void {
       missao = undefined;
       mudou();
+    },
+    exercicios: {
+      /** `id@versao` do que a conta deste PC (ou ninguém, sem conta) já resolveu. */
+      resolvidos: () => exercicios.resolvidos(dono() ?? ""),
+      acertou(id: string, versao: number, resposta: RespostaDeExercicio): void {
+        exercicios.acertou(id, versao, resposta, dono());
+        void Promise.resolve(cuidando).then(cuidar);
+      },
+      /** A tela de Exercícios abriu: mandar o que espera e perguntar de novo ao portal, sem esperar a ronda. */
+      async puxar(): Promise<void> {
+        await cuidando; // a rodada que já ia pode ter perguntado antes
+        await cuidar();
+      },
     },
     /** Passo concluído. Sem conta conectada ele espera na fila, e o progresso no PC segue normal. */
     passoFeito(p: Omit<PassoFeito, "versao" | "tipo">): boolean {
@@ -418,7 +460,7 @@ export function criarAparelho(d: DepsAparelho) {
         if (!chaveAparelho.safeParse(c).success) return esquecer();
         chave = c;
         // Fila de antes desta marca: é de quem já está conectado.
-        passos.adotar(dono()!);
+        adotar(dono()!);
       } catch {
         aviso = "cofre";
         return;

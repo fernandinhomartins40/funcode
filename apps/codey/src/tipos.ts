@@ -211,6 +211,7 @@ export type EventoWs =
   | { tipo: "voz"; modelo: EstadoModeloVoz } // RF-18: progresso do download do modelo
   | { tipo: "assistente"; estado: EstadoAssistente } // assistente de voz: downloads e preferências
   | { tipo: "missoes"; missoes: import("./ensino/tipos.js").EstadoMissoes } // progresso das missões; também ao conectar
+  | { tipo: "exercicios" } // o que está resolvido mudou: a tela pergunta de novo
   | { tipo: "portal"; portal: import("./portal/aparelho.js").EstadoPortal } // ligação com o portal; também ao conectar
 
 /** RF-18: modelo local de transcrição. */

@@ -66,6 +66,7 @@ export function useEstado(onAtencao: (ev: Atencao) => void, onVoz?: (ev: Voz) =>
         if (ev.tipo === "assistente") return onAssistenteRef.current?.(ev);
         if (ev.tipo === "login") return onLoginRef.current?.(ev);
         if (ev.tipo === "missoes") return ouvintesMissoes.forEach((fn) => fn(ev.missoes));
+        if (ev.tipo === "exercicios") return ouvintesExercicios.forEach((fn) => fn());
         if (ev.tipo === "portal") return ouvintesPortal.forEach((fn) => fn(ev.portal));
         if (ev.tipo === "linha" || ev.tipo === "estado" || ev.tipo === "parcial") ouvintesLinha.forEach((fn) => fn(ev));
         if (ev.tipo === "parcial") return; // passa dez vezes por segundo: não mexe no estado geral
@@ -109,6 +110,13 @@ const ouvintesMissoes = new Set<(m: EstadoMissoes) => void>();
 export function ouvirMissoes(fn: (m: EstadoMissoes) => void): () => void {
   ouvintesMissoes.add(fn);
   return () => void ouvintesMissoes.delete(fn);
+}
+
+const ouvintesExercicios = new Set<() => void>();
+/** O que está resolvido mudou (chegou do portal, ou a conta trocou). Devolve quem para de ouvir. */
+export function ouvirExercicios(fn: () => void): () => void {
+  ouvintesExercicios.add(fn);
+  return () => void ouvintesExercicios.delete(fn);
 }
 
 type EventoLinha = Extract<EventoWs, { tipo: "linha" | "estado" | "parcial" }>;
