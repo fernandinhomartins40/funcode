@@ -20,3 +20,4 @@ export type { Leitura, MensagemDaNuvem, MensagemDoCodey, MotivoRecusa } from "./
 export * from "./tela.js";
 export * from "./pareamento.js";
 export * from "./projeto-no-github.js";
+export * from "./projeto-publicado.js";
