@@ -676,3 +676,7 @@ No Windows, trocar um arquivo pelo novo falha se outro programa estiver lendo o 
 
 **Não testado:** projetor, passador de slides físico, celular e rede móvel de verdade, leitor de tela, tela cheia em outro monitor e produção.
 
+**Testes no Windows (24/12/2026)**
+
+- Criar o banco de teste levou de 10 a 74 s neste PC, e com ele cheio a pasta temporária demora a ser solta (EBUSY). O caso "compra desligada" ganhou limite de 300 s e a limpeza insiste mais. Falha dessas no PC: repetir com ele livre e conferir a rodada do GitHub.
+- O teste que procura o token do GitHub vazado agora segura o envio até ele ser visto; antes, com o PC cheio, a conferência podia nem rodar.
