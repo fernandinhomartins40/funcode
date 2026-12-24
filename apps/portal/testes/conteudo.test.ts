@@ -250,6 +250,8 @@ describe("lição no portal", () => {
     editar("exercicios.json", (lista) => lista.splice(6));
     unlinkSync(path.join(pasta, "01", "s01-l5.json"));
     unlinkSync(path.join(pasta, "01", "missao-2.json"));
+    // O plano da aula aponta para o que acabou de sair; sem ele, os slides saem na ordem do texto.
+    unlinkSync(path.join(pasta, "01", "aula.json"));
     await gravarConteudo(banco, lerConteudo(pasta));
 
     expect(await progresso()).toEqual(p);

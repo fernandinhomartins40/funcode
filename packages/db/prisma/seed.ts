@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   const r = await gravarConteudo(prisma, lerConteudo(), { publicar: process.argv.includes("--publicar") });
-  console.log(`${r.semanas} semanas, ${r.licoes} lições, ${r.exercicios} exercícios e ${r.missoes} missões conferidos. ${r.mudancas} gravações.`);
+  console.log(`${r.semanas} semanas, ${r.licoes} lições, ${r.exercicios} exercícios e ${r.missoes} missões conferidos, com ${r.slides} slides. ${r.mudancas} gravações.`);
 }
 
 main()

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { exercicio, idExercicio, idMissao, missao, type Exercicio, type Missao } from "@funcode/contratos";
 import type { Prisma, PrismaClient, TipoExercicio } from "@prisma/client";
 import { z } from "zod";
+import { lerSemana, montarRoteiro, type Plano, type Slide } from "./roteiro";
 
 export type { Exercicio, Missao };
 
@@ -46,9 +47,20 @@ export const semana = z.strictObject({
   licoes: z.array(idLicao).max(20),
 });
 
+const parada = z.union([
+  z.enum(["abertura", "objetivos", "intervalo", "pratica", "exercicios", "pronto"]),
+  z.strictObject({ teoria: curto }),
+  z.strictObject({ licao: idLicao, secao: curto }),
+  z.strictObject({ votacao: idExercicio }),
+  z.strictObject({ missao: idMissao }),
+  z.strictObject({ facaAgora: curto }),
+]);
+/** `aula.json`: a ordem dos slides em cada momento da aula presencial. */
+export const plano = z.strictObject({ momentos: z.array(z.strictObject({ nome: curto, slides: z.array(parada).min(1).max(20) })).min(1).max(20) });
+
 export type Bloco = z.infer<typeof bloco>;
 export type Licao = z.infer<typeof licao>;
-export type SemanaLida = Omit<z.infer<typeof semana>, "licoes"> & { licoes: Licao[]; exercicios: Exercicio[]; missoes: Missao[] };
+export type SemanaLida = Omit<z.infer<typeof semana>, "licoes"> & { licoes: Licao[]; exercicios: Exercicio[]; missoes: Missao[]; roteiro: Slide[] };
 
 export class ErroDeConteudo extends Error {
   constructor(public erros: string[]) {
@@ -100,7 +112,7 @@ export function lerConteudo(pasta = PASTA_DO_CONTEUDO): SemanaLida[] {
     const missoes: Missao[] = [];
     const licoes = new Map<string, Licao>();
     for (const arquivo of arquivos) {
-      if (arquivo === "semana.json" || arquivo === "exercicios.json") continue;
+      if (["semana.json", "exercicios.json", "aula.json"].includes(arquivo)) continue;
       const m = /^missao-([1-9][0-9]?)\.json$/.exec(arquivo);
       if (m) {
         const lida = ler(arquivo, missao);
@@ -141,7 +153,18 @@ export function lerConteudo(pasta = PASTA_DO_CONTEUDO): SemanaLida[] {
       return l ? [l] : [];
     });
     if (new Set(cabeca.licoes).size !== cabeca.licoes.length) erro("semana.json", "licoes", "lição repetida");
-    semanas.push({ ...cabeca, licoes: naOrdem, exercicios, missoes });
+
+    // Os slides saem do NN.md e, se houver, seguem a ordem do aula.json.
+    const daAula = arquivos.includes("aula.json") ? (ler("aula.json", plano) as Plano | undefined) : null;
+    let md = "";
+    try {
+      md = readFileSync(path.join(pasta, `${nn}.md`), "utf8");
+    } catch {
+      erros.push(`conteudo/semanas/${nn}.md: (arquivo): não encontrado`);
+    }
+    const doRoteiro = (mensagem: string) => erros.push(`conteudo/semanas/${nn}.md (slides): ${mensagem}`);
+    const roteiro = md && daAula !== undefined ? montarRoteiro(lerSemana(numero, md, doRoteiro), { licoes: naOrdem, exercicios, missoes }, daAula, doRoteiro) : [];
+    semanas.push({ ...cabeca, licoes: naOrdem, exercicios, missoes, roteiro });
   }
   if (erros.length) throw new ErroDeConteudo(erros);
   return semanas;
@@ -273,7 +296,24 @@ export async function gravarConteudo(banco: PrismaClient, semanas: SemanaLida[],
       }
       mudancas += (await db.missao.updateMany({ where: { id: { notIn: missoes.map((m) => m.id) }, arquivada: false }, data: { arquivada: true } })).count;
 
-      return { mudancas, semanas: semanas.length, licoes: licoes.length, exercicios: exercicios.length, missoes: missoes.length };
+      // Um roteiro gravado nunca muda: aula em andamento e resumo apontam para ele. Mudou o texto, nasce outro e o
+      // anterior só deixa de ser o da vez.
+      let slides = 0;
+      for (const s of semanas) {
+        slides += s.roteiro.length;
+        const titulo = `Semana ${s.numero}: ${s.titulo}`;
+        const passos = s.roteiro.map((p, i) => ({ ordem: i + 1, titulo: p.titulo, blocos: JSON.parse(JSON.stringify(p)) as Prisma.InputJsonValue }));
+        const daVez = await db.lessonScript.findFirst({
+          where: { courseId: curso.id, ordem: s.numero, ativo: true, meetingId: null },
+          include: { passos: { orderBy: { ordem: "asc" }, select: { ordem: true, titulo: true, blocos: true } } },
+        });
+        if (daVez && daVez.titulo === titulo && estavel(daVez.passos) === estavel(passos)) continue;
+        await db.lessonScript.updateMany({ where: { courseId: curso.id, ordem: s.numero, ativo: true, meetingId: null }, data: { ativo: false } });
+        await db.lessonScript.create({ data: { courseId: curso.id, ordem: s.numero, titulo, passos: { create: passos } } });
+        mudancas++;
+      }
+
+      return { mudancas, semanas: semanas.length, licoes: licoes.length, exercicios: exercicios.length, missoes: missoes.length, slides };
     },
     { timeout: 60_000, maxWait: 10_000 },
   );

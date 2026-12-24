@@ -686,6 +686,8 @@ model LiveSession {
   scriptId    String
   meetingId   String?
   passoAtual  Int       @default(1)
+  /// Até onde a aula chegou: o resumo mostra até aqui, mesmo que o professor tenha voltado.
+  maiorPasso  Int       @default(1)
   iniciadaEm  DateTime  @default(now())
   encerradaEm DateTime?
 

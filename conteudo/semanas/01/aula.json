@@ -1,0 +1,21 @@
+{
+  "momentos": [
+    { "nome": "Abertura", "slides": ["abertura", "objetivos"] },
+    {
+      "nome": "Teoria 1",
+      "slides": [{ "teoria": "O que a IA faz" }, { "votacao": "s01-e1" }, { "teoria": "O pedido com três partes" }, { "votacao": "s01-e2" }]
+    },
+    { "nome": "Prática 1", "slides": [{ "facaAgora": "S01-T1" }] },
+    {
+      "nome": "Teoria 2",
+      "slides": [{ "teoria": "Do que uma página é feita" }, { "licao": "s01-l3", "secao": "Uma página inteira" }, { "votacao": "s01-e4" }]
+    },
+    { "nome": "Intervalo", "slides": ["intervalo"] },
+    { "nome": "Prática 2", "slides": [{ "facaAgora": "S01-M3" }, { "licao": "s01-l2", "secao": "Peça o plano antes" }, { "missao": "s01-m1" }] },
+    {
+      "nome": "Teoria 3 e prática",
+      "slides": [{ "teoria": "Repositório, commit e push" }, { "licao": "s01-l5", "secao": "Como são os comandos" }, { "votacao": "s01-e7" }, { "missao": "s01-m2" }]
+    },
+    { "nome": "Mostrar", "slides": ["pratica", "pronto"] }
+  ]
+}
