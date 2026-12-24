@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, CalendarDays, ClipboardList, House, LayoutDashboard, ReceiptText, Route, UserRound, Users } from "lucide-react";
+import { Bell, CalendarDays, ClipboardList, House, LayoutDashboard, MonitorSmartphone, ReceiptText, Route, UserRound, Users } from "lucide-react";
 
-const ICONES = { inicio: House, trilha: Route, turma: CalendarDays, avisos: Bell, perfil: UserRound, painel: LayoutDashboard, pessoas: Users, turmas: CalendarDays, aulas: ClipboardList, inscricoes: ReceiptText };
+const ICONES = { inicio: House, trilha: Route, turma: CalendarDays, avisos: Bell, perfil: UserRound, painel: LayoutDashboard, pessoas: Users, turmas: CalendarDays, aulas: ClipboardList, inscricoes: ReceiptText, acompanhar: MonitorSmartphone };
 
-export type ItemMenu = { href: string; rotulo: string; curto?: string; icone: keyof typeof ICONES; contador?: number };
+export type ItemMenu = { href: string; rotulo: string; curto?: string; icone: keyof typeof ICONES; contador?: number; soLateral?: boolean };
 
 /** O mesmo menu em duas formas: coluna no computador, barra de baixo no celular. */
 export function Menu({ itens, forma }: { itens: ItemMenu[]; forma: "lateral" | "barra" }) {
@@ -16,7 +16,7 @@ export function Menu({ itens, forma }: { itens: ItemMenu[]; forma: "lateral" | "
   const lateral = forma === "lateral";
   return (
     <nav aria-label="Menu" className={lateral ? "grid gap-1" : "grid auto-cols-fr grid-flow-col"}>
-      {itens.map((item, i) => {
+      {itens.filter((item) => lateral || !item.soLateral).map((item, i) => {
         const Icone = ICONES[item.icone];
         const aqui = ativo(item.href, i);
         return (

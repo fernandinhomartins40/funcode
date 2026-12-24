@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cable, CircleOff, Laptop, MessageSquareText, Plug, type LucideIcon } from "lucide-react";
 import { AtualizarSozinho } from "@/components/atualizar-sozinho";
 import { ConectarComputador } from "@/components/conectar-computador";
@@ -49,7 +50,9 @@ export default async function Aparelhos() {
         titulo="Computadores"
         voltar={voltar}
         apoio={pcs.length ? `${plural(pcs.length, "computador conectado", "computadores conectados")} à sua conta, ${ligados ? plural(ligados, "ligado agora", "ligados agora") : "nenhum ligado agora"}.` : "Conecte o Codey do seu PC à sua conta."}
-      />
+      >
+        {pcs.length > 0 && !suspenso && <Link href="/app/acompanhar" className="btn-primario">Acompanhar</Link>}
+      </Cabecalho>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
         <div>
           {pcs.length ? (

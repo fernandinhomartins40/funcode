@@ -57,7 +57,18 @@ function instalado(): boolean {
 
 type Estado = "verificando" | "oculto" | "pedir" | "ios_precisa_instalar" | "salvando" | "pronto" | "erro";
 
-export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) {
+export function AtivarAvisos({
+  chavePublica,
+  titulo = "Receber os avisos neste aparelho?",
+  texto = "Avisamos sobre a sua turma e o seu acesso. Só o necessário.",
+  chaveDispensa = CHAVE_DISPENSADO,
+}: {
+  chavePublica: string | null;
+  titulo?: string;
+  texto?: string;
+  /** Onde o "agora não" é lembrado: dispensar um pedido de avisos não esconde o de outra tela. */
+  chaveDispensa?: string;
+}) {
   const [estado, setEstado] = useState<Estado>("verificando");
   const [mensagem, setMensagem] = useState("");
 
@@ -90,13 +101,13 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
     if (Notification.permission === "denied") return setEstado("oculto");
 
     try {
-      if (localStorage.getItem(CHAVE_DISPENSADO) === "1") return setEstado("oculto");
+      if (localStorage.getItem(chaveDispensa) === "1") return setEstado("oculto");
     } catch {
       /* sem armazenamento: mostra mesmo assim */
     }
 
     setEstado("pedir");
-  }, [chavePublica]);
+  }, [chavePublica, chaveDispensa]);
 
   async function ativar() {
     if (!chavePublica) return;
@@ -126,7 +137,7 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
   function dispensar() {
     setEstado("oculto");
     try {
-      localStorage.setItem(CHAVE_DISPENSADO, "1");
+      localStorage.setItem(chaveDispensa, "1");
     } catch {
       /* só perde a memória da dispensa */
     }
@@ -158,10 +169,10 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string | null }) 
   return (
     <div className="painel">
       <p className="font-titulo text-sm font-bold text-texto">
-        Receber os avisos neste aparelho?
+        {titulo}
       </p>
       <p className="mt-1 text-sm text-suave">
-        Avisamos sobre a sua turma e o seu acesso. Só o necessário.
+        {texto}
       </p>
 
       {estado === "erro" && (

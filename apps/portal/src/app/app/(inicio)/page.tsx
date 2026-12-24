@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MonitorSmartphone } from "lucide-react";
 import { prisma } from "@funcode/db";
 import { Aviso } from "@/components/aviso";
 import { Jornada } from "@/components/jornada";
@@ -8,7 +8,8 @@ import { Rico } from "@/components/rico";
 import { dataLonga, faixaHoraria } from "@/lib/datas";
 import { contagem, faz, hoje, plural } from "@/lib/texto";
 import { painelDoAluno } from "@/server/aluno";
-import { compraLigada } from "@/server/configuracao";
+import { computadoresDe } from "@/server/aparelhos";
+import { compraLigada, enderecoDaPonte } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
 import { pedidoAberto } from "@/server/inscricoes";
 import { filasDoAluno } from "@/server/turmas";
@@ -17,7 +18,7 @@ export const metadata = { title: "Início" };
 
 export default async function InicioDoAluno({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const eu = await exigirSessao();
-  const [painel, encontros, avisos, novos, lugares, pedido, { erro }] = await Promise.all([
+  const [painel, encontros, avisos, novos, lugares, pedido, { erro }, pcs] = await Promise.all([
     painelDoAluno(eu.id),
     prisma.cohortMeeting.findMany({
       // Suspenso não vê data nem sala.
@@ -31,7 +32,9 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
     filasDoAluno(eu.id),
     compraLigada() ? pedidoAberto(eu.id) : null,
     searchParams,
+    enderecoDaPonte() && eu.situacao !== "SUSPENSO" ? computadoresDe(eu.id) : [],
   ]);
+  const ligado = pcs.find((p) => p.ligado);
   const { situacao, semanas, atual, proxima, total, feitas } = painel;
   const [encontro, ...depois] = encontros;
   // A semana da próxima lição; sem ela, a primeira que já tem título.
@@ -99,6 +102,19 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
           className="pointer-events-none ml-auto mr-4 -mt-2 h-48 w-auto sm:absolute sm:bottom-0 sm:right-14 sm:mr-0 sm:mt-0 sm:h-[280px]"
         />
       </section>
+
+      {pcs.length > 0 && (
+        <Link href="/app/acompanhar" className="painel flex items-center gap-4 !py-4 transition-colors hover:bg-alto">
+          <span className={`porta grid h-14 w-12 shrink-0 place-items-center ${ligado ? "bg-lima text-noite" : "bg-alto text-fraco"}`}>
+            <MonitorSmartphone aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="flex-1">
+            <span className="titulo-painel block">Acompanhar o computador</span>
+            <span className="text-sm text-suave">{ligado ? `${ligado.nomePc} está ligado agora` : "Nenhum computador ligado agora"}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-lilas" />
+        </Link>
+      )}
 
       {lugares.map((l) => (
         <Link key={l.id} href="/app/turma" className="painel flex items-center gap-4 !py-3 hover:bg-alto">

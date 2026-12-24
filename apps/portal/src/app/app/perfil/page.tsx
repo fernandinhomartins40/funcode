@@ -1,6 +1,6 @@
 import { prisma } from "@funcode/db";
 import Link from "next/link";
-import { ChevronRight, Laptop } from "lucide-react";
+import { ChevronRight, Laptop, MonitorSmartphone } from "lucide-react";
 import { FormAcao } from "@/components/form-acao";
 import { Avatar, Cabecalho } from "@/components/pecas";
 import { TrocarSenha } from "@/components/trocar-senha";
@@ -63,6 +63,18 @@ export default async function Perfil() {
           ))}
         </dl>
       </section>
+      {pcs && pcs.length > 0 && (
+        <Link href="/app/acompanhar" className="painel flex items-center gap-4 transition-colors hover:bg-alto">
+          <span className="porta grid h-16 w-14 shrink-0 place-items-center bg-lima text-noite">
+            <MonitorSmartphone aria-hidden="true" className="h-7 w-7" />
+          </span>
+          <span className="flex-1">
+            <span className="titulo-painel block">Acompanhar pelo celular</span>
+            <span className="text-sm text-suave">Veja o que a IA está fazendo e responda aos pedidos</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-lilas" />
+        </Link>
+      )}
       {pcs && (
         <Link href="/app/perfil/aparelhos" className="painel flex items-center gap-4 transition-colors hover:bg-alto">
           <span className="porta grid h-16 w-14 shrink-0 place-items-center bg-roxo text-white">
