@@ -96,7 +96,7 @@ describe("código de 8 letras", () => {
     expect(primeiro).toContain("PC da Ana");
     expect(await banco.dispositivo.count({ where: { userId: a.id } })).toBe(0);
     expect(await digitar(a, pc.codigo)).toContain("PC da Ana conectado");
-    expect(await pc.situacao()).toEqual({ situacao: "pareado", nome: "Aluno" });
+    expect(await pc.situacao()).toEqual({ situacao: "pareado", nome: "Aluno", conta: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) });
     // Reusado pela mesma pessoa ou por outra.
     for (const n of [a, b]) expect(await digitar(n, pc.codigo)).toContain(ERRADO);
     expect(await banco.dispositivo.count({ where: { userId: b.id } })).toBe(0);
@@ -230,6 +230,18 @@ describe("portal e ponte juntos", () => {
     expect((await pc.pedir("/api/codey/parear", { method: "DELETE" })).status).toBe(200);
     await expect.poll(() => c.fim).toBe(4401);
   });
+});
+
+test("sessão encerrada no banco, com o cookie ainda no navegador: vale como quem não entrou", async () => {
+  const a = await aluno();
+  await banco.session.deleteMany({ where: { userId: a.id } });
+  expect((await a.json("/api/ponte/bilhete", {})).status).toBe(401);
+  const inscricao = { endpoint: "https://fcm.googleapis.com/teste/x", keys: { p256dh: "p", auth: "a" } };
+  expect((await a.json("/api/push/inscrever", inscricao)).status).toBe(401);
+  expect((await a.pedir("/api/push/inscrever", { method: "DELETE", body: JSON.stringify(inscricao) })).status).toBe(401);
+  // Sem ir e voltar para sempre entre o login e a área do aluno.
+  expect(await a.vai("/entrar")).toBe("200");
+  expect(await a.vai("/app/acompanhar")).toContain("/entrar");
 });
 
 test("progresso por HTTP: confirma, não repete, recusa o futuro e devolve o que já tem", async () => {

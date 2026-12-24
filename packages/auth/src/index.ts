@@ -74,8 +74,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             select: { user: { select: { id: true, nome: true, email: true, papel: true, situacao: true, precisaTrocarSenha: true } } },
           })
         : null;
-      // Sem linha no banco não há usuário: as guardas tratam como quem não entrou.
-      if (!linha) return { expires: session.expires } as typeof session;
+      // Sem linha no banco não há usuário: as guardas tratam como quem não entrou. O `user` vai escrito porque o
+      // next-auth põe o conteúdo do cookie no lugar quando a resposta não traz nenhum.
+      if (!linha) return { expires: session.expires, user: undefined } as unknown as typeof session;
       const u = linha.user;
       session.user = {
         ...session.user,
