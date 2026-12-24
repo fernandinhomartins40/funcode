@@ -68,7 +68,7 @@ const ACOES: Record<string, Nivel> = {
 let amb: Awaited<ReturnType<typeof subirAmbiente>>;
 let banco: PrismaClient;
 const quem = {} as Record<"anonimo" | "alunoA" | "alunoB" | "alunoSuspenso" | "professor" | "outroProfessor" | "professorSuspenso" | "adminSuspenso" | "adminProvisorio" | "admin", Navegador>;
-const ids = {} as Record<"A" | "B" | "turma" | "licao" | "pagamento" | "cobranca", string>;
+const ids = {} as Record<"A" | "B" | "turma" | "licao" | "pagamento" | "cobranca" | "encontro" | "sessao", string>;
 const segredosDeA = ["Aluna Alfa", "alfa@exemplo.test", "(18) 90000-1111", "PC da Alfa", "Projeto da Alfa"];
 const chaves = { A: `fcd_${randomBytes(32).toString("base64url")}`, B: `fcd_${randomBytes(32).toString("base64url")}`, suspenso: `fcd_${randomBytes(32).toString("base64url")}` };
 
@@ -80,6 +80,9 @@ function endereco(modelo: string): string {
     "/admin/turmas/[id]": ids.turma,
     "/professor/turmas/[id]": ids.turma,
     "/app/licao/[id]": ids.licao,
+    "/app/aula/[id]": ids.encontro,
+    "/api/aula/[id]": ids.encontro,
+    "/professor/aula/[id]": ids.encontro,
     "/app/inscricao/[id]": ids.pagamento,
     "/app/inscricao/cartao-de-teste/[cobranca]": ids.cobranca,
   };
@@ -132,6 +135,22 @@ beforeAll(async () => {
   await banco.missao.create({ data: { id: "s01-m1", versao: 1, semana: 1, ordem: 1, conteudo: { modelo: "pagina", passos: [{}, {}] } } });
   await banco.projetoAluno.create({ data: { userId: a.id, nome: "Projeto da Alfa", tipo: "pagina", progresso: { create: { userId: a.id, missaoId: "s01-m1", versao: 1, passo: 1, feitoEm: new Date() } } } });
   await banco.pushSubscription.create({ data: { userId: a.id, endpoint: "https://fcm.googleapis.com/fcm/send/da-alfa", p256dh: "x", auth: "y" } });
+  // Uma aula ao vivo da turma da Alfa, com anotação, resposta e uma votação aberta.
+  const roteiro = await banco.lessonScript.create({
+    data: {
+      courseId: curso.id,
+      ordem: 1,
+      titulo: "Aula reservada da turma",
+      passos: {
+        create: [
+          { ordem: 1, titulo: "Pergunta", blocos: { tipo: "votacao", titulo: "Pergunta", blocos: [], votacao: { pergunta: "Pergunta reservada", codigo: null, opcoes: ["um", "dois"], correta: 1, explicacao: "explicacao-reservada" }, notas: ["anotacao-reservada"] } },
+          { ordem: 2, titulo: "Depois", blocos: { tipo: "ideia", titulo: "Depois", blocos: [{ tipo: "texto", texto: "slide-ainda-nao-visto" }] } },
+        ],
+      },
+    },
+  });
+  const sessao = await banco.liveSession.create({ data: { scriptId: roteiro.id, meetingId: encontro.id, votacoes: { create: { passo: 1, pergunta: "Pergunta reservada", opcoes: ["um", "dois"] } } } });
+  Object.assign(ids, { encontro: encontro.id, sessao: sessao.id });
   const cobranca = `pay_teste${randomBytes(9).toString("hex")}`;
   const pagamento = await banco.payment.create({ data: { userId: a.id, valorCentavos: 119_000, descricao: "Fun Code só online", vencimentoEm: new Date(Date.now() + 86_400_000), formaPagamento: "CREDIT_CARD", provedor: "simulado", gatewayId: cobranca, linkPagamento: `/app/inscricao/cartao-de-teste/${cobranca}` } });
   await banco.cobrancaSimulada.create({ data: { id: cobranca, dados: { id: cobranca, status: "PENDING", value: 1190, externalReference: `funcode:${pagamento.id}`, deleted: false } } });
@@ -255,6 +274,97 @@ describe("rotas", () => {
         expect(await (await quem.admin.pedir(endereco(modelo), { headers })).text(), modelo).not.toMatch(/\$2[aby]\$\d\d\$|senhaHash|tokenHash|chaveHash|codigoHash|p256dh/);
       }
     }
+  });
+});
+
+// ---------- Rotas da aula ao vivo ----------
+
+describe("aula ao vivo", () => {
+  const api = (resto = "") => `/api/aula/${ids.encontro}${resto}`;
+  const inventada = (resto = "") => `/api/aula/clnaoexiste000000000000000${resto}`;
+  const comando = (n: Navegador, caminho: string, extra: object = {}) => n.json(caminho, { acao: "ir", sessao: ids.sessao, de: 1, para: 2, ...extra });
+  const voto = (n: Navegador, caminho: string) => n.json(caminho, { sessao: ids.sessao, passo: 1, opcao: 0, userId: ids.A });
+  const retratoDaAula = async () => {
+    const r = await retrato();
+    return [r.live_sessions, r.votacoes, r.votos];
+  };
+
+  test("cada rota e cada comando recusam quem não é da aula, sem dizer que ela existe", async () => {
+    const antes = await retratoDaAula();
+    const acoes = ["comecar", "ir", "abrir-votacao", "encerrar-votacao", "encerrar"];
+    const esperado = {
+      // aluno, voto, professor e telão
+      anonimo: [401, 401, 401, 401],
+      alunoB: [404, 404, 404, 404],
+      alunoSuspenso: [403, 403, 404, 404],
+      adminProvisorio: [403, 403, 403, 403],
+      outroProfessor: [404, 404, 404, 404],
+      professorSuspenso: [403, 403, 404, 404],
+      adminSuspenso: [403, 403, 404, 404],
+      alunoA: [200, -1, 404, 404],
+      professor: [404, 404, 200, 200],
+      admin: [404, 404, 200, 200],
+    } as const;
+    for (const [nome, [aluno, votar, prof, telao]] of Object.entries(esperado)) {
+      const n = quem[nome as keyof typeof quem];
+      for (const [rota, fim] of [["", aluno], ["/professor", prof], ["/telao", telao]] as const) {
+        const r = await n.pedir(api(rota));
+        expect(r.status, `${nome} em GET ${rota || "/"}`).toBe(fim);
+        const corpo = await r.text();
+        if (fim !== 200) {
+          expect(corpo, nome).not.toMatch(/reservad|slide-ainda|Turma da Alfa/);
+          // A mesma resposta de uma aula que não existe.
+          const falso = await n.pedir(inventada(rota));
+          expect([falso.status, await falso.text()], `${nome} em ${rota}`).toEqual([fim, corpo]);
+        }
+      }
+      if (votar >= 0) expect((await voto(n, api("/voto"))).status, `${nome} votando`).toBe(votar);
+      if (prof !== 200) for (const acao of acoes) expect((await comando(n, api("/professor"), { acao, semana: 1, passo: 1 })).status, `${nome} manda ${acao}`).toBe(prof);
+    }
+    // Formulário de outro site (sem JSON) não vale nem com a sessão certa.
+    expect((await quem.professor.pedir(api("/professor"), { method: "POST", body: new URLSearchParams({ acao: "encerrar", sessao: ids.sessao }) })).status).toBe(400);
+    expect((await quem.alunoA.pedir(api("/voto"), { method: "POST", body: new URLSearchParams({ sessao: ids.sessao, passo: "1", opcao: "0" }) })).status).toBe(400);
+    expect(await retratoDaAula()).toEqual(antes);
+  });
+
+  test("aluno da turma e telão não recebem anotação, resposta certa nem o que ainda não foi mostrado", async () => {
+    for (const [n, caminho] of [[quem.alunoA, api()], [quem.alunoA, api("?passo=2")], [quem.alunoA, `/app/aula/${ids.encontro}`]] as const) {
+      const r = await n.pedir(caminho);
+      expect(r.status, caminho).toBe(200);
+      const corpo = await r.text();
+      expect(corpo, caminho).toContain("Pergunta reservada");
+      expect(corpo, caminho).not.toMatch(/anotacao-reservada|explicacao-reservada|slide-ainda-nao-visto|correta|totais/);
+    }
+    // O estado do telão só aponta o passo: os slides vêm junto com a página, já sem segredo.
+    const estado = await (await quem.professor.pedir(api("/telao"))).text();
+    expect(estado).not.toMatch(/reservad|correta|totais/);
+    for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
+      const telao = await (await quem.professor.pedir(`/professor/aula/${ids.encontro}/telao`, { headers })).text();
+      expect(telao).not.toMatch(/anotacao-reservada|explicacao-reservada|correta/);
+    }
+  });
+
+  test("o voto é de quem está na sessão, e o comando não vale para a aula de outro encontro", async () => {
+    expect((await voto(quem.alunoA, api("/voto"))).status).toBe(200);
+    expect(await banco.voto.findMany({ select: { userId: true } })).toEqual([{ userId: ids.A }]);
+    // O professor de outra turma manda o id desta sessão no encontro dele.
+    const outro = await banco.user.findUniqueOrThrow({ where: { email: "prof2@exemplo.test" } });
+    const curso = await banco.course.findUniqueOrThrow({ where: { slug: "fun-code" } });
+    const dele = await banco.cohort.create({ data: { nome: "Turma do outro", courseId: curso.id, instrutorId: outro.id, encontros: { create: { ordem: 1, data: new Date() } } }, include: { encontros: true } });
+    const antes = await banco.liveSession.findUniqueOrThrow({ where: { id: ids.sessao } });
+    for (const acao of ["ir", "encerrar-votacao", "encerrar"]) expect((await comando(quem.outroProfessor, `/api/aula/${dele.encontros[0]!.id}/professor`, { acao, passo: 1 })).status).toBe(200);
+    expect(await banco.liveSession.findUniqueOrThrow({ where: { id: ids.sessao } })).toEqual(antes);
+    expect(await banco.votacao.count({ where: { encerradaEm: null } })).toBe(1);
+  });
+
+  test("quem sai da turma perde a aula e o resumo", async () => {
+    await banco.liveSession.update({ where: { id: ids.sessao }, data: { encerradaEm: new Date() } });
+    expect(await quem.alunoA.vai(`/app/aula/${ids.encontro}`)).toBe("200");
+    for (const n of ["alunoB", "alunoSuspenso"] as const) expect(await quem[n].vai(`/app/aula/${ids.encontro}`), n).toBe("404");
+    const membro = await banco.cohortMember.findFirstOrThrow({ where: { userId: ids.A, cohortId: ids.turma } });
+    await banco.cohortMember.delete({ where: { id: membro.id } });
+    expect([await quem.alunoA.vai(`/app/aula/${ids.encontro}`), (await quem.alunoA.pedir(api())).status]).toEqual(["404", 404]);
+    await banco.cohortMember.create({ data: { userId: ids.A, cohortId: ids.turma } });
   });
 });
 

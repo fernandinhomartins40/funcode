@@ -10,6 +10,7 @@
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "aula:longa": "vitest run testes/aula-30.test.ts --mode longa",
     "check": "pnpm run build && pnpm run typecheck && pnpm run test"
   },
   "dependencies": {
