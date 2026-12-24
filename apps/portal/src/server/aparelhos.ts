@@ -1,7 +1,7 @@
 // Computadores do aluno: parear, revogar e o progresso que o Codey manda por HTTP.
 // A chave nasce no PC e fica no cofre dele. Aqui só entra e só se guarda o resumo (SHA-256) dela.
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { chaveAparelho, LETRAS_DO_CODIGO, lerCodigo, TAMANHO_DO_CODIGO, VALIDADE_DO_CODIGO_MS, type MensagemDoCodey } from "@funcode/contratos";
+import { chaveAparelho, LETRAS_DO_CODIGO, lerCodigo, TAMANHO_DO_CODIGO, VALIDADE_DO_CODIGO_MS, type MensagemDoCodey, type ProjetoNoGithub } from "@funcode/contratos";
 import { prisma, type Prisma } from "@funcode/db";
 
 export const MAXIMO_DE_COMPUTADORES = 5;
@@ -145,4 +145,9 @@ export async function atividadeDe(userId: string) {
   const linhas = await prisma.registroPonte.findMany({ where: { userId }, orderBy: { criadoEm: "desc" }, take: 6, select: { id: true, dispositivoId: true, acao: true, tipo: true, criadoEm: true } });
   const nomes = await prisma.dispositivo.findMany({ where: { userId, id: { in: linhas.flatMap((l) => l.dispositivoId ?? []) } }, select: { id: true, nomePc: true } });
   return linhas.map((l) => ({ ...l, nomePc: nomes.find((n) => n.id === l.dispositivoId)?.nomePc ?? "Computador" }));
+}
+
+/** O link do repositório num projeto que o aluno já tem. Devolve false se ele não existe. */
+export async function guardarRepositorio(userId: string, m: ProjetoNoGithub): Promise<boolean> {
+  return (await prisma.projetoAluno.updateMany({ where: { userId, nome: m.projeto }, data: { linkGithub: m.github } })).count > 0;
 }

@@ -37,6 +37,7 @@ const PUBLICAS = [
   "/api/codey/parear",
   "/api/codey/passe",
   "/api/codey/progresso",
+  "/api/codey/projeto",
   "/api/fuse-admin/v1/[...rota]",
   "/api/health",
   "/api/pagamentos/aviso",
@@ -284,6 +285,23 @@ describe("rotas do Codey", () => {
     expect(await deA()).toEqual(antes);
     expect(await banco.progressoMissao.count({ where: { userId: ids.B } })).toBe(1);
     expect((await (await quem.anonimo.pedir("/api/codey/progresso", com(chaves.A))).json()).passos).toMatchObject([{ projeto: "Projeto da Alfa", missao: { passo: 1 } }]);
+  });
+
+  test("link do repositório: só com a chave, só no projeto do dono dela e só endereço do GitHub", async () => {
+    const link = { versao: 1, tipo: "projeto-no-github", projeto: "Projeto da Alfa", github: "https://github.com/aluna-alfa/minha-pagina" };
+    const mandar = (n: Navegador, chave: string | null, corpo: object = link) => n.pedir("/api/codey/projeto", com(chave, { method: "POST", body: JSON.stringify(corpo) }));
+    const deA = () => banco.projetoAluno.findFirstOrThrow({ where: { userId: ids.A } });
+    for (const n of ["anonimo", "alunoA", "admin"] as const) for (const chave of [null, "x", `fcd_${"a".repeat(43)}`]) expect((await mandar(quem[n], chave)).status, n).toBe(401);
+    expect((await mandar(quem.anonimo, chaves.suspenso)).status).toBe(403);
+    // B tem um projeto com o mesmo nome: o link vai para o dele, nunca para o de A.
+    expect((await mandar(quem.alunoA, chaves.B)).status).toBe(200);
+    expect((await deA()).linkGithub).toBeNull();
+    expect((await mandar(quem.anonimo, chaves.B, { ...link, projeto: "Não existe" })).status).toBe(409);
+    expect(await banco.projetoAluno.count({ where: { userId: ids.B } })).toBe(1);
+    for (const ruim of [{ github: "https://github.com.mau.test/a/b" }, { github: "http://github.com/a/b" }, { github: "https://x:y@github.com/a/b" }, { github: "https://github.com/a/b/tree/main" }, { github: "javascript:alert(1)" }, { userId: ids.A }, { frase: "Cria a página" }, { arquivos: ["a.txt"] }])
+      expect((await mandar(quem.anonimo, chaves.A, { ...link, ...ruim })).status, JSON.stringify(ruim)).toBe(400);
+    expect((await mandar(quem.anonimo, chaves.A)).status).toBe(200);
+    expect((await deA()).linkGithub).toBe(link.github);
   });
 
   test("bilhete da ponte: só com sessão que vale, e sempre da própria pessoa", async () => {
