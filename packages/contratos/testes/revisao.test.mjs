@@ -4,7 +4,7 @@ import test from "node:test";
 import { arquivoDoProjeto, exercicio, lerDaNuvem, lerDoCodey, limparParaNuvem, nomeProjeto } from "@funcode/contratos";
 
 const fala = (texto) => lerDoCodey(JSON.stringify({ versao: 1, tipo: "fala", autor: "ia", texto })).ok;
-const mandar = (texto) => lerDaNuvem(JSON.stringify({ versao: 1, tipo: "mandar-mensagem", texto })).ok;
+const mandar = (texto) => lerDaNuvem(JSON.stringify({ versao: 1, tipo: "mandar-mensagem", projeto: "Jogo", texto })).ok;
 
 test("caractere invisível não esconde comando do CLI, caminho nem bloco de código", () => {
   for (const cp of [0x200b, 0x200d, 0x200e, 0x2060, 0xfeff, 0xad, 0x34f, 0x61c, 0x180e, 0x2800, 0x3164, 0xfe0f, 0xe0020]) {

@@ -110,10 +110,12 @@ export const mensagemDaNuvem = z.discriminatedUnion("tipo", [
   z.strictObject({
     ...cabecalho,
     tipo: z.literal("mandar-mensagem"),
+    /** O projeto que a pessoa estava vendo. O Codey recusa se não for o aberto no PC. */
+    projeto: nomeProjeto,
     /** "/" e "!" no começo são comandos do CLI (trocar conta, mudar modelo, rodar no terminal). */
     texto: texto(MAXIMO_FALA).refine((t) => !/^\s*[/!]/.test(semIgnoraveis(t)), "Comando do CLI não pode vir de longe"),
   }),
-  z.strictObject({ ...cabecalho, tipo: z.literal("parar") }),
+  z.strictObject({ ...cabecalho, tipo: z.literal("parar"), projeto: nomeProjeto }),
   z.strictObject({
     ...cabecalho,
     tipo: z.literal("abrir-missao"),
@@ -129,7 +131,8 @@ export type MensagemDaNuvem = z.infer<typeof mensagemDaNuvem>;
 export type MotivoRecusa = "grande-demais" | "json-invalido" | "versao-desconhecida" | "mensagem-invalida";
 export type Leitura<T> = { ok: true; mensagem: T } | { ok: false; motivo: MotivoRecusa };
 
-function ler<T>(esquema: z.ZodType<T>, bruto: string | Uint8Array): Leitura<T> {
+/** Uso interno dos contratos: quem recebe mensagem chama uma das funções `lerDo...` ou `lerDa...`. */
+export function ler<T>(esquema: z.ZodType<T>, bruto: string | Uint8Array): Leitura<T> {
   // Em UTF-8 nunca há menos bytes que unidades UTF-16: um texto enorme cai aqui sem ser copiado.
   if (bruto.length > MAXIMO_BYTES_MENSAGEM) return { ok: false, motivo: "grande-demais" };
   if (typeof bruto === "string" && new TextEncoder().encode(bruto).length > MAXIMO_BYTES_MENSAGEM) {

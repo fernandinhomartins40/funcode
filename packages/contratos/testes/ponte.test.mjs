@@ -26,8 +26,8 @@ const doCodey = {
 };
 const daNuvem = {
   "responder-pedido": { versao: 1, tipo: "responder-pedido", pedido, resposta: "permitir" },
-  "mandar-mensagem": { versao: 1, tipo: "mandar-mensagem", texto: "Coloque um placar com os 10 melhores" },
-  parar: { versao: 1, tipo: "parar" },
+  "mandar-mensagem": { versao: 1, tipo: "mandar-mensagem", projeto: "Corrida espacial", texto: "Coloque um placar com os 10 melhores" },
+  parar: { versao: 1, tipo: "parar", projeto: "Corrida espacial" },
   "abrir-missao": { versao: 1, tipo: "abrir-missao", missao: { id: "s07-m1", versao: 1 } },
 };
 const lados = [
@@ -69,7 +69,7 @@ test("recusa campo extra, também no objeto de dentro", () => {
         recusa(ler, { ...mensagem, [extra]: "x" });
       if (mensagem.missao) recusa(ler, { ...mensagem, missao: { ...mensagem.missao, arquivo: "x" } });
     }
-  recusa(lerDaNuvem, '{"versao":1,"tipo":"parar","__proto__":{"comando":"x"}}');
+  recusa(lerDaNuvem, '{"versao":1,"tipo":"parar","projeto":"Jogo","__proto__":{"comando":"x"}}');
 });
 
 test("recusa campo faltando", () => {
@@ -79,6 +79,11 @@ test("recusa campo faltando", () => {
         const { [campo]: _, ...resto } = mensagem;
         recusa(ler, resto);
       }
+});
+
+test("mandar-mensagem e parar dizem o projeto, e só pelo nome", () => {
+  for (const mensagem of [daNuvem["mandar-mensagem"], daNuvem.parar])
+    for (const projeto of [undefined, null, "", " ", "C:\\jogo", "../outro", "a".repeat(81)]) recusa(lerDaNuvem, { ...mensagem, projeto });
 });
 
 test("recusa outra versão do protocolo", () => {

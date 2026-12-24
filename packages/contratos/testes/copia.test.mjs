@@ -17,7 +17,7 @@ test("a cópia compilada roda fora do workspace, só com o Zod", (t) => {
   writeFileSync(
     join(fora, "app.js"),
     `import { lerDaNuvem } from "./contratos/index.js";
-     console.log(lerDaNuvem('{"versao":1,"tipo":"parar"}').ok);`,
+     console.log(lerDaNuvem('{"versao":1,"tipo":"parar","projeto":"Jogo"}').ok);`,
   );
   const saida = execFileSync(process.execPath, ["app.js"], { cwd: fora, encoding: "utf8" });
   assert.equal(saida.trim(), "true");
