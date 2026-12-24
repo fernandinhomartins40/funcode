@@ -12,8 +12,8 @@ import { posicoes } from "@/lib/orbita";
 import { MeExplica } from "./MeExplica";
 import { TextoDoPedido } from "./TextoDoPedido";
 import { CicloPedido } from "./CicloPedido";
-import type { MissaoNaTela } from "@/lib/ensino";
-import { anelDoGuia, faseDoCiclo } from "../../../src/ensino/anel";
+import type { MissaoNoProjeto, Missoes } from "@/lib/ensino";
+import { anelDaMissao, faseDoCiclo } from "../../../src/ensino/anel";
 
 const ROTULO: Record<EstadoNucleo, string> = { espera: "Em espera", ouvindo: "Ouvindo", pensando: "Pensando", falando: "Falando" };
 const NUMEROS = ["Nenhum", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez"];
@@ -81,9 +81,10 @@ export function Central({
   semConta,
   onContas,
   guia,
-  missao: m,
-  onOficina,
-  onExercicios,
+  missoes,
+  onContinuar,
+  onComecar,
+  onMissoes,
   reserva,
 }: {
   projetos: ProjetoResumo[];
@@ -102,9 +103,10 @@ export function Central({
   semConta: boolean; // nenhuma IA conectada: o Início convida a conectar
   onContas: () => void;
   guia: boolean;
-  missao: MissaoNaTela;
-  onOficina: () => void;
-  onExercicios: () => void;
+  missoes: Pick<Missoes, "carregou" | "emAndamento" | "proxima" | "semanaDe" | "marco">;
+  onContinuar: (m: MissaoNoProjeto) => void;
+  onComecar: (missao: string) => void;
+  onMissoes: () => void;
   reserva: number; // altura do cartão do Codey, para a fala não ficar por baixo dele
 }) {
   const palco = useRef<HTMLElement>(null);
@@ -145,6 +147,7 @@ export function Central({
   }
   const SETAS: Record<string, [number, number]> = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
 
+  const m = missoes.emAndamento[0]; // a última em que ele mexeu
   // ---------- Núcleo ----------
   const nucleo = useRef<ReturnType<typeof criarNucleo> | null>(null);
   useEffect(() => {
@@ -169,12 +172,12 @@ export function Central({
       cy: lugar.cy,
       r: lugar.r,
       linhas: orbita.map((p, i) => ({ ...lugar.pontos[i], ias: iasDo(p), ativas: trabalhando(p) })).filter((_, i) => !lugar.celular || soltos[orbita[i].id]),
-      anel: anelDoGuia(guia, m.missao, m.passo, m.feitos),
+      anel: anelDaMissao(guia, m),
     });
   });
 
   // ---------- Legenda ----------
-  const { pergunta, ultima, recente } = useResposta(a);
+  const { pergunta, ultima, recente } = useResposta(a, missoes.marco);
   const convidar = semConta && estado === "espera";
   const fala = convidar
     ? "Conecte a sua IA para conversar e criar."
@@ -203,14 +206,14 @@ export function Central({
   // Aviso da voz: aparece uma vez, com "Agora não". Depois disso o microfone e os Ajustes continuam oferecendo.
   const [vozAdiada, setVozAdiada] = useState(() => localStorage.getItem("voz-aviso") === "nao");
   const fase = faseDoCiclo({ planejando: false, trabalhando: projetos.some((p) => trabalhando(p).length > 0) });
-  const passo = m.missao.passos[m.passo];
+  const proxima = m ? undefined : missoes.proxima();
   const cantos = !reserva && !pede;
 
   return (
     <main className={`central${cantos ? " com-cantos" : ""}${tamanho.h > 0 && ((reserva > 0 && tamanho.h < 260) || !lugar.cabe) ? " apertado" : ""}`} data-estado={estado}>
       <h1 className="sr-only">Início</h1>
       <section className="palco" ref={palco} aria-label="Codey e os projetos">
-        <canvas ref={tela} className="nucleo" role="img" aria-label={`Codey: ${ROTULO[estado].toLowerCase()}${guia ? `. Anel: passo ${m.passo + 1} de ${m.missao.passos.length} da missão de exemplo` : ""}`} />
+        <canvas ref={tela} className="nucleo" role="img" aria-label={`Codey: ${ROTULO[estado].toLowerCase()}${m ? `. Anel: ${m.feitos.length} de ${m.missao.passos.length} passos da missão ${m.missao.titulo}` : ""}`} />
         {tamanho.w > 0 &&
           orbita.map((p, i) => {
             const ativas = trabalhando(p);
@@ -294,8 +297,14 @@ export function Central({
               Conectar a IA
             </button>
           )}
+          {/* Sem lugar para os cartões dos cantos, a missão entra aqui. */}
+          {!convidar && !pede && (m || proxima) && (
+            <button type="button" className="botao claro missao-estreita" onClick={() => (m ? onContinuar(m) : onComecar(proxima!.id))}>
+              {m ? `Continuar: ${m.missao.titulo}` : `Começar: ${proxima!.titulo}`}
+            </button>
+          )}
           {projetos.length === 0 && (
-            <button type="button" className={`botao${convidar ? "" : " claro"}`} onClick={onNovo}>
+            <button type="button" className={`botao${convidar || proxima ? "" : " claro"}`} onClick={onNovo}>
               <FolderPlus size={16} aria-hidden="true" /> Novo projeto
             </button>
           )}
@@ -321,20 +330,42 @@ export function Central({
             </div>
           )}
         </div>
-        {cantos && (
+        {cantos && missoes.carregou && (
           <>
             <section className="canto proximo-passo vidro" aria-label="Próximo passo">
-              <p>
-                <span className="selo-exemplo">Exemplo</span>
-              </p>
-              <h2>{guia ? passo.titulo : m.missao.titulo}</h2>
-              <p>{guia ? `Passo ${m.passo + 1} de ${m.missao.passos.length} da missão ${m.missao.titulo}.` : "Você está sem guia. A missão continua lá quando quiser."}</p>
+              {m ? (
+                <>
+                  <p>
+                    {m.missao.titulo}, {m.feitos.length} de {m.missao.passos.length} passos
+                  </p>
+                  <h2>{guia ? m.missao.passos[m.atual].titulo : m.missao.titulo}</h2>
+                  <p>{guia ? m.missao.passos[m.atual].fazer : `Continua no projeto ${projetos.find((p) => p.id === m.projetoId)?.nome ?? "dela"}, do seu jeito.`}</p>
+                </>
+              ) : proxima ? (
+                <>
+                  <p>Semana {missoes.semanaDe(proxima.id)?.numero}, próxima missão</p>
+                  <h2>{proxima.titulo}</h2>
+                  <p>{proxima.passos.length} passos. No fim, o projeto fica no seu computador.</p>
+                </>
+              ) : (
+                <>
+                  <h2>Missões em dia</h2>
+                  <p>Você fez as que já chegaram. As próximas semanas vêm nas próximas versões do Codey.</p>
+                </>
+              )}
               <div className="botoes">
-                <button type="button" className="botao claro" onClick={onOficina}>
-                  Abrir na Oficina
-                </button>
-                <button type="button" className="botao" onClick={onExercicios}>
-                  Exercícios
+                {m && (
+                  <button type="button" className="botao claro" onClick={() => onContinuar(m)}>
+                    Continuar
+                  </button>
+                )}
+                {proxima && (
+                  <button type="button" className="botao claro" onClick={() => onComecar(proxima.id)}>
+                    Começar
+                  </button>
+                )}
+                <button type="button" className="botao" onClick={onMissoes}>
+                  Ver a trilha
                 </button>
               </div>
             </section>

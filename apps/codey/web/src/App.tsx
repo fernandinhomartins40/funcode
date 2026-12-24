@@ -21,7 +21,8 @@ import { CartaoCodey } from "@/components/CartaoCodey";
 import { Fundo } from "@/components/Fundo";
 import { OficinaExemplo } from "@/components/OficinaExemplo";
 import { Exercicios } from "@/components/Exercicios";
-import { useGuia, useMissao } from "@/lib/ensino";
+import { ComecarMissao, Missoes } from "@/components/Missoes";
+import { useMissaoExemplo, useMissoes, type MissaoNoProjeto } from "@/lib/ensino";
 import { Topo, type Aba } from "@/components/Topo";
 import { ConviteMissao } from "@/components/Portal";
 import { usePortal } from "@/lib/portal";
@@ -37,7 +38,7 @@ const projetoDoHash = () => decodeURIComponent(location.hash.match(/^#projeto-(.
 // Início é a primeira tela; as outras ficam no hash, como o projeto aberto.
 const secaoDoHash = () => SECOES.find(([id]) => location.hash === `#${id}`)?.[0]; // partes de Ajustes
 const abaDoHash = (): Aba =>
-  projetoDoHash() || location.hash === "#projetos" ? "projetos" : location.hash === "#oficina" ? "oficina" : location.hash === "#exercicios" ? "exercicios" : secaoDoHash() ? "contas" : "central";
+  projetoDoHash() || location.hash === "#projetos" ? "projetos" : location.hash === "#missoes" ? "missoes" : location.hash === "#oficina" ? "oficina" : location.hash === "#exercicios" ? "exercicios" : secaoDoHash() ? "contas" : "central";
 const campoDeTexto = (el: Element | null) =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el as HTMLElement | null)?.isContentEditable;
 
@@ -119,8 +120,10 @@ export default function App() {
   const login = useLogin(estado?.perfis ?? [], recarregar);
   const primeiroUso = useInicio(!!estado);
   const [focarPedido, setFocarPedido] = useState(false); // fim das boas-vindas: foco no campo do projeto
-  const [guia, setGuia] = useGuia();
-  const missao = useMissao();
+  const missoes = useMissoes();
+  const { guia, mudarGuia: setGuia } = missoes;
+  const exemplo = useMissaoExemplo();
+  const [comecando, setComecando] = useState<string>(); // missão com a gaveta de começar aberta
   const portal = usePortal();
   const [vistoRevogado, setVistoRevogado] = useState(false);
   const revogado = portal.estado?.aviso === "revogado";
@@ -140,6 +143,15 @@ export default function App() {
   const novoProjeto = () => assistente.enviarTexto("cria um projeto novo"); // o cartão do Codey pergunta o nome ou a pasta
   // A aba Oficina volta ao projeto em uso; sem projeto, abre a missão de exemplo.
   const irNaAba = (a: Aba) => (a === "oficina" && emUso ? abrir(emUso.id) : irPara(a));
+  const abrirMissao = async (m: MissaoNoProjeto) => {
+    // Voltar a uma missão que o projeto não estava mostrando muda qual está aberta nele; nada é zerado.
+    if (m.aberta || (await missoes.comecar({ missao: m.missao.id, projetoId: m.projetoId }))) abrir(m.projetoId);
+  };
+  const continuarOuComecar = (id: string) => {
+    const jaTem = missoes.andamentos.find((a) => a.missao.id === id && !a.terminou);
+    if (jaTem) void abrirMissao(jaTem);
+    else setComecando(id);
+  };
   const irParaSecao = (s: Secao) => {
     setSecao(s);
     setAba("contas");
@@ -372,9 +384,10 @@ export default function App() {
           semConta={!!estado && !estado.perfis.some((p) => p.logado !== false)}
           onContas={() => irPara("contas")}
           guia={guia}
-          missao={missao}
-          onOficina={() => irPara("oficina")}
-          onExercicios={() => irPara("exercicios")}
+          missoes={missoes}
+          onContinuar={(m) => void abrirMissao(m)}
+          onComecar={setComecando}
+          onMissoes={() => irPara("missoes")}
           reserva={assistente.cartao ? alturaCartao : 0}
           onProjetos={() => irPara("projetos")}
           pendencia={
@@ -400,10 +413,12 @@ export default function App() {
           primeiroUso={primeiroUso}
           portal={portal}
         />
+      ) : aba === "missoes" ? (
+        <Missoes dados={missoes} projetos={projetos} onComecar={setComecando} onAbrir={(m) => void abrirMissao(m)} />
       ) : aba === "oficina" ? (
-        <OficinaExemplo m={missao} guia={guia} onNovo={novoProjeto} onProjetos={() => irPara("projetos")} temProjetos={projetos.length > 0} />
+        <OficinaExemplo m={exemplo} guia={guia} onNovo={novoProjeto} onProjetos={() => irPara("projetos")} temProjetos={projetos.length > 0} />
       ) : aba === "exercicios" ? (
-        <Exercicios exercicios={missao.exercicios} />
+        <Exercicios exercicios={exemplo.exercicios} />
       ) : aberto ? (
         <ProjetoAberto
           key={aberto.id}
@@ -427,7 +442,9 @@ export default function App() {
           onEntrar={entrar}
           focarPedido={focarPedido}
           onFocado={() => setFocarPedido(false)}
-          guia={guia}
+          missoes={missoes}
+          onProxima={setComecando}
+          onMissoes={() => irPara("missoes")}
           onExemplo={() => irPara("oficina")}
         />
       ) : projetos.length > 0 ? (
@@ -448,14 +465,27 @@ export default function App() {
       )}
 
       {assistente.cartao && <CartaoCodey key={assistente.cartao.id} cartao={assistente.cartao} onEscolher={assistente.escolher} onFechar={assistente.fecharCartao} onAltura={setAlturaCartao} />}
-      {!assistente.cartao && portal.estado?.missao && (
+      <ComecarMissao
+        missao={comecando ? missoes.achar(comecando) : undefined}
+        dados={missoes}
+        projetos={projetos}
+        perfis={estado?.perfis ?? []}
+        onFechar={() => setComecando(undefined)}
+        onContas={() => (setComecando(undefined), irPara("contas"))}
+        onComecou={(id) => {
+          setComecando(undefined);
+          abrir(id);
+        }}
+      />
+      {!assistente.cartao && !comecando && portal.estado?.missao && (
         <ConviteMissao
           key={portal.estado.missao.id}
           missao={portal.estado.missao}
           onFechar={() => void portal.pedir("missao")}
           onAbrir={() => {
+            const id = portal.estado!.missao!.id;
             void portal.pedir("missao");
-            irPara("oficina");
+            continuarOuComecar(id);
           }}
         />
       )}
@@ -465,7 +495,8 @@ export default function App() {
           <CommandEmpty>Nenhum projeto encontrado.</CommandEmpty>
           {[
             { nome: "Novo projeto", acao: novoProjeto },
-            { nome: "Missão de exemplo", acao: () => irPara("oficina") },
+            { nome: "Missões", acao: () => irPara("missoes") },
+            { nome: "Oficina de exemplo", acao: () => irPara("oficina") },
             { nome: "Exercícios", acao: () => irPara("exercicios") },
             { nome: "Contas", acao: () => irPara("contas") },
             { nome: "Conectar ao portal", acao: () => irParaSecao("portal") },

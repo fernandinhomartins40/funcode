@@ -21,20 +21,87 @@ const agente = { provedor: "claude", perfil: "a", status: "aguardando_permissao"
 const projeto = { id: "loja", nome: "Loja", pasta: "C:\\loja", prioridade: 1, status: "aguardando_permissao", atividade: "", permissoes: [pedido], agentes: [agente] };
 const assistente = { fase: "parado", falas: [], estado: { preferencias: {} } };
 
-test("projeto seu, sem missão: o guia diz isso e não mostra os passos do exemplo", async () => {
+/** O conteúdo de verdade, montado como a tela monta, com o progresso que o teste quiser. */
+async function missoes(andamentos: object[] = [], guia = true) {
+  const { montarMissoes } = await vite.ssrLoadModule("/src/lib/ensino.ts");
+  const { carregarCatalogo } = await import("./ensino/conteudo.js");
+  const semanas = carregarCatalogo().semanas.map((s) => ({ ...s, missoes: s.missoes.map((m) => ({ ...m, disponivel: true })) }));
+  return { ...montarMissoes(semanas, { guia, andamentos }), guia, carregou: true, marcar: async () => true, mudarGuia: nada, comecar: async () => undefined };
+}
+const andamento = (x: object = {}) => ({ projetoId: "loja", missao: "s01-m1", versao: 1, feitos: [0], atual: 1, terminou: false, aberta: true, mexeu: "2026-01-01T00:00:00.000Z", ...x });
+async function telaDoProjeto(dados: object) {
   const { ProjetoAberto } = await vite.ssrLoadModule("/src/components/ProjetoAberto.tsx");
+  return renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, missoes: dados, onProxima: nada, onMissoes: nada, onExemplo: nada }));
+}
+
+test("projeto seu, sem missão: o guia diz isso e leva à trilha", async () => {
   const { MISSAO_EXEMPLO } = await import("./ensino/exemplo.js");
-  const missao = { missao: MISSAO_EXEMPLO, passo: 0, irPara: nada, feitos: [], exercicios: [] };
-  const html = renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, guia: true, missao, onExemplo: nada }));
+  const html = await telaDoProjeto(await missoes());
   for (const p of MISSAO_EXEMPLO.passos) assert.ok(!html.includes(p.titulo), p.titulo);
   assert.match(html, /Este projeto não tem missão/);
-  assert.match(html, /Abrir a missão de exemplo/);
+  assert.match(html, /Ver as missões/);
+});
+
+test("com guia: o passo de agora mostra o que fazer, o motivo, a dica e o pedido pronto", async () => {
+  const html = await telaDoProjeto(await missoes([andamento()]));
+  assert.match(html, /1 de 4 passos feitos/);
+  assert.match(html, /Passo 2 de 4/);
+  for (const t of ["Por quê:", "Ver uma dica", "Levar para a conversa", "Peça a página"]) assert.ok(html.includes(t), t);
+});
+
+test("sem guia: a mesma tela, com a esfera e os passos que a prova fechou", async () => {
+  const html = await telaDoProjeto(await missoes([andamento()], false));
+  assert.match(html, /1 de 4 passos feitos/);
+  assert.match(html, /<canvas/);
+  for (const t of ["Por quê:", "Levar para a conversa", "Ver uma dica"]) assert.ok(!html.includes(t), t);
+  assert.match(html, /Já fiz: Teste cada item/); // o que só o aluno sabe ele ainda marca
+});
+
+test("fim da missão: comemora e mostra a próxima da trilha", async () => {
+  const html = await telaDoProjeto(await missoes([andamento({ feitos: [0, 1, 2, 3], atual: -1, terminou: true })]));
+  assert.match(html, /Missão completa/);
+  assert.match(html, /A próxima da trilha é Três versões no GitHub/);
+});
+
+test("Missões: a semana 1 dá para começar; as sem missão escrita aparecem como ainda não disponíveis", async () => {
+  const { Missoes } = await vite.ssrLoadModule("/src/components/Missoes.tsx");
+  const dados = await missoes([andamento()]);
+  const html: string = renderToStaticMarkup(createElement(Missoes, { dados, projetos: [projeto], onComecar: nada, onAbrir: nada }));
+  assert.match(html, /Em Loja\. Falta: Peça a página/);
+  assert.match(html, /Começar de novo: Sua primeira página/);
+  assert.match(html, /Começar: Três versões no GitHub/);
+  const depois = html.slice(html.indexOf("Ainda não disponíveis"));
+  assert.equal(depois.match(/<li/g)?.length, dados.semanas.filter((s: { missoes: unknown[] }) => !s.missoes.length).length);
+  assert.ok(!depois.includes("<button"));
+});
+
+test("montarMissoes: próxima, continuar, terminada e progresso de missão que este Codey não tem", async () => {
+  const d = await missoes([andamento({ feitos: [0, 1, 2, 3], atual: -1, terminou: true }), andamento({ projetoId: "outro" }), andamento({ projetoId: "x", missao: "s99-m1" })]);
+  assert.equal(d.andamentos.length, 2);
+  assert.deepEqual(d.emAndamento.map((m: { projetoId: string }) => m.projetoId), ["outro"]);
+  assert.ok(d.terminada("s01-m1"));
+  assert.equal(d.proxima()?.id, "s01-m2");
+  assert.equal(d.proxima("s01-m2")?.id, undefined);
+  assert.equal(d.projetoAnterior("s01-m2"), "loja");
+});
+
+test("anel da missão: sem guia os passos feitos acendem igual, só não aponta o de agora", async () => {
+  const { anelDaMissao } = await import("./ensino/anel.js");
+  const m = (await missoes([andamento()])).doProjeto("loja");
+  assert.deepEqual(anelDaMissao(true, m), { total: 4, atual: 1, feitos: [0] });
+  assert.deepEqual(anelDaMissao(false, m), { total: 4, atual: -1, feitos: [0] });
+  assert.equal(anelDaMissao(true, undefined), undefined);
+});
+
+test("próximo passo: reconhece as formas de perguntar e deixa os pedidos de verdade para a IA", async () => {
+  const { pedeProximoPasso } = await import("./jarvis/proximo-passo.js");
+  for (const t of ["Próximo passo", "Codey, qual é o próximo passo?", "o que eu faço agora?", "Qual a minha próxima missão, por favor", "e agora?"]) assert.ok(pedeProximoPasso(t), t);
+  for (const t of ["Faça o próximo passo do plano", "crie um botão de próximo passo", "agora mude a cor", "próximo passo: criar o rodapé"]) assert.ok(!pedeProximoPasso(t), t);
 });
 
 test("pedido no Início: o comando aparece inteiro e com a marca que o teclado procura", async () => {
   const { Central } = await vite.ssrLoadModule("/src/components/Central.tsx");
-  const { MISSAO_EXEMPLO } = await import("./ensino/exemplo.js");
-  const html = renderToStaticMarkup(createElement(Central, { projetos: [projeto], perfis: [], assistente, conectado: true, onEscolher: nada, onMic: nada, onAbrir: nada, onNovo: nada, onProjetos: nada, onBaixarVoz: nada, semConta: false, onContas: nada, guia: true, missao: { missao: MISSAO_EXEMPLO, passo: 0, irPara: nada, feitos: [], exercicios: [] }, onOficina: nada, onExercicios: nada, reserva: 0 }));
+  const html = renderToStaticMarkup(createElement(Central, { projetos: [projeto], perfis: [], assistente, conectado: true, onEscolher: nada, onMic: nada, onAbrir: nada, onNovo: nada, onProjetos: nada, onBaixarVoz: nada, semConta: false, onContas: nada, missoes: await missoes(), onContinuar: nada, onComecar: nada, onMissoes: nada, reserva: 0 }));
   assert.match(html, /<code[^>]*>[^<]*rm -rf segredo-no-fim[^<]*<\/code>/);
   assert.match(html, /data-pid="p1"/);
 });

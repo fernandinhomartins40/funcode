@@ -86,10 +86,13 @@
 .cabeca-prefs h2 { flex: 1; margin: 0; font: 600 16px "Sora", sans-serif; }
 .pendencia .assistente { border: 0; background: none; }
 .barra { display: flex; align-items: center; gap: 8px; flex: none; width: min(680px, calc(100% - 24px)); margin: 8px auto 18px; padding: 7px; border-radius: 99px; }
-.barra input { flex: 1; min-width: 0; padding: 10px 6px; border: 0; background: transparent; font-size: 16px; outline: none; }
-.casca .barra input:focus-visible { outline: none; }
+:is(.barra input, .barra textarea) { flex: 1; min-width: 0; padding: 10px 6px; border: 0; background: transparent; font-size: 16px; outline: none; }
+.barra textarea { max-height: min(9lh, 34vh); color: inherit; font-family: inherit; line-height: 1.5; resize: none; field-sizing: content; }
+/* Com mais de uma linha, os botões ficam embaixo e o canto deixa de ser meia-lua. */
+.barra:has(textarea) { align-items: flex-end; border-radius: 30px; }
+.casca .barra :is(input, textarea):focus-visible { outline: none; }
 .barra:focus-within { box-shadow: 0 0 0 2px var(--lima), 0 12px 34px -12px rgba(0, 0, 0, .7) !important; }
-.barra input::placeholder { color: var(--c-ink3); }
+.barra :is(input, textarea)::placeholder { color: var(--c-ink3); }
 
 .veu { position: fixed; inset: 0; z-index: 29; background: rgba(2, 3, 8, .35); opacity: 0; pointer-events: none; transition: opacity .3s; }
 .veu[data-aberta="true"] { opacity: 1; pointer-events: auto; }

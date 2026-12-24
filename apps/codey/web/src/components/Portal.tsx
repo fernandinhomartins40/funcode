@@ -272,7 +272,7 @@ export function ConviteMissao({ missao, onAbrir, onFechar }: { missao: NonNullab
         </span>
         <div>
           <h2>{missao.titulo ? `Abrir a missão ${missao.titulo}?` : "Missão ainda não disponível"}</h2>
-          <p>{missao.titulo ? "Você escolheu esta missão no portal. É a de exemplo, para conhecer a Oficina." : `O portal pediu a missão ${missao.id}, que este Codey ainda não tem. Atualize o app e tente de novo.`}</p>
+          <p>{missao.titulo ? "Você escolheu esta missão no portal. O Codey mostra onde ela vai ficar antes de criar qualquer coisa." : `O portal pediu a missão ${missao.id}, que este Codey ainda não tem. Atualize o app e tente de novo.`}</p>
         </div>
         <button type="button" className="redondo menor" aria-label="Fechar" onClick={onFechar}>
           <X size={16} aria-hidden="true" />

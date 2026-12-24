@@ -310,8 +310,14 @@ export function useAssistente(aoAbrir?: (projetoId: string) => void) {
 
 export type Assistente = ReturnType<typeof useAssistente>;
 
-/** A última resposta do Codey e a pergunta que a gerou. `recente`: dita há menos de 45 s; depois a tela volta ao resumo. */
-export function useResposta(a: Assistente) {
+/** Quando a última resposta foi dita: fica fora da tela, senão trocar de aba faria uma resposta velha parecer nova. */
+let dita = { texto: "", marco: "", ate: 0, falando: false };
+
+/**
+ * A última resposta do Codey e a pergunta que a gerou. `recente`: dita há menos de 45 s; depois a tela volta ao resumo.
+ * `marco`: quando muda (um passo de missão fechou), a resposta de antes já não vale e sai da tela.
+ */
+export function useResposta(a: Assistente, marco: string) {
   const resposta: string[] = [];
   for (let i = a.falas.length - 1; i >= 0 && a.falas[i].de === "assistente"; i--) resposta.unshift(a.falas[i].texto);
   const pergunta = a.falas.at(-1 - resposta.length);
@@ -319,10 +325,13 @@ export function useResposta(a: Assistente) {
   const [recente, setRecente] = useState(false);
   const falando = a.fase === "falando";
   useEffect(() => {
-    if (!ultima) return;
-    setRecente(true);
-    const t = setTimeout(() => setRecente(false), 45_000);
+    if (dita.texto !== ultima) dita = { texto: ultima, marco, ate: Date.now() + 45_000, falando };
+    else if (falando || dita.falando) dita = { ...dita, ate: Date.now() + 45_000, falando };
+    const falta = dita.marco === marco && ultima ? dita.ate - Date.now() : 0;
+    setRecente(falta > 0);
+    if (falta <= 0) return;
+    const t = setTimeout(() => setRecente(false), falta);
     return () => clearTimeout(t);
-  }, [ultima, falando]);
+  }, [ultima, falando, marco]);
   return { pergunta, ultima, recente: recente && !!ultima };
 }

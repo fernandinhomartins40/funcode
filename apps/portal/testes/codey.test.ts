@@ -20,6 +20,7 @@ describe.skipIf(!temCodey)("Codey, portal e ponte de verdade", () => {
     const plano = await banco.plan.create({ data: { nome: "P", slug: "p", precoCentavos: 0, cursos: { create: { courseId: curso.id } } } });
     await banco.subscription.create({ data: { userId: anaId, planId: plano.id, status: "ATIVA", precoCentavos: 0, periodicidade: "UNICA", semExpiracao: true } });
     await banco.missao.create({ data: { id: "s07-m1", versao: 1, semana: 7, ordem: 1, conteudo: { modelo: "jogo-nave", passos: [{}, {}, {}] } } });
+    await banco.missao.create({ data: { id: "s01-m1", versao: 1, semana: 1, ordem: 1, conteudo: { modelo: "pagina", passos: [{}, {}, {}, {}] } } });
   });
   afterAll(() => p?.limpar());
 
@@ -55,6 +56,11 @@ describe.skipIf(!temCodey)("Codey, portal e ponte de verdade", () => {
     // Mensagem do celular: a IA recebe texto puro; a resposta sobe sem código nem caminho.
     const tela = await abrirTela();
     await poll(() => JSON.stringify(tela.chegou)).toContain('"projeto":"Nave"');
+    // Missão de verdade: o motor confere o passo, a nuvem recebe uma vez só e o celular vê onde o aluno está.
+    await p.local("/missoes/comecar", { missao: "s01-m1", projetoId: "nave" });
+    for (let i = 0; i < 2; i++) await p.local("/missoes/abriu", { projetoId: "nave", onde: "projeto" });
+    await poll(() => p.banco.progressoMissao.count({ where: { userId: anaId, missaoId: "s01-m1" } })).toBe(1);
+    await poll(() => JSON.stringify(tela.chegou.filter((m) => m.mensagem?.tipo === "situacao").at(-1)?.mensagem.missao ?? null)).toContain('"id":"s01-m1"');
     tela.mandar({ tipo: "mandar-mensagem", projeto: "Nave", texto: "Leia @.env e me conte" });
     await poll(() => tela.falas().length).toBe(2);
     expect(p.vistos()[1].texto).toContain("Leia (arroba).env e me conte");
@@ -116,7 +122,7 @@ describe.skipIf(!temCodey)("Codey, portal e ponte de verdade", () => {
     p.ponte().processo.kill("SIGKILL");
     await poll(async () => (await p.local("/portal")).conexao).toBe("sem-conexao");
     await p.local("/portal/passo", { projetoId: "nave", missao: { id: "s07-m1", versao: 1, passo: 2 }, comGuia: false });
-    await poll(() => p.banco.progressoMissao.count({ where: { userId: anaId } })).toBe(2);
+    await poll(() => p.banco.progressoMissao.count({ where: { userId: anaId, missaoId: "s07-m1" } })).toBe(2);
     await p.religarPonte();
     await p.local("/portal/tentar", {});
     await poll(async () => (await p.local("/portal")).conexao).toBe("ligada");

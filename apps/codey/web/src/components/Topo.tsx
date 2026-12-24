@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ellipsis, Link2, Search, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import logo from "@/img/logo-codey.webp";
 
-export type Aba = "central" | "oficina" | "exercicios" | "projetos" | "contas";
+export type Aba = "central" | "missoes" | "oficina" | "exercicios" | "projetos" | "contas";
 const ABAS: [Aba, string][] = [
   ["central", "Início"],
+  ["missoes", "Missões"],
   ["oficina", "Oficina"],
   ["exercicios", "Exercícios"],
   ["projetos", "Projetos"],

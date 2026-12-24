@@ -3,6 +3,7 @@
 import { NOME_PROVEDOR } from "../motores/contrato.js";
 import type { PassoDeAgora } from "../ensino/motor.js";
 import type { ProjetoResumo, Tarefa } from "../tipos.js";
+import { PROXIMO_PASSO } from "./proximo-passo.js";
 import type { Cerebro, EventosResposta } from "./contratos.js";
 import { iasDitas, nomeDito, type Fluxos } from "./fluxos.js";
 import { controle, normalizar, pedidoDaVoz, prefixoDeProjeto, prefixoParecido, projetoParecido, projetosCitados } from "../voz/roteador.js";
@@ -41,7 +42,6 @@ const ocupado = (p: ProjetoResumo) => p.agentes.some((a) => a.status === "trabal
 const RELATORIO = /^(?:(?:o |um )?relatorio(?: geral| do dia| de hoje| dos projetos)?|(?:me )?(?:da|de|passa|manda|fala|faz|faca)(?: (?:o|um|ai o))? relatorio(?: geral| do dia| de hoje| dos projetos)?|como (?:estao|andam|vao) (?:os|meus|todos os) projetos)$/;
 const STATUS = /^(?:status|resumo|novidades|como (?:esta|estao|anda|andam|vai|vao)(?: (?:tudo|as coisas|os projetos|meus projetos|todos os projetos))?|o que (?:esta|ta) (?:acontecendo|rolando)|quem (?:esta|ta) trabalhando|(?:alguem|algum projeto|quem) precisa de mim|me (?:da|de) um resumo)$/;
 const FALTA = /^(?:o )?(?:que (?:ainda )?falta(?: fazer)?|que ficou faltando|onde (?:eu )?parei|onde paramos|plano)$/;
-const PROXIMO_PASSO = /^(?:(?:e )?(?:agora )?(?:qual|quais|me (?:diz|fala|mostra)(?: qual)?) (?:e |eh |sao )?(?:o |os |a )?(?:meu |minha )?(?:proxim[oa]s? (?:passos?|missao|etapa|tarefa))|(?:o |a )?(?:meu |minha )?proxim[oa] (?:passo|missao|etapa|tarefa)|(?:e )?(?:o )?que (?:(?:e que )?eu )?(?:faco|devo fazer|tenho (?:que|de) fazer|preciso fazer) agora|(?:e )?agora(?: o que (?:eu )?faco)?)$/;
 const DE_PROJETO = "(?: (?:no|na|do|da|para o|para a|pro|pra|o|a|em|de))?(?: projeto)? ";
 const COMO_ESTA = new RegExp(`^(?:como (?:esta|ta|anda|vai|ficou)|status|resumo|novidades)${DE_PROJETO}(.+)$`);
 const FALTA_NO = new RegExp(`^(?:o )?(?:que (?:ainda )?falta(?: fazer)?|onde (?:eu )?parei|onde paramos|plano)${DE_PROJETO}(.+)$`);

@@ -13,7 +13,10 @@ import { PedidoPermissao } from "./PedidoPermissao";
 import { Abas } from "./Abas";
 import { CicloPedido } from "./CicloPedido";
 import { VISTAS, VistaDoProjeto, type Vista } from "./VistaDoProjeto";
-import { faseDoCiclo } from "../../../src/ensino/anel";
+import { GuiaDaMissao, SemMissao } from "./GuiaDaMissao";
+import { anelDaMissao, faseDoCiclo } from "../../../src/ensino/anel";
+import { pedeProximoPasso } from "../../../src/jarvis/proximo-passo";
+import { abriuNoProjeto, type Missoes } from "@/lib/ensino";
 import { usePlano } from "@/lib/plano";
 import { grupoAtual, grupos } from "@/lib/fluxograma";
 import { useResposta, type Assistente } from "@/lib/assistente";
@@ -66,7 +69,9 @@ export function ProjetoAberto({
   onVoltar,
   focarPedido,
   onFocado,
-  guia,
+  missoes,
+  onProxima,
+  onMissoes,
   onExemplo,
 }: {
   projeto: ProjetoResumo;
@@ -86,8 +91,10 @@ export function ProjetoAberto({
   onVoltar: () => void; // todos os projetos
   focarPedido?: boolean; // veio das boas-vindas
   onFocado?: () => void;
-  guia: boolean;
-  onExemplo: () => void; // abre a missão de exemplo na Oficina
+  missoes: Pick<Missoes, "guia" | "doProjeto" | "marcar" | "proxima" | "marco">;
+  onProxima: (missao: string) => void;
+  onMissoes: () => void;
+  onExemplo: () => void; // abre a Oficina de exemplo
 }) {
   const [vista, setVista] = useState<Vista>("conversa");
   const [gaveta, setGaveta] = useState<Aberta>(null);
@@ -99,9 +106,8 @@ export function ProjetoAberto({
   const { plano, recarregar } = usePlano(p.id);
   const linha = useLinha(p.id);
   const parciais = useParciais(p.id);
-  const { ultima, recente } = useResposta(assistente);
   const conversaRef = useRef<HTMLDivElement>(null);
-  const campoRef = useRef<HTMLInputElement>(null);
+  const campoRef = useRef<HTMLTextAreaElement>(null);
   // Veio das boas-vindas: o foco cai no campo, pronto para o primeiro pedido.
   useEffect(() => {
     if (!focarPedido) return;
@@ -109,6 +115,32 @@ export function ProjetoAberto({
     onFocado?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focarPedido]);
+  const { guia } = missoes;
+  const m = missoes.doProjeto(p.id);
+  const { ultima, recente } = useResposta(assistente, missoes.marco);
+  const proxima = m && (missoes.proxima(m.missao.id) ?? missoes.proxima());
+  // Provas de "abrir": conta ao motor o que está na tela. Ele só fecha o passo que pede isso.
+  const missaoAberta = m && !m.terminou ? m.missao.id : undefined;
+  useEffect(() => {
+    if (!missaoAberta) return;
+    abriuNoProjeto(p.id, "projeto");
+    if (vista === "painel" || vista === "codigo" || vista === "historico") abriuNoProjeto(p.id, vista);
+  }, [p.id, missaoAberta, vista]);
+  /** O pedido pronto vai para o campo, sem enviar e sem apagar o que ele escrevia; o primeiro [trecho a trocar] já fica marcado. */
+  function usarPedido(pedido: string) {
+    const novo = !texto.trim() || texto.includes(pedido) ? pedido : `${texto.trimEnd()}\n\n${pedido}`;
+    setVista("conversa");
+    setNoPlano(null);
+    setTexto(novo);
+    requestAnimationFrame(() => {
+      const c = campoRef.current;
+      if (!c) return;
+      const inicio = novo.indexOf("[", novo.length - pedido.length);
+      c.focus();
+      if (inicio >= 0) c.setSelectionRange(inicio, novo.indexOf("]", inicio) + 1);
+      c.scrollTop = 0;
+    });
+  }
   const varios = p.agentes.length > 1;
   const trabalhando = p.agentes.filter((x) => x.status === "trabalhando");
   const juntos = naMesmaPasta(p);
@@ -155,6 +187,9 @@ export function ProjetoAberto({
   const fase = assistente.fase;
   const estado: EstadoNucleo = gravando ? "ouvindo" : fase === "ouvindo" || fase === "pensando" || fase === "falando" ? fase : "espera";
   const lugar = lugaresDoProjeto(tamanho.w, tamanho.h, p.agentes.length, conversando, tamanho.leg, tamanho.pe);
+  // O anel da missão passa por fora da esfera: ela encolhe um pouco para ele não encostar nas IAs nem no topo.
+  const raio = m ? lugar.r * (estreita0(tamanho.w) && conversando ? 0.76 : 0.86) : lugar.r;
+  const semLugar = tamanho.pe > 0 && lugar.legenda + tamanho.leg > tamanho.h - tamanho.pe; // o campo cresceu com um pedido longo
   // Cartões das IAs que o dono arrastou: fração da área, por projeto e por largura (computador ou celular).
   const chaveSoltos = `orbita-projeto:${p.id}:${estreita0(tamanho.w) ? "cel" : "pc"}:${conversando ? "c" : "v"}`;
   const [soltos, setSoltos] = useState<Record<string, { x: number; y: number }>>({});
@@ -187,10 +222,11 @@ export function ProjetoAberto({
       estado,
       cx: lugar.cx,
       cy: lugar.cy,
-      r: lugar.r,
+      r: raio,
       suave: !arrastando,
       tom: ultimaAtiva,
       linhas: p.agentes.map((x, i) => ({ ...lugar.pontos[i], ias: [x.provedor], ativas: agenteOcupado(x) ? [x.provedor] : [] })),
+      anel: anelDaMissao(guia, m),
     });
   });
 
@@ -236,6 +272,11 @@ export function ProjetoAberto({
   async function enviar() {
     const t = texto.trim();
     if (!t) return;
+    // "Próximo passo" com missão aberta: o app já sabe a resposta, sem gastar IA.
+    if (missaoAberta && pedeProximoPasso(t)) {
+      assistente.enviarTexto(t);
+      return setTexto("");
+    }
     // Sem menção vai ao coordenador (sem Claude nem Codex no projeto, à IA principal); com @, direto para quem foi chamado.
     const m = t.match(MENCAO);
     const alvo = m?.[2].toLowerCase();
@@ -277,21 +318,20 @@ export function ProjetoAberto({
 
   return (
     <div className="oficina-projeto">
-      {guia && (
-        <div className="oficina-guia">
-          {/* Projeto seu ainda não carrega missão: os passos do exemplo não são dele. A E1 põe aqui a missão do projeto. */}
-          <section className="guia-desligado" aria-label="Guia">
-            <h2>Este projeto não tem missão</h2>
-            <p>Peça o que quiser na conversa. O guia mostra passos quando há uma missão aberta.</p>
-            <button type="button" className="botao" onClick={onExemplo}>
-              Abrir a missão de exemplo
-            </button>
-          </section>
+      {m ? (
+        <div className="oficina-guia com-missao">
+          <GuiaDaMissao key={m.missao.id} m={m} guia={guia} pasta={p.pasta} proxima={proxima} onUsarPedido={usarPedido} onMarcar={(i) => missoes.marcar(m, i)} onProxima={() => proxima && onProxima(proxima.id)} onMissoes={onMissoes} />
         </div>
+      ) : (
+        guia && (
+          <div className="oficina-guia">
+            <SemMissao onMissoes={onMissoes} />
+          </div>
+        )
       )}
     <main className={`central projeto${lugar.cabe ? "" : " apertado"}`} data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>
       <section className="palco" ref={palco} aria-label={`IAs do ${p.nome}`}>
-        <canvas ref={tela} className="nucleo" role="img" aria-label={`${p.nome}: ${rotulo}`} />
+        <canvas ref={tela} className="nucleo" role="img" aria-label={`${p.nome}: ${rotulo}${m ? `. Anel: ${m.feitos.length} de ${m.missao.passos.length} passos da missão` : ""}`} />
         {p.agentes.map((x, i) => (
           <button
             key={x.provedor}
@@ -338,7 +378,7 @@ export function ProjetoAberto({
           </button>
         ))}
         {!(estreita && conversando) && tamanho.w > 0 && (
-          <div className="legenda" ref={caixaLegenda} style={{ top: lugar.legenda, left: lugar.cx, width: conversando ? Math.min(tamanho.w * 0.32, 400) : undefined }}>
+          <div className="legenda" ref={caixaLegenda} style={{ top: lugar.legenda, left: lugar.cx, visibility: semLugar ? "hidden" : undefined, width: conversando ? Math.min(tamanho.w * 0.32, 400) : undefined }}>
             <div className="estado" role="status">
               {rotulo}
             </div>
@@ -518,14 +558,18 @@ export function ProjetoAberto({
             }}
           >
             {botaoMic}
-            <input
+            <textarea
               ref={campoRef}
+              rows={1}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => {
                 if (sugestoes.length && (e.key === "Tab" || e.key === "Enter")) {
                   e.preventDefault();
                   completar(sugestoes[0]);
+                } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault(); // Shift Enter quebra a linha
+                  void enviar();
                 }
               }}
               aria-label={`Mensagem para ${p.nome}`}
@@ -543,7 +587,7 @@ export function ProjetoAberto({
         <PaginaPlano
           projeto={p}
           plano={plano}
-          origem={{ cx: lugar.cx, cy: lugar.cy, r: lugar.r, tom: ultimaAtiva }}
+          origem={{ cx: lugar.cx, cy: lugar.cy, r: raio, tom: ultimaAtiva }}
           saindo={noPlano === "saindo"}
           recarregar={() => void recarregar()}
           onFechar={() => setNoPlano("saindo")}

@@ -5,7 +5,7 @@ export interface Anel {
   total: number;
   /** Índice do passo em que o aluno está; -1 quando nenhum. */
   atual: number;
-  /** Índices dos passos fechados. Só a E1 (provas) enche isto na missão; nos exercícios são os acertos. */
+  /** Índices dos passos fechados: na missão, os que a prova conferiu; nos exercícios, os acertos. */
   feitos: number[];
 }
 
@@ -29,9 +29,13 @@ export function arcosDoAnel({ total, atual, feitos }: Anel): Arco[] {
 
 export const passoValido = (missao: Missao, passo: number) => Math.max(0, Math.min(missao.passos.length - 1, Math.trunc(passo) || 0));
 
-/** Sem guia não há anel: o aluno trabalha livre, na mesma tela. */
+/** Sem guia não há anel: o aluno trabalha livre, na mesma tela. Só o exemplo usa: na missão de verdade vale anelDaMissao. */
 export const anelDoGuia = (guia: boolean, missao: Missao, passo: number, feitos: number[] = []): Anel | undefined =>
   guia ? { total: missao.passos.length, atual: passoValido(missao, passo), feitos } : undefined;
+
+/** O anel de uma missão começada. Sem guia os passos feitos acendem igual; só não se aponta o de agora. */
+export const anelDaMissao = (guia: boolean, m?: { missao: Missao; feitos: number[]; atual: number }): Anel | undefined =>
+  m && { total: m.missao.passos.length, atual: guia ? m.atual : -1, feitos: m.feitos };
 
 /** A escolha guardada do guia. Na primeira vez, ligado. */
 export const lerGuia = (guardado: string | null) => guardado !== "sem";

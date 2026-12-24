@@ -65,6 +65,7 @@ export function useEstado(onAtencao: (ev: Atencao) => void, onVoz?: (ev: Voz) =>
         if (ev.tipo === "voz") return onVozRef.current?.(ev);
         if (ev.tipo === "assistente") return onAssistenteRef.current?.(ev);
         if (ev.tipo === "login") return onLoginRef.current?.(ev);
+        if (ev.tipo === "missoes") return ouvintesMissoes.forEach((fn) => fn(ev.missoes));
         if (ev.tipo === "portal") return ouvintesPortal.forEach((fn) => fn(ev.portal));
         if (ev.tipo === "linha" || ev.tipo === "estado" || ev.tipo === "parcial") ouvintesLinha.forEach((fn) => fn(ev));
         if (ev.tipo === "parcial") return; // passa dez vezes por segundo: não mexe no estado geral
@@ -100,6 +101,14 @@ const ouvintesPortal = new Set<(p: EstadoPortal) => void>();
 export function ouvirPortal(fn: (p: EstadoPortal) => void): () => void {
   ouvintesPortal.add(fn);
   return () => void ouvintesPortal.delete(fn);
+}
+
+type EstadoMissoes = Extract<EventoWs, { tipo: "missoes" }>["missoes"];
+const ouvintesMissoes = new Set<(m: EstadoMissoes) => void>();
+/** O progresso das missões, como o do portal: um ao conectar e outro a cada mudança. */
+export function ouvirMissoes(fn: (m: EstadoMissoes) => void): () => void {
+  ouvintesMissoes.add(fn);
+  return () => void ouvintesMissoes.delete(fn);
 }
 
 type EventoLinha = Extract<EventoWs, { tipo: "linha" | "estado" | "parcial" }>;
