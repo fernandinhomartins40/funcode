@@ -127,6 +127,10 @@ test("situação: nome sem jeito de caminho, estado da lista e nenhuma missão d
   for (const ruim of ["", "...", "???", "\u202e"]) assert.equal(nomeParaNuvem(ruim), "Projeto");
   const r = { nome: "Nave", status: "em_espera", pasta: "C:\\x" } as ProjetoResumo;
   assert.deepEqual(situacaoDe(r), { versao: 1, tipo: "situacao", projeto: "Nave", missao: null, ia: "pausada" });
+  const missao = { id: "s01-m1", versao: 1, passo: 2 };
+  assert.deepEqual(situacaoDe(r, missao).missao, missao);
+  assert.ok(mensagemDoCodey.safeParse(situacaoDe(r, missao)).success);
+  assert.equal(situacaoDe(undefined, missao).missao, null, "sem projeto na tela não há missão");
   assert.deepEqual(situacaoDe(undefined), { versao: 1, tipo: "situacao", projeto: null, missao: null, ia: "pronta" });
 });
 

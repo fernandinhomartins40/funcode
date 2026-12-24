@@ -34,7 +34,7 @@ export interface DepsGestao {
   transmitir(e: EventoWs): void;
   reavaliar(): void;
   persistir?(s: Sessao): void; // estado.json depois de trocar a conta ou descartar a cópia
-  aoRemover?(id: string): void; // o projeto saiu do painel: quem guarda algo dele esquece
+  aoRemover?(id: string, pasta: string): void; // o projeto saiu do painel: quem guarda algo dele esquece
   abrirLogin?: typeof abrirLogin; // injeção para testes
   /** Login dentro da tela (Claude e Codex). Sem ele, ou no Antigravity, abre a janela do PowerShell. */
   loginNaTela?: Pick<LoginIa, "iniciar" | "cancelar">;
@@ -229,7 +229,7 @@ export function criarGestao(d: DepsGestao) {
     s.removeAllListeners(); // o "mudou" do parar() não pode reenviar o projeto removido
     s.parar(); // cancela a retomada agendada de uma pausa
     d.sessoes.delete(id);
-    d.aoRemover?.(id);
+    d.aoRemover?.(id, s.projeto.pasta);
     gravarConfig("projetos.json", lerConfig<Projeto>("projetos.json").filter((p) => p.id !== id));
     avisarTudo();
     d.reavaliar();

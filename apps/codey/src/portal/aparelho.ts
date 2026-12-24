@@ -5,7 +5,6 @@ import { hostname } from "node:os";
 import { z } from "zod";
 import { gravarAtomico, lerJsonDeDados } from "../config.js";
 import { chaveAparelho, lerCodigo, pedidoDePareamento, VALIDADE_DO_CODIGO_MS } from "../contratos/index.js";
-import { MISSAO_EXEMPLO } from "../ensino/exemplo.js";
 import type { ProjetoSessoes } from "../sessoes.js";
 import type { EntradaLinha } from "../tipos.js";
 import type { Cofre } from "./cofre.js";
@@ -48,6 +47,11 @@ export interface DepsAparelho {
   pasta: string; // data/
   sessoes: Map<string, ProjetoSessoes>;
   cancelarPlano: (projetoId: string) => void;
+  /** As missões deste PC. O portal manda só id e versão: o título sai daqui, e a missão que não existe fica sem ele. */
+  missoes?: {
+    titulo(id: string, versao: number): string | undefined;
+    lugar(projetoId: string): { id: string; versao: number; passo: number } | undefined;
+  };
   aoMudar: (e: EstadoPortal) => void;
   publica?: string; // chave do passe, nos testes
   tempos?: Partial<typeof TEMPOS> & { perguntar?: number; juntar?: number; suspensa?: number };
@@ -157,7 +161,7 @@ export function criarAparelho(d: DepsAparelho) {
     if (conexao.situacao() !== "ligada") return;
     const p = aberto();
     const resumo = p?.resumo();
-    const s = situacaoDe(resumo);
+    const s = situacaoDe(resumo, abertoId ? d.missoes?.lugar(abertoId) : undefined);
     const bruto = JSON.stringify([abertoId, s]);
     if (bruto !== ultimaSituacao && conexao.mandar(s)) {
       ultimaSituacao = bruto;
@@ -192,8 +196,8 @@ export function criarAparelho(d: DepsAparelho) {
     },
     cancelarPlano: d.cancelarPlano,
     convidar: (m) => {
-      const conhecida = m.id === MISSAO_EXEMPLO.id && m.versao === MISSAO_EXEMPLO.versao;
-      missao = { ...m, ...(conhecida && { titulo: MISSAO_EXEMPLO.titulo }) };
+      const titulo = d.missoes?.titulo(m.id, m.versao);
+      missao = { ...m, ...(titulo && { titulo }) };
       mudou();
     },
   });

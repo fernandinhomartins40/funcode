@@ -13,7 +13,7 @@ import { criarCerebro, retrato } from "./cerebro.js";
 import { quemConversa } from "./ia-da-esfera.js";
 import type { InfoLimite, Motor } from "../motores/contrato.js";
 import { perguntar } from "../pergunta.js";
-import { criarComandos, criarCodey } from "./comandos.js";
+import { criarComandos, criarCodey, type DepsComandos } from "./comandos.js";
 import { relatorio } from "./relatorio.js";
 import { criarFerramentas, type SessaoFerramentas } from "./ferramentas.js";
 import { criarFluxos } from "./fluxos.js";
@@ -34,6 +34,7 @@ export interface DepsJarvis {
   transcritor: Transcritor;
   coordenador: Coordenador;
   memoria: Memoria;
+  missao?: DepsComandos["missao"];
   motor: (p: Provedor) => Motor | undefined;
   /** Modelo que o aluno escolheu para a IA, em Ajustes. */
   modelo: (p: Provedor) => string | undefined;
@@ -145,6 +146,7 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
       parar: ferramentas.parar,
       lembrar: d.memoria.lembrar,
       relatorio: ferramentas.relatorio,
+      missao: d.missao,
       naTela: () => naTela,
       fluxos,
     }),

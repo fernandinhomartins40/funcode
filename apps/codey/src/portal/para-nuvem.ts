@@ -28,12 +28,12 @@ const IA: Record<Status, Situacao["ia"]> = {
   erro: "erro",
 };
 
-/** A missão entra quando o motor de missões existir (E1): hoje o Codey só tem a de exemplo, que não conta. */
-export const situacaoDe = (p: ProjetoResumo | undefined): Situacao => ({
+/** `missao`: onde o aluno está na missão aberta do projeto, pelo motor de missões (src/ensino). */
+export const situacaoDe = (p: ProjetoResumo | undefined, missao?: Situacao["missao"]): Situacao => ({
   versao: 1,
   tipo: "situacao",
   projeto: p ? nomeParaNuvem(p.nome) : null,
-  missao: null,
+  missao: (p && missao) || null,
   ia: p ? IA[p.status] : "pronta",
 });
 

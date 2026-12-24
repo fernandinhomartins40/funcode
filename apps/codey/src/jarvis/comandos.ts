@@ -1,6 +1,7 @@
 // Camada local do Codey: comandos conhecidos resolvidos aqui, sem nenhuma chamada de IA.
 // O que não casa devolve undefined e segue para o cérebro. Permitir só acontece com a palavra do dono, num pedido claro.
 import { NOME_PROVEDOR } from "../motores/contrato.js";
+import type { PassoDeAgora } from "../ensino/motor.js";
 import type { ProjetoResumo, Tarefa } from "../tipos.js";
 import type { Cerebro, EventosResposta } from "./contratos.js";
 import { iasDitas, nomeDito, type Fluxos } from "./fluxos.js";
@@ -17,9 +18,15 @@ export interface DepsComandos {
   lembrar?(projetoId: string, fato: string): void;
   naTela?(): string | undefined;
   fluxos?: Fluxos; // abrir, criar, incluir IA, trocar conta: com cartão na tela
+  /** A missão em andamento e a próxima da trilha (src/ensino/motor.ts). */
+  missao?(naTela?: string): MissaoDeAgora;
   relatorio?(): string; // "Codey, relatório": todos os projetos (relatorio.ts)
 }
 
+export interface MissaoDeAgora {
+  agora?: PassoDeAgora;
+  proxima?: string; // título da próxima missão da trilha
+}
 export interface RespostaLocal {
   fala: string;
   abrir?: string; // projeto que a tela deve abrir
@@ -97,13 +104,19 @@ function comoFoiDito(original: string, fim = ""): string {
 }
 
 /**
- * "Próximo passo", só com o que o app sabe. As missões da jornada ainda não abrem aqui (tarefa E1): diz isso e aponta o
- * que está mesmo esperando o aluno, sem inventar missão.
+ * "Próximo passo", só com o que o app sabe, sem IA. Com missão aberta, o passo dela; se a IA do projeto está parada
+ * esperando uma autorização, isso vem antes, porque o passo não anda sem ela. Sem missão, o que estiver esperando o aluno.
  */
-export function contarProximoPasso(ps: ProjetoResumo[], plano: DepsComandos["plano"], naTela?: string): RespostaLocal {
+export function contarProximoPasso(ps: ProjetoResumo[], plano: DepsComandos["plano"], naTela?: string, { agora, proxima }: MissaoDeAgora = {}): RespostaLocal {
+  if (agora) {
+    const p = ps.find((x) => x.id === agora.projetoId);
+    const antes = p?.permissoes.length ? `${contarProjeto(p)} ` : "";
+    return { fala: `${antes}No ${agora.projeto}, passo ${agora.passo} de ${agora.total}: ${agora.titulo}. ${agora.fazer}`, abrir: agora.projetoId };
+  }
   const ordem = [...ps].sort((a, b) => Number(b.id === naTela) - Number(a.id === naTela)); // o projeto aberto vem antes
   const sem = "Nenhuma missão aberta.";
-  if (!ps.length) return { fala: `${sem} Comece criando um projeto: diga "cria um projeto".` };
+  const naTrilha = proxima && `${sem} A próxima da trilha é "${proxima}": abra Missões para começar.`;
+  if (!ps.length) return { fala: naTrilha || `${sem} Comece criando um projeto: diga "cria um projeto".` };
   const pede = ordem.find((p) => p.permissoes.length);
   if (pede) return { fala: `${sem} O que espera você: ${contarProjeto(pede)}`, abrir: pede.id };
   const espera = ordem.find((p) => plano(p.id).aguardando);
@@ -114,6 +127,7 @@ export function contarProximoPasso(ps: ProjetoResumo[], plano: DepsComandos["pla
     const t = plano(p.id).tarefas.find((x) => x.estado !== "feito");
     if (t) return { fala: `${sem} No plano do ${p.nome}, a próxima tarefa é: ${t.titulo}.`, abrir: p.id };
   }
+  if (naTrilha) return { fala: naTrilha };
   const p = ordem.find((x) => x.id === naTela) ?? (ps.length === 1 ? ps[0] : undefined);
   return { fala: `${sem} ${p ? `Diga o que você quer fazer no ${p.nome}.` : "Abra um projeto e diga o que você quer fazer nele."}` };
 }
@@ -166,7 +180,7 @@ export function criarComandos(d: DepsComandos) {
     // 1. Comandos inteiros, sem projeto.
     if (d.relatorio && RELATORIO.test(t)) return { fala: d.relatorio() };
     if (STATUS.test(t)) return { fala: contarTudo(ps) };
-    if (PROXIMO_PASSO.test(t)) return contarProximoPasso(ps, d.plano, d.naTela?.());
+    if (PROXIMO_PASSO.test(t)) return contarProximoPasso(ps, d.plano, d.naTela?.(), d.missao?.(d.naTela?.()));
     if (FALTA.test(t)) {
       const com = ps.map((p) => ({ p, plano: d.plano(p.id) })).filter((x) => x.plano.tarefas.some((y) => y.estado !== "feito"));
       if (!com.length) return { fala: "Nenhum plano tem tarefa em aberto." };

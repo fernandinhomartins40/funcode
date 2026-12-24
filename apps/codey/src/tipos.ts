@@ -210,6 +210,7 @@ export type EventoWs =
   | { tipo: "atencao"; projetoId: string; motivo: MotivoAtencao; texto: string; provedor?: Provedor } // provedor: agente que pediu
   | { tipo: "voz"; modelo: EstadoModeloVoz } // RF-18: progresso do download do modelo
   | { tipo: "assistente"; estado: EstadoAssistente } // assistente de voz: downloads e preferências
+  | { tipo: "missoes"; missoes: import("./ensino/tipos.js").EstadoMissoes } // progresso das missões; também ao conectar
   | { tipo: "portal"; portal: import("./portal/aparelho.js").EstadoPortal } // ligação com o portal; também ao conectar
 
 /** RF-18: modelo local de transcrição. */

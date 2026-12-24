@@ -33,6 +33,10 @@ import { cofreDoWindows } from "./portal/cofre.js";
 import { enderecos } from "./portal/enderecos.js";
 import { criarPedir } from "./portal/http.js";
 import { registrarPortal } from "./portal/rotas.js";
+import { carregarCatalogo } from "./ensino/conteudo.js";
+import { criarMotor } from "./ensino/motor.js";
+import { registrarMissoes } from "./ensino/rotas.js";
+import { nomeParaNuvem } from "./portal/para-nuvem.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
 import { criarCoordenador, type Pensar } from "./coordenador.js";
@@ -120,6 +124,7 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
   // O uso nunca decide a conta de um projeto: só exibe e segura a fila na mesma conta (RF-17).
   sessao.on("uso", registrarUso);
   sessoes.set(projeto.id, sessao);
+  comProgresso("achar o progresso do projeto", () => motor.entrou(projeto));
   void prepararProjeto(projeto.pasta).catch((e: Error) => console.error(`[git] ${e.message}`));
   return sessao;
 }
@@ -156,9 +161,31 @@ const aparelho = criarAparelho({
   pasta: join(DADOS, "data"),
   sessoes,
   cancelarPlano: (id) => void coordenador.cancelar(id),
+  missoes: { titulo: (id, versao) => motor.catalogo.achar(id, versao)?.titulo, lugar: (id) => motor.lugar(id) },
   aoMudar: (portal) => transmitir({ tipo: "portal", portal }),
   ...(nuvem.deTeste && { publica: process.env.CODEY_TESTE_PASSE }),
 });
+
+// Missões: conteúdo do instalador, progresso em data/missoes.json, passos pela mesma fila do portal.
+const motor = criarMotor({
+  catalogo: carregarCatalogo(),
+  arquivo: join(DADOS, "data", "missoes.json"),
+  projeto: (id) => sessoes.get(id)?.projeto,
+  passoFeito: (p) => aparelho.passoFeito({ ...p, projeto: nomeParaNuvem(p.projeto) }),
+  aoMudar: (id) => {
+    avisarMissoes();
+    if (id) aparelho.projetoMudou(id);
+  },
+});
+const avisarMissoes = () => transmitir({ tipo: "missoes", missoes: motor.estado() });
+/** Disco cheio ou travado não impede abrir nem tirar um projeto. */
+function comProgresso(oQue: string, f: () => void): void {
+  try {
+    f();
+  } catch (e) {
+    console.error(`[missões] não deu para ${oQue}: ${(e as Error).message}`);
+  }
+}
 
 // Conta ausente não vira outra conta: o agente fica parado com o aviso até o usuário escolher.
 for (const projeto of carregarProjetos()) abrirSessao(projeto);
@@ -220,7 +247,8 @@ const gestao = criarGestao({
   },
   reavaliar,
   persistir,
-  aoRemover: (id) => {
+  aoRemover: (id, pasta) => {
+    comProgresso("guardar o progresso do projeto", () => motor.saiu({ id, pasta }));
     coordenador.esquecer(id);
     aparelho.projetoRemovido(id);
   },
@@ -283,6 +311,7 @@ app.get("/api/ias/:provedor/modelos", async (req, res) => {
     res.status(502).json({ erro: "A IA não disse quais modelos tem. Confira o login da conta." });
   }
 });
+registrarMissoes(app, { motor, gestao, perfis: resumoPerfis, sessoes, avisar: avisarMissoes });
 registrarInicio(app, { gestao, perfis: resumoPerfis, sessoes, loginIa });
 registrarMcp(app, { sessoes, porta: PORTA, contexto: { motor: motorDe, logado: contaLogada, lerChave } }); // gerar_imagem e gerar_video
 
@@ -315,7 +344,7 @@ const { transcritor } = rotasDeVoz(app, {
 });
 
 // Assistente de voz: rotas /api/jarvis e conversa contínua pelo /ws-voz.
-const jarvis = montarJarvis(app, { sessoes, resumoPerfis, liberar, coordenador, transmitir: (e) => transmitir(e), transcritor, memoria, motor: motorDe, modelo: (p) => ias.ias[p].modelo, aoLimite, aoAbrirProjeto: (id) => aparelho.abriu(id) });
+const jarvis = montarJarvis(app, { sessoes, resumoPerfis, liberar, coordenador, transmitir: (e) => transmitir(e), transcritor, memoria, motor: motorDe, modelo: (p) => ias.ias[p].modelo, aoLimite, aoAbrirProjeto: (id) => aparelho.abriu(id), missao: (naTela) => ({ agora: motor.agora(naTela), proxima: motor.proxima()?.titulo }) });
 
 registrarPortal(app, aparelho, sessoes);
 
@@ -376,6 +405,7 @@ wss.on("connection", (ws) => {
   const evento: EventoWs = { tipo: "estado", ...estadoCompleto() };
   ws.send(JSON.stringify(evento));
   ws.send(JSON.stringify({ tipo: "portal", portal: aparelho.estado() } satisfies EventoWs));
+  ws.send(JSON.stringify({ tipo: "missoes", missoes: motor.estado() } satisfies EventoWs));
 });
 
 servidorHttp.listen(PORTA, "127.0.0.1", () => {
@@ -385,6 +415,11 @@ servidorHttp.listen(PORTA, "127.0.0.1", () => {
     console.log(`  perfil ${p.nome} (${p.provedor}): ${l === null ? "login desconhecido" : l ? "logado" : "sem login"} (${p.pasta})`);
   }
   aparelho.iniciar();
+  // Passo gravado antes de entrar na fila do portal (o app fechou no meio): entra agora.
+  for (const id of sessoes.keys()) motor.enfileirar(id);
+  const conferirMissoes = () => void Promise.all(motor.emAndamento().map((id) => motor.conferir(id)));
+  conferirMissoes();
+  setInterval(conferirMissoes, 2_000).unref();
   void identidades.atualizarTodos(perfis);
   setInterval(() => void identidades.atualizarTodos(perfis), 5 * 60_000).unref();
 });

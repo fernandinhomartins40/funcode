@@ -3,7 +3,8 @@ import type express from "express";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { anotarCriada, avaliarPasta, foiCriada, lerAluno, pastaSugerida, salvarAluno } from "./aluno.js";
-import { ErroGestao, gerarId, type Gestao } from "./gestao.js";
+import { nomeDePasta } from "./ensino/pastas.js";
+import { ErroGestao, type Gestao } from "./gestao.js";
 import { conferirGit, pastaVazia, prepararRepositorio } from "./git.js";
 import { contaPadrao } from "./jarvis/fluxos.js";
 import type { LoginIa } from "./login-ia.js";
@@ -21,6 +22,21 @@ export interface DepsInicio {
 export async function prepararProjeto(pasta: string): Promise<void> {
   const a = lerAluno();
   await prepararRepositorio(pasta, { nome: a.nome, email: a.email }, foiCriada(pasta));
+}
+
+/** A pasta onde moram os projetos do aluno, criada se faltar. */
+export function raizDosProjetos(): string {
+  const raiz = avaliarPasta(lerAluno().pasta ?? pastaSugerida(), true);
+  if (!raiz.ok) throw new ErroGestao(400, raiz.erro!);
+  salvarAluno({ pasta: raiz.caminho });
+  return raiz.caminho;
+}
+/** A conta do aluno na IA que ele escolheu para o projeto. */
+export function contaDoAluno(perfis: PerfilResumo[], pedido: unknown): PerfilResumo {
+  const provedor = PROVEDORES.find((p) => p === pedido);
+  const conta = provedor && contaPadrao(perfis, provedor);
+  if (!conta) throw new ErroGestao(400, provedor ? `Entre na sua conta do ${NOME_PROVEDOR[provedor]} antes.` : "Escolha a IA do projeto.");
+  return conta;
 }
 
 export async function situacao(projetos: number): Promise<Inicio> {
@@ -90,14 +106,8 @@ export function registrarInicio(app: express.Express, d: DepsInicio): void {
     responder(async (req) => {
       const nome = typeof req.body?.nome === "string" ? req.body.nome.trim() : "";
       if (!nome || nome.length > 60) throw new ErroGestao(400, "Dê um nome ao projeto, com até 60 letras.");
-      const provedor = PROVEDORES.find((p) => p === req.body?.provedor);
-      const conta = provedor && contaPadrao(d.perfis(), provedor);
-      if (!conta) throw new ErroGestao(400, provedor ? `Entre na sua conta do ${NOME_PROVEDOR[provedor]} antes.` : "Escolha a IA do projeto.");
-      const a = lerAluno();
-      const raiz = avaliarPasta(a.pasta ?? pastaSugerida(), true);
-      if (!raiz.ok) throw new ErroGestao(400, raiz.erro!);
-      salvarAluno({ pasta: raiz.caminho });
-      const pasta = join(raiz.caminho, gerarId(nome));
+      const conta = contaDoAluno(d.perfis(), req.body?.provedor);
+      const pasta = join(raizDosProjetos(), nomeDePasta(nome));
       // Repetido (o app fechou no meio): a mesma pasta já no painel é o mesmo projeto.
       const ja = [...d.sessoes.values()].find((s) => s.projeto.pasta.toLowerCase() === pasta.toLowerCase());
       if (ja) return ja.resumo();

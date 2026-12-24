@@ -40,7 +40,7 @@ async function montar(t: TestContext) {
     http.push(`${m} ${c}`);
     return c === "/api/codey/parear" ? { status: 200, dados: { situacao: "pareado", nome: "Ana" } } : { status: 200, dados: { passe: null } };
   };
-  const a = criarAparelho({ ponte: ponte.url, pedir, cofre, pasta, sessoes, cancelarPlano: (id) => planosCancelados.push(id), aoMudar: (e) => estados.push(e), registrar: (x) => log.push(x), tempos: { primeira: 20, maxima: 40, juntar: 5, pausa: 100_000 } });
+  const a = criarAparelho({ ponte: ponte.url, pedir, cofre, pasta, sessoes, cancelarPlano: (id) => planosCancelados.push(id), missoes: { titulo: (id, versao) => (id === "s07-m1" && versao === 1 ? "Sua nave no espaço" : undefined), lugar: (id) => (id === "nave" ? { id: "s07-m1", versao: 1, passo: 2 } : undefined) }, aoMudar: (e) => estados.push(e), registrar: (x) => log.push(x), tempos: { primeira: 20, maxima: 40, juntar: 5, pausa: 100_000 } });
   const abrir = (id: string, nome: string) => {
     const projeto: Projeto = { id, nome, pasta, prioridade: 1, agentes: [{ provedor: "claude", perfil: "c1" }] };
     const s = new ProjetoSessoes(projeto, { perfil: () => conta, motor: () => motor, sessao: { lerChave: () => undefined } });
@@ -257,6 +257,14 @@ test("abrir-missao só pergunta ao aluno", async (t) => {
   ponte.mandar({ versao: 1, tipo: "abrir-missao", missao: { id: "s09-m2", versao: 3 } });
   await esperar("convite desconhecido", () => estados.at(-1)!.missao?.id === "s09-m2");
   assert.equal(estados.at(-1)!.missao!.titulo, undefined);
+});
+
+test("a tela remota recebe a missão e o passo do projeto aberto, e só dele", async (t) => {
+  const { a, ponte } = await montar(t);
+  await esperar("missão", () => ponte.de("situacao").at(-1)?.missao);
+  assert.deepEqual(ponte.de("situacao").at(-1)!.missao, { id: "s07-m1", versao: 1, passo: 2 });
+  a.abriu("loja");
+  await esperar("sem missão", () => ponte.de("situacao").at(-1)?.missao === null);
 });
 
 test("fala do projeto aberto sobe limpa; a do outro projeto não sobe", async (t) => {

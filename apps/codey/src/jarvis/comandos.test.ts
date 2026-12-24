@@ -158,6 +158,13 @@ test("próximo passo: sem IA, sem inventar missão, aponta o que está mesmo esp
   assert.equal(semMissao([quiz], { montando: true }).fala, "Nenhuma missão aberta. Estou montando o plano do Meu quiz.");
   assert.equal(semMissao([quiz], { tarefas: [{ titulo: "Tela inicial", estado: "falta" }] as Tarefa[] }).fala, "Nenhuma missão aberta. No plano do Meu quiz, a próxima tarefa é: Tela inicial.");
   assert.equal(semMissao([quiz]).fala, "Nenhuma missão aberta. Diga o que você quer fazer no Meu quiz.");
+  // Com missão: o passo que falta, e antes dele o que está travando a IA do mesmo projeto.
+  const agora = { projetoId: "quiz", projeto: "Meu quiz", missao: "Sua primeira página", passo: 2, total: 4, titulo: "Peça a página", fazer: "Escreva o seu pedido." };
+  const comMissao = (ps: ProjetoResumo[], x: Parameters<typeof contarProximoPasso>[3]) => contarProximoPasso(ps, () => ({ tarefas: [], resumo: "" }), undefined, x);
+  assert.deepEqual(comMissao([quiz], { agora }), { fala: "No Meu quiz, passo 2 de 4: Peça a página. Escreva o seu pedido.", abrir: "quiz" });
+  const travado = { ...quiz, status: "aguardando_permissao", permissoes: [{ id: "p", ferramenta: "Bash", resumo: "npm test" }], agentes: [{ ...quiz.agentes[0], status: "aguardando_permissao", permissoes: [{ id: "p", ferramenta: "Bash", resumo: "npm test" }] }] } as ProjetoResumo;
+  assert.match(comMissao([travado], { agora }).fala, /espera você para rodar npm test\. No Meu quiz, passo 2 de 4/);
+  assert.equal(comMissao([], { proxima: "Sua primeira página" }).fala, 'Nenhuma missão aberta. A próxima da trilha é "Sua primeira página": abra Missões para começar.');
   // Conversa de verdade continua indo para a IA.
   const t = montar();
   await t.dizer("qual o próximo passo para publicar um site na internet?");
