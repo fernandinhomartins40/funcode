@@ -607,7 +607,8 @@ describe("compra desligada", () => {
       await db.$disconnect();
       await fechado.parar();
     }
-  }, 120_000);
+    // Sobe um banco novo aqui dentro: no Windows, só criar o banco já levou de 10 a 74 s.
+  }, 300_000);
 });
 
 // Por último: olha tudo o que os testes deixaram.
