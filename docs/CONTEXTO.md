@@ -483,3 +483,27 @@ O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e
 **Ficou para depois:** trazer os passos feitos em outro PC (`GET /api/codey/progresso`). Hoje cada PC mostra só o que foi feito nele; a nuvem junta tudo.
 
 **Não testado:** Claude, Codex e Antigravity de verdade numa missão, envio ao GitHub real (só repositório local fazendo o papel dele), voz de verdade dizendo "próximo passo", o app instalado, portal em produção e leitor de tela.
+
+## 37. Modelos, Painel, prévia e Código (E2)
+
+**Onde está:** `apps/codey/modelos/` (os três modelos) e, em `src/ensino/`, `ajustes.ts` (ler e gravar o `ajustes.js`), `painel.ts`, `arquivos.ts` (o que do projeto pode ser lido), `previa.ts`, `oficina-rotas.ts` e `erros-da-previa.ts`.
+
+**Decisões**
+
+- **Os modelos usam `<script>` comum, sem `export` nem `import`.** Módulo ES não carrega em `file://`; assim o projeto abre na prévia, publicado e com dois cliques. As constantes do topo do `ajustes.js` valem para os outros scripts. O Painel também entende `export const`, se o aluno ou a IA escrever.
+- **O `ajustes.js` nunca é executado.** O `acorn` só monta a árvore; gravar troca apenas os caracteres do valor. No Windows o arquivo é aberto com trava exclusiva enquanto é lido e gravado.
+- **A tela pergunta a cada segundo** (`GET /api/projetos/:id/oficina`), sem vigia de arquivos.
+- **Prévia:** servidor à parte, só em `127.0.0.1`, porta sorteada, um segredo por projeto no endereço, iframe em sandbox sem a própria origem e `frame-src` do painel só para ele. A política da página não deixa pedir nada a `http:`, o que inclui o Codey. Arquivo oculto, com cara de segredo, atalho, junção e link físico não são servidos. Testes em `previa.test.ts`.
+- **O projeto `pagina` da semana 1 continua começando vazio.** O modelo pronto de página só vem pela Oficina ("comece de um modelo").
+- As figuras do jogo são cópias das da landing. As três miniaturas em `web/src/img/modelo-*.webp` são prints dos próprios modelos rodando; refazer se o visual deles mudar.
+
+**Encaixes**
+
+- **E3:** `EXERCICIOS_EXEMPLO` (`src/ensino/exemplo.ts`) é o que resta de exemplo. A explicação por linha (`explicar.ts`) já aparece no Código.
+- **E4:** `arquivos.ts` já lista o que é do projeto. Ao salvar no GitHub, não confundir com o que a prévia serve (ela não serve oculto, mas o Git pode levar).
+- **E5:** o publicado roda sem a ponte da prévia: os modelos não dependem dela.
+- Sinal `valor-mudou`: o motor guarda o valor de quando a missão começou (`valores` em `data/missoes.json`) e conta mudança vinda do Painel, do editor ou da IA.
+
+**Limites conhecidos da prévia:** o projeto pode usar a internet por `https` (bibliotecas e fontes de fora), então um código ruim pode mandar para fora o que está nos arquivos servidos do próprio projeto. Se o projeto levar o iframe para outro endereço, o navegador bloqueia e a prévia fica cinza até recarregar. Atributo "oculto" do Windows não conta como oculto (só nome começando com ponto).
+
+**Não testado:** IA de verdade reescrevendo o `ajustes.js`, o app instalado (Electron), celular de verdade com toque, som do jogo, Firefox e Edge (só Chrome sem janela), leitor de tela e projeto muito grande.
