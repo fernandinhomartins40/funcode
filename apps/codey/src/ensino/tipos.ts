@@ -1,6 +1,7 @@
 // Formato de missão, painel e exercício: o mesmo de packages/contratos (missao.ts, painel.ts, exercicio.ts), só os tipos.
-// O Codey não depende dos contratos em execução (ele usa npm e fica fora do workspace). exemplo.test.ts valida o exemplo
-// contra os contratos de verdade: se o formato mudar lá, o teste falha e estes tipos são atualizados.
+// A tela usa estes tipos para não levar os contratos (e o zod) junto; o servidor valida com src/contratos. exemplo.test.ts
+// valida o exemplo contra os contratos: se o formato mudar lá, o teste falha e estes tipos são atualizados.
+// No fim, o que o motor de missões conta para a tela.
 
 export type Modelo = "pagina" | "quiz" | "app-tarefas" | "jogo-nave" | "mundo-3d" | "api-postgres";
 
@@ -26,6 +27,31 @@ export interface Missao {
   modelo: Modelo;
   passos: Passo[];
   exercicios: string[];
+}
+
+/** Uma semana do curso com as missões que este Codey tem. Lista vazia: ainda não chegaram. `disponivel`: o modelo dela já existe. */
+export interface SemanaDeMissoes {
+  numero: number;
+  titulo: string;
+  projeto: string;
+  missoes: (Missao & { disponivel: boolean })[];
+}
+
+/** Uma missão num projeto. Índices a partir de 0. */
+export interface Andamento {
+  projetoId: string;
+  missao: string;
+  /** É a missão que o projeto mostra agora. */
+  aberta: boolean;
+  feitos: number[];
+  /** O primeiro passo que falta; -1 com tudo feito. */
+  atual: number;
+  terminou: boolean;
+  mexeu: string;
+}
+export interface EstadoMissoes {
+  guia: boolean;
+  andamentos: Andamento[];
 }
 
 export type Controle = { chave: string; rotulo: string; explicacao: string } & (

@@ -1,0 +1,185 @@
+{
+  "aviso": "Cópia de conteudo/semanas. Não editar: rode pnpm --filter @funcode/contratos copiar",
+  "semanas": [
+    {
+      "numero": 1,
+      "titulo": "Seu primeiro projeto salvo",
+      "projeto": "página sobre algo de que você gosta",
+      "missoes": [
+        {
+          "id": "s01-m1",
+          "versao": 1,
+          "titulo": "Sua primeira página",
+          "modelo": "pagina",
+          "passos": [
+            {
+              "titulo": "Crie o projeto",
+              "fazer": "No Codey, crie um projeto novo com o nome minha-pagina.",
+              "porque": "Cada ideia fica em um projeto, com a própria pasta e a própria conversa.",
+              "dica": "Procure o botão Novo projeto.",
+              "pedidoPronto": null,
+              "prova": {
+                "tipo": "abriu",
+                "onde": "projeto"
+              }
+            },
+            {
+              "titulo": "Peça a página",
+              "fazer": "Escreva na conversa o seu pedido com as três partes. Leia o plano antes de autorizar.",
+              "porque": "Um pedido claro evita que a IA escolha por você.",
+              "dica": "Copie o pedido pronto e troque o tema, o público e os itens pelos seus.",
+              "pedidoPronto": "O quê: uma página sobre [o seu assunto], no arquivo index.html.\nPara quem: [quem vai ver].\nPronto quando: [liste o que precisa aparecer e o que cada botão faz].\nAntes de criar qualquer arquivo, me mostre o plano em poucas linhas e espere a minha resposta.",
+              "prova": {
+                "tipo": "arquivo-contem",
+                "arquivo": "index.html",
+                "texto": "<h1"
+              }
+            },
+            {
+              "titulo": "Teste cada item",
+              "fazer": "Abra a pasta do projeto, dê dois cliques em index.html e teste um item por vez do seu \"pronto quando\".",
+              "porque": "A IA dizer que terminou não prova que funciona.",
+              "dica": "O Codey mostra o caminho da pasta do projeto. Abra esse caminho no Explorador de Arquivos.",
+              "pedidoPronto": null,
+              "prova": {
+                "tipo": "marcou"
+              }
+            },
+            {
+              "titulo": "Mude uma palavra você mesmo",
+              "fazer": "Abra index.html no Bloco de Notas, troque uma palavra do título, salve e atualize o navegador com F5.",
+              "porque": "Saber mexer direto evita pedir à IA por qualquer detalhe.",
+              "dica": "Clique no arquivo com o botão direito, escolha Abrir com e depois Bloco de Notas.",
+              "pedidoPronto": null,
+              "prova": {
+                "tipo": "marcou"
+              }
+            }
+          ],
+          "exercicios": [
+            "s01-e2",
+            "s01-e4"
+          ]
+        },
+        {
+          "id": "s01-m2",
+          "versao": 1,
+          "titulo": "Três versões no GitHub",
+          "modelo": "pagina",
+          "passos": [
+            {
+              "titulo": "Crie o repositório",
+              "fazer": "No site do GitHub, crie um repositório vazio chamado minha-pagina e copie o endereço dele.",
+              "porque": "É o lugar, fora do seu PC, que vai guardar as versões.",
+              "dica": "Não marque a opção de criar README. O repositório precisa começar vazio.",
+              "pedidoPronto": null,
+              "prova": {
+                "tipo": "marcou"
+              }
+            },
+            {
+              "titulo": "Salve a primeira versão",
+              "fazer": "Envie o pedido abaixo, trocando o endereço. Leia o que o Codey pedir para permitir.",
+              "porque": "A primeira versão é o primeiro ponto para voltar.",
+              "dica": "No primeiro envio, o Git pode abrir uma janela para você entrar no GitHub. A senha é digitada lá, nunca na conversa.",
+              "pedidoPronto": "Salve uma versão deste projeto no Git com a frase Cria a primeira página. Se o Git ainda não foi iniciado aqui, inicie. Depois ligue o projeto ao repositório [cole o endereço] e envie.",
+              "prova": {
+                "tipo": "salvou-github"
+              }
+            },
+            {
+              "titulo": "Salve mais duas",
+              "fazer": "Mude uma cor, confira e peça um commit com push. Depois mude um texto e faça o mesmo.",
+              "porque": "Versões pequenas, com frase clara, são fáceis de entender e de voltar.",
+              "dica": "Use uma frase que diga o que mudou, como Muda a cor do título.",
+              "pedidoPronto": null,
+              "prova": {
+                "tipo": "salvou-github"
+              }
+            },
+            {
+              "titulo": "Quebre e volte",
+              "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago no navegador. Depois peça para voltar.",
+              "porque": "Voltar uma vez, sem pressa, tira o medo de errar.",
+              "dica": "Depois de voltar, atualize o navegador e confira se o título reapareceu.",
+              "pedidoPronto": "Volte o arquivo index.html para como está no último commit. Não apague o histórico e me diga qual comando usou.",
+              "prova": {
+                "tipo": "marcou"
+              }
+            }
+          ],
+          "exercicios": [
+            "s01-e7",
+            "s01-e8"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 2,
+      "titulo": "Do seu PC para a internet",
+      "projeto": "a mesma página, agora com endereço público",
+      "missoes": []
+    },
+    {
+      "numero": 3,
+      "titulo": "Pensar em passos e achar o erro",
+      "projeto": "quiz com perguntas, pontos e resultado",
+      "missoes": []
+    },
+    {
+      "numero": 4,
+      "titulo": "Telas que respondem",
+      "projeto": "aplicativo de tarefas",
+      "missoes": []
+    },
+    {
+      "numero": 5,
+      "titulo": "Apps que lembram",
+      "projeto": "o app de tarefas, agora com login e banco de dados",
+      "missoes": []
+    },
+    {
+      "numero": 6,
+      "titulo": "Dados protegidos",
+      "projeto": "o app de tarefas aprovado em um teste de ataque",
+      "missoes": []
+    },
+    {
+      "numero": 7,
+      "titulo": "Primeiro jogo em 2D",
+      "projeto": "nave que desvia de asteroides",
+      "missoes": []
+    },
+    {
+      "numero": 8,
+      "titulo": "Um mundo em 3D",
+      "projeto": "ilha que dá para explorar",
+      "missoes": []
+    },
+    {
+      "numero": 9,
+      "titulo": "Jogo completo",
+      "projeto": "o jogo da semana 7 ou o mundo da semana 8, agora inteiro",
+      "missoes": []
+    },
+    {
+      "numero": 10,
+      "titulo": "Seu próprio servidor, por dentro",
+      "projeto": "API de tarefas com banco PostgreSQL, rodando no seu PC dentro do Docker",
+      "missoes": []
+    },
+    {
+      "numero": 11,
+      "titulo": "Sua VPS",
+      "projeto": "a API da semana 10 no ar, em um servidor seu, com domínio e cadeado",
+      "missoes": []
+    },
+    {
+      "numero": 12,
+      "titulo": "Deploy automático e apresentação",
+      "projeto": "publicar com um `git push`, parar se o teste falhar, voltar versão em minutos, e mostrar tudo para a turma",
+      "missoes": []
+    }
+  ]
+}
