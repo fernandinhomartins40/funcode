@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: L1.**
+**Próxima tarefa: L2.** Ler antes a seção 32 do CONTEXTO e `docs/PONTE.md`.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -268,7 +268,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 14 | P5 | pronta | `9e3529b` | não medido | No ar em https://app.funcode.com.br (`docs/PORTAL.md`). Deploy, backup e restauração conferidos na VPS; os outros contêineres ficaram iguais. A volta automática só foi provada no ensaio do PC. Falta: o dono entrar como admin, cópia do backup fora da VPS e e-mail do domínio |
 | 15 | P6 | pronta | git log "P6:" | não medido | **Aguarda o olhar do dono** nas telas. Só em modo de teste, com um Asaas falso: em produção a compra fica desligada e o servidor recusa. Nada foi conferido no Asaas de verdade nem no ambiente de testes dele. Falta: deploy (leva a migração nova), parcelamento, devolução parcial, preço da renovação, revisão jurídica do termo, leitor de tela e celular de verdade (`docs/PORTAL.md`; CONTEXTO, seção 30) |
 | 16 | P7 | pronta | git log "P7:" | não medido | Matriz automática de rotas e ações: aluno A não abre nada do B, e as áreas da equipe recusam aluno, professor, suspenso e anônimo. Suspender agora vale também para a equipe. **As correções esperam o deploy.** A volta para a versão no ar com o banco já migrado foi ensaiada no PC. Falta: leitor de tela, celular de verdade, e-mail e avisos com serviço real (CONTEXTO, seção 31) |
-| 17 | L1 | a fazer | | | |
+| 17 | L1 | pronta no repositório, falta instalar | git log "L1:" | não medido | **Aguarda o olhar do dono** na tela de computadores. Servidor, pareamento, revogação, progresso por HTTP e deploy manual prontos; testes com conexões de verdade e ensaio no Docker do PC (deploy, versão quebrada que volta, HTTPS, 300 conexões, restauração). **Falta:** instalar na VPS seguindo `docs/PONTE.md`. `PONTE_URL` fica vazio até a L2. Não testado: GHCR, workflow, certificado, celular de verdade e leitor de tela (CONTEXTO, seção 32) |
 | 18 | L2 | a fazer | | | |
 | 19 | L3 | a fazer | | | |
 | 20 | L4 | a fazer | | | |

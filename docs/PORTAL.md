@@ -118,6 +118,17 @@ docker compose exec -T banco psql -U funcode -d postgres -1 -v ON_ERROR_STOP=1 \
 docker compose start portal
 ```
 
+Com a ponte instalada ([PONTE.md](PONTE.md)), pará-la antes do `ALTER DATABASE`, que recusa um banco em uso, e religar depois:
+
+```bash
+(cd /opt/funcode/ponte && export RELEASE=$(cat .release) && docker compose stop ponte)
+# ... os comandos acima ...
+funcode-ponte-banco
+(cd /opt/funcode/ponte && export RELEASE=$(cat .release) && docker compose start ponte)
+```
+
+Em um servidor novo, criar o usuário da ponte antes de restaurar, senão a restauração para no meio: `docker compose exec banco createuser -U funcode funcode_ponte`.
+
 Conferir o portal e só então apagar o antigo: `docker compose exec banco dropdb -U funcode funcode_antes`. Se o backup for de antes de uma migração, voltar também a versão ou rodar `docker compose run --rm portal migrar`.
 
 ## Chaves do `portal.env`
@@ -126,6 +137,7 @@ Mudou o arquivo, aplicar com `export RELEASE=$(cat .release); docker compose up 
 
 - `CADASTRO_ABERTO`: só `sim` abre o cadastro pela própria pessoa. Fechado, a tela avisa, o servidor recusa e o admin cria contas em Pessoas.
 - `SMTP_*`: vazio, nada é enviado. A tela de recuperar a senha manda pedir uma senha provisória à equipe, e o link nunca vai para o log. O DNS do domínio ainda proíbe e-mail (`docs/INFRA.md`).
+- `PONTE_URL`: vazio, a ligação com o Codey some das telas e o servidor recusa. Ligar só com a ponte no ar (`docs/PONTE.md`).
 - Trocar `AUTH_SECRET` derruba todas as sessões.
 - `PAGAMENTO`: `desligado` (padrão e o valor em produção), `simulado` ou `asaas`.
   - `desligado`: a compra não aparece e o servidor recusa.

@@ -144,6 +144,7 @@ O túnel do Fuseco repassa **qualquer** pedido ao servidor local, porque só o d
 
 **Nuvem → Codey:** `responder-pedido`, `mandar-mensagem`, `parar`, `abrir-missao`. Nada além disso: sem ler arquivo, sem rodar comando, sem mudar conta ou configuração.
 
+- **Projeto na ordem:** `mandar-mensagem` e `parar` dizem o projeto. O Codey recusa se não for o aberto no PC.
 - **Parear:** o Codey mostra um código de 8 letras, válido por 10 minutos e para um uso. O aluno digita no portal. A chave vai para o cofre do Windows; o servidor guarda só o resumo.
 - **Quem pode o quê:** o aluno vê e comanda só o próprio Codey. O professor vê missão, passo e quem travou, e pode abrir a missão da aula durante o encontro. Não lê a conversa do aluno.
 - **Memória:** `situacao` e `fala` ficam só em memória. Fechou o Codey, sumiu. No banco entram apenas os dados da seção 5.

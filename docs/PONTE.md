@@ -1,0 +1,140 @@
+# Ponte (ponte.funcode.com.br)
+
+**Situação:** pronta no repositório e ensaiada no PC. **Nada foi instalado na VPS.** No portal, a função fica escondida enquanto `PONTE_URL` estiver vazio.
+
+Servidor WebSocket pequeno, em contêiner próprio, na VPS B. Liga o Codey do aluno à tela dele no portal, só com a lista fechada do PLANO, seção 6.
+
+## Como funciona
+
+1. **Parear.** O Codey cria a chave no PC, manda ao portal só o resumo dela e mostra um código de 8 letras. O aluno digita em Perfil, Computadores, vê o nome do PC e confirma.
+2. **Conectar.** O Codey abre `wss://ponte.funcode.com.br/codey` com a chave no cabeçalho `Authorization: Bearer`.
+3. **Acompanhar.** A tela pede um bilhete ao portal (`POST /api/ponte/bilhete`) e abre `/tela` com ele no subprotocolo. O bilhete vale uma vez, por 30 segundos.
+4. **Repassar.** A ponte valida com `packages/contratos` e repassa a mensagem já validada, só entre conexões do mesmo aluno.
+
+**Por que o mesmo banco, e não uma rota interna do portal:** a ponte continua funcionando com o portal parado e o contrário também; não existe segredo entre os dois serviços; e o próprio banco avisa a ponte (`LISTEN/NOTIFY`) quando algo é revogado, por qualquer caminho. O usuário `funcode_ponte` só alcança o que está em `infra/vps/ponte-banco.sql`: não lê nome, e-mail, senha nem progresso, e não cria aparelho.
+
+## O que derruba na hora
+
+| Acontece | Codey | Telas |
+|---|---|---|
+| Desconectar o computador (no portal ou no PC) | Só aquele cai, e a chave não vale mais | Ficam |
+| Suspender a conta | Todos caem; a chave volta a valer se a conta for reativada | Todas caem |
+| Trocar, redefinir ou gerar senha | Todos caem e precisam de código novo | Caem as das sessões encerradas |
+| Sair do portal | Fica | Caem as daquela sessão |
+
+A senha nova revoga os computadores porque quem invadiu a conta pode ter conectado o dele. O aviso vem de gatilhos do banco (migração `20261227000000_ponte`). Como rede, a ponte confere todo mundo a cada 30 segundos; sem conseguir conferir por 2 minutos, derruba todos.
+
+## Limites
+
+Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por segundo (até 60 juntas) e tela 1 por segundo (até 10 juntas); 20 recusas encerram; 5 telas por aluno e 5 computadores por conta; 200 conexões por endereço e 1000 no total; ping a cada 25 segundos; tela sem comando por 2 horas fecha; fila de 128 KB para quem lê devagar. Código de 8 letras: 10 minutos, 10 tentativas por conta e 100 por endereço a cada 15 minutos.
+
+## O que fica guardado
+
+- **Banco:** computador (nome, resumo da chave, último contato), passos feitos e a auditoria `ponte_registros`: parear, conectar, revogar e comando (tipo e hora), por 180 dias.
+- **Só na memória:** última situação e pedido aberto. Desligado o PC, o pedido some na hora e a situação em 10 minutos.
+- **Em lugar nenhum:** texto da conversa, arquivos, chaves e bilhetes.
+
+## Para o Codey (L2)
+
+- **Rotas do portal**, com `Authorization: Bearer <chave>` onde há chave:
+
+| Rota | Para quê |
+|---|---|
+| `POST /api/codey/parear` `{nomePc, chaveHash}` | Pedir o código. Chave: `fcd_` mais 32 bytes aleatórios em base64url (43 letras); `chaveHash`: SHA-256 dela em hexadecimal |
+| `GET /api/codey/parear` | `esperando`, `pareado` (com o primeiro nome), `vencido` ou `revogado`. Perguntar a cada 3 segundos |
+| `DELETE /api/codey/parear` | Desconectar pelo PC |
+| `POST /api/codey/progresso` | Mandar um `passo-feito` e ter a confirmação. 200: pode apagar da fila. 422: nunca vai entrar; apagar, menos em `data-no-futuro`, que é relógio errado (comparar com `agora`) |
+| `GET /api/codey/progresso?projeto=Nome` | Os passos que o portal já tem |
+
+- **Ao conectar:** mandar logo uma `situacao`. A ponte pode ter reiniciado e não lembra nada.
+- **Reconexão:** esperar 1 segundo, dobrar a cada falha até 60, sortear entre metade e o valor inteiro, e voltar a 1 depois de um minuto conectado. Sem o sorteio, todos voltam juntos quando a ponte reinicia.
+
+| Resposta ou código de fechamento | O que fazer |
+|---|---|
+| HTTP 401, ou 4401 | Conferir com `GET /api/codey/parear`. Se `revogado`, apagar a chave e mostrar "conectar de novo". Não insistir |
+| HTTP 403, ou 4403 | Conta suspensa. Avisar e tentar a cada 10 minutos |
+| 4409 | A mesma chave entrou em outro lugar. Não brigar: esperar 60 segundos |
+| 4429, ou HTTP 429 | Excesso. Esperar 60 segundos e registrar: é defeito do Codey |
+| 1009 | Mensagem maior que 16 KB: não reenviar |
+| 1012, HTTP 502 ou 503, ou queda | Reconexão normal |
+
+- Sem nenhum ping da ponte por 60 segundos, encerrar e reconectar.
+- Mensagem inválida é ignorada sem resposta, porque a lista fechada não tem mensagem de erro. O registro fica no log da ponte.
+
+## Para a tela (L3)
+
+- `POST /api/ponte/bilhete` com corpo `{}` em JSON devolve `url` e `protocolos`; abrir com `new WebSocket(url, protocolos)`. Um bilhete por conexão: ao cair, pedir outro.
+- Os formatos estão em `packages/contratos/src/tela.ts`. Chega primeiro `aparelhos`, com a lista inteira, e de novo a cada mudança. Depois, `do-aparelho`.
+- `enviado` quer dizer que saiu para o PC, não que foi feito. `recusado` traz o motivo.
+- `mandar-mensagem` e `parar` levam o nome do `projeto` que está na tela.
+- O portal só libera a conexão com `wss://ponte.funcode.com.br` (CSP em `next.config.mjs`). Para testar no PC, acrescentar o endereço local ali.
+
+## O que será criado
+
+| Onde | O quê | Como desfazer |
+|---|---|---|
+| DNS (Hostinger) | `A` de `ponte` para o IP da VPS B | Apagar o registro |
+| `/opt/funcode/ponte/` (700) | `compose.yaml`, `ponte-banco.sql`, `.env` (senha do usuário no banco); o deploy cria `.release`, `.release-anterior` e `deploy.log` | Depois do Docker, `rm -r /opt/funcode/ponte` |
+| `/usr/local/bin/` | `funcode-ponte-deploy` e `funcode-ponte-banco` | Apagar os dois |
+| Banco do portal | Usuário `funcode_ponte` | Ver "Desfazer" |
+| `/opt/funcode/portal/portal.env` | Linha `PONTE_URL` | Deixar vazia e aplicar |
+| `/etc/nginx/sites-available/funcode-ponte` | Site do nginx, com link em `sites-enabled` | Apagar os dois, `nginx -t`, `systemctl reload nginx` |
+| `/etc/letsencrypt/` | Certificado de `ponte.funcode.com.br` | `certbot delete --cert-name ponte.funcode.com.br` |
+| `/root/.ssh/authorized_keys` | Uma linha nova, que só roda o deploy | Apagar só essa linha |
+| Docker | `funcode-ponte-ponte-1` (128 MB, `127.0.0.1:3161`) e a rede `funcode-ponte_entrada`. Usa a rede `funcode-portal_banco`, que é do portal | Na pasta: `RELEASE=x docker compose down` |
+| GitHub, segredos | `PONTE_VPS_HOST`, `PONTE_VPS_SSH_KEY`, `PONTE_VPS_KNOWN_HOSTS` | `gh secret delete NOME` |
+| GitHub, pacotes | Imagem `funcode-ponte` | Apagar o pacote |
+
+## Instalar (uma vez)
+
+1. **Portal primeiro.** Fazer o deploy do portal: ele leva a migração da ponte. Com `PONTE_URL` vazio, nada muda para o aluno.
+2. **Conferir** na VPS: `free -m`, `df -h /opt` (o deploy exige 2 GB livres) e `ss -ltn | grep 3161` (tem de vir vazio).
+3. **DNS:** criar o `A` de `ponte`. Esperar `getent hosts ponte.funcode.com.br` mostrar o IP da VPS.
+4. **Arquivos:** copiar `infra/vps` para uma pasta temporária da VPS e, dentro dela, como root:
+
+   ```bash
+   install -d -m 700 /opt/funcode/ponte
+   install -m 644 compose.ponte.yaml /opt/funcode/ponte/compose.yaml
+   install -m 644 ponte-banco.sql /opt/funcode/ponte/ponte-banco.sql
+   install -m 755 funcode-ponte-deploy funcode-ponte-banco /usr/local/bin/
+   funcode-ponte-banco
+   ```
+5. **nginx e certificado:** primeiro só a parte HTTP, depois o arquivo inteiro.
+
+   ```bash
+   sed '/^# HTTPS/,$d' nginx-funcode-ponte.conf > /etc/nginx/sites-available/funcode-ponte
+   ln -s ../sites-available/funcode-ponte /etc/nginx/sites-enabled/funcode-ponte
+   nginx -t && systemctl reload nginx
+   certbot certonly --webroot -w /var/www/certbot -d ponte.funcode.com.br --deploy-hook "systemctl reload nginx"
+   install -m 644 nginx-funcode-ponte.conf /etc/nginx/sites-available/funcode-ponte
+   nginx -t && systemctl reload nginx
+   ```
+6. **Chave de deploy:** um par novo no PC, fora do repositório (`ssh-keygen -t ed25519 -N "" -C "github-actions funcode-ponte" -f funcode_ponte_deploy`). Fazer uma cópia do `authorized_keys` e acrescentar uma linha:
+
+   ```
+   restrict,command="/usr/local/bin/funcode-ponte-deploy" ssh-ed25519 AAAA... github-actions funcode-ponte
+   ```
+7. **Segredos no GitHub:** `gh secret set` para os três nomes da tabela. A chave privada entra pela entrada padrão (`< arquivo`), nunca na linha de comando.
+8. **Primeiro deploy:** `gh workflow run deploy-ponte.yml`.
+9. **Conferir:** `https://ponte.funcode.com.br/saude` responde `{"ok":true}`; `/codey` aberto no navegador responde 426; `free -m` de novo.
+10. **Ligar no portal**, só quando o Codey da L2 existir: em `portal.env`, `PONTE_URL=wss://ponte.funcode.com.br`; depois `cd /opt/funcode/portal && export RELEASE=$(cat .release) && docker compose up -d portal`.
+
+## Deploy e volta
+
+Só à mão: `gh workflow run deploy-ponte.yml`. Baixa, sobe e confere a saúde. Se a versão nova não responde, a anterior volta sozinha e o workflow fica vermelho. Quem está conectado cai por alguns segundos e volta sozinho.
+
+- Mudou a migração ou `ponte-banco.sql`: deploy do portal, copiar o SQL, `funcode-ponte-banco` e só então o deploy da ponte.
+- O deploy não reinstala os arquivos de `infra/vps`. Mudou algum, copiar de novo.
+- Voltar à mão: `cd /opt/funcode/ponte && export RELEASE=$(cat .release-anterior) && docker compose up -d ponte && echo "$RELEASE" > .release`.
+
+**Ver o que acontece:** `docker logs funcode-ponte-ponte-1`. Uma linha por evento, sem chave, bilhete ou conversa.
+
+## Desfazer
+
+Primeiro `PONTE_URL` vazio no portal. Depois os itens da tabela, do Docker para o DNS. O usuário do banco sai por último:
+
+```bash
+docker exec funcode-portal-banco-1 psql -U funcode -d funcode -c "DROP OWNED BY funcode_ponte" -c "DROP ROLE funcode_ponte"
+```
+
+As tabelas da migração ficam: vazias, não atrapalham.

@@ -194,7 +194,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **P3:** exercício das semanas com resposta aberta precisa virar um dos quatro tipos. Incluir `conteudo/**` em `checagem.yml`.
 - **L1:** repassar a mensagem já validada, nunca o texto bruto (chave repetida no JSON é lida de outro jeito por outro programa). `passo-feito` repetido grava uma vez só; `feitoEm` vem do PC, então recusar data no futuro. Pareamento e revogação: rota HTTP própria do portal, com limite de tentativas no código de 8 letras.
 - **L2:** `passo-feito` não tem confirmação. O Codey guarda até confirmar por rota HTTP (ou consulta do progresso) e reenvia sem medo de repetir. No texto de `mandar-mensagem`, `@arquivo` no CLI anexa arquivo ao pedido: entregar como texto puro ou neutralizar o `@`, e testar com `@.env`. Quem lê a mensagem não pode remover o começo do texto depois de validar.
-- **L1 e L2, decisão do dono:** `mandar-mensagem` e `parar` não dizem a qual projeto se referem. Se o aluno trocar de projeto no PC, a ordem cai no errado. Recomendação: campo `projeto` obrigatório nas duas, e o Codey recusa se não for o aberto. É campo, não mensagem nova; antes de L1 não exige subir `VERSAO_PONTE`.
+- **L1 e L2 (resolvido na L1, seção 32):** `mandar-mensagem` e `parar` não diziam a qual projeto se referem. Se o aluno trocar de projeto no PC, a ordem cai no errado. Recomendação: campo `projeto` obrigatório nas duas, e o Codey recusa se não for o aberto. É campo, não mensagem nova; antes de L1 não exige subir `VERSAO_PONTE`.
 - **L3:** nada avisa que um `pedido` foi respondido no PC. Tirar da tela quando a `situacao` sair de `esperando-permissao`, e o Codey ignora resposta a pedido que já acabou.
 - **L4:** repetir os ataques de `packages/contratos/testes/revisao.test.mjs` com o Codey de verdade.
 - **E1:** missão só de origem confiável: a que vem no instalador ou pacote assinado, conferido no PC. Missão solta vinda da nuvem com `arquivo-contem`, somada ao `passo-feito`, revelaria conteúdo de arquivo por tentativa. `abrir-missao` leva só `id` e `versao`. Conferir o caminho real do arquivo (links que saem do projeto). `nomeProjeto` serve para a nuvem; para criar a pasta, aplicar também as regras do Windows (`CON`, ponto no fim).
@@ -376,3 +376,17 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Em aberto:** regras de senha e de entrada que dependem de decisão do dono foram no relato da P7; devolução cujo aviso se perca não é percebida sozinha (rever antes de vender); envio de aviso por e-mail é um por vez.
 - **Sem causa apurada:** com o PC sobrecarregado, o navegador às vezes registra o erro 418 do React ao abrir uma página. Ela se refaz sozinha e a tela final sai certa. Não se repetiu com o PC livre, nem com rede e processador lentos no navegador.
 - **Não testado:** leitor de tela, celular de verdade, e-mail e avisos com serviço real.
+
+## 32. Ponte (L1): só a parte de repositório
+
+- **Nada foi instalado.** Funcionamento, limites, roteiro e volta em [PONTE.md](PONTE.md).
+- **Decisão que o dono pode rever:** `mandar-mensagem` e `parar` levam `projeto` obrigatório, sem subir `VERSAO_PONTE` (ninguém usava ainda). O Codey recusa se não for o projeto aberto; a ponte não confere isso.
+- **Decisão que o dono pode rever:** qualquer senha nova desconecta todos os computadores, que precisam de outro código. Suspender derruba, mas não revoga.
+- **Onde mora a regra:** revogação, suspensão, senha e fim de sessão avisam a ponte por gatilhos do banco. `passo-feito` só é gravado pela função `ponte_registrar_passo`, usada pela ponte e pelo portal. Mudar uma delas é migração nova.
+- **L2:** a chave nasce no PC (`fcd_...`) e nunca vai ao portal, só o resumo. O botão do Codey se chama "Conectar ao portal" (é o que a tela do aluno manda procurar). Rotas, espera para reconectar e o que fazer com cada código estão em PONTE.md. Passo que não vale (missão desconhecida, passo que não existe) volta com 422 e sai da fila. Copiar `packages/contratos/dist` de novo: o contrato mudou, e hoje o Codey ainda não usa cópia compilada.
+- **L2, passe de 14 dias:** ainda não existe. A chave do aparelho diz quem é a pessoa, não se ela pagou.
+- **L3:** formatos em `packages/contratos/src/tela.ts`. A ponte não guarda falas: quem abre a tela vê a conversa dali em diante, mais a última situação e o pedido aberto. Se precisar das últimas falas, só na memória. O aviso no celular (push) sai do portal: falta decidir como a ponte o chama.
+- **A2:** o professor ainda não tem caminho na ponte. Hoje só o próprio aluno alcança os computadores dele.
+- **`pnpm check`** agora roda um pacote por vez: ponte e portal sobem bancos e servidores, e juntos deixavam o PC lento.
+- **Um contêiner só:** quem está conectado e os limites ficam na memória do processo. Mais de um exige repassar mensagens entre eles.
+- **Não testado:** VPS, certificado e workflow de verdade, celular de verdade, leitor de tela e o Codey (só clientes de teste).
