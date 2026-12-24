@@ -1,6 +1,9 @@
-import type { Papel } from "@funcode/db";
+import type { Papel, SituacaoConta } from "@funcode/db";
 
 const NIVEL: Record<Papel, number> = { ALUNO: 1, INSTRUTOR: 2, ADMIN: 3 };
+
+/** O papel que vale agora. Suspender alguém da equipe tira o papel, sem apagar qual era. */
+export const papelAtivo = (u: { papel: Papel; situacao: SituacaoConta }): Papel => (u.situacao === "SUSPENSO" ? "ALUNO" : u.papel);
 
 /** O papel atende ao mínimo exigido? Sem papel, nunca. */
 export function temPermissao(papel: Papel | undefined, minimo: Papel): boolean {

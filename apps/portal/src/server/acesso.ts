@@ -1,3 +1,4 @@
+import { papelAtivo } from "@funcode/auth/permissao";
 import { prisma } from "@funcode/db";
 import { calcularAcesso } from "@/lib/motor-acesso";
 
@@ -15,7 +16,8 @@ export async function acessoDoAluno(userId: string) {
     },
   });
   return calcularAcesso({
-    papel: u.papel,
+    // Professor ou admin suspenso não revisa conteúdo: vale a mesma suspensão do aluno.
+    papel: papelAtivo(u),
     situacao: u.situacao,
     modulosExtras: u.modulosExtras.map((m) => m.moduleId),
     assinaturas: u.assinaturas.map((a) => ({

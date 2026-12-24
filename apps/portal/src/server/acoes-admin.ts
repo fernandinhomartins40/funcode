@@ -4,6 +4,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { anularLinksDeSenha } from "@funcode/auth/recuperacao";
 import { gerarHashSenha } from "@funcode/auth/senha";
 import { email as emailValido } from "@funcode/auth/validacao";
 import { prisma, type Papel } from "@funcode/db";
@@ -45,7 +46,7 @@ export async function redefinirSenhaDe(_: Resultado | null, dados: FormData): Pr
   const senha = provisoria();
   const pessoa = await prisma.user.update({
     where: { id },
-    data: { senhaHash: await gerarHashSenha(senha), precisaTrocarSenha: true, sessoes: { deleteMany: {} } },
+    data: { senhaHash: await gerarHashSenha(senha), precisaTrocarSenha: true, sessoes: { deleteMany: {} }, ...anularLinksDeSenha() },
   });
   await registrarAcao(ator, { acao: "conta.senha.redefinida", entidade: "User", entidadeId: id, resumo: pessoa.nome });
   atualizar(id);

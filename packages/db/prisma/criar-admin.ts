@@ -24,10 +24,10 @@ async function main() {
   const senhaHash = await bcrypt.hash(senha, 12);
 
   if (existente) {
-    // Sem senha informada, a atual é mantida.
+    // Sem senha informada, a atual é mantida. Conta suspensa volta: este comando é a saída de quem ficou sem admin.
     await prisma.user.update({
       where: { id: existente.id },
-      data: { papel: "ADMIN", ...(informada ? { senhaHash } : {}) },
+      data: { papel: "ADMIN", situacao: "ATIVO", ...(informada ? { senhaHash } : {}) },
     });
     if (informada) await prisma.session.deleteMany({ where: { userId: existente.id } });
     console.log("Conta promovida a administrador.");

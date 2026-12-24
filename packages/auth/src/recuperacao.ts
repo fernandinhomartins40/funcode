@@ -12,6 +12,9 @@ const VALIDADE_MIN = 60;
 
 export const resumo = (token: string): string => createHash("sha256").update(token).digest("hex");
 
+/** Junta à gravação de uma senha nova: um link pedido antes dela não pode trocá-la depois. */
+export const anularLinksDeSenha = () => ({ tokensSenha: { updateMany: { where: { usadoEm: null }, data: { usadoEm: new Date() } } } });
+
 export async function pedirRecuperacao(
   email: string,
   origem: { baseUrl: string; ip?: string; userAgent?: string | null },

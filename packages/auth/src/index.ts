@@ -1,6 +1,6 @@
 import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { prisma, type Papel } from "@funcode/db";
+import { prisma, type Papel, type SituacaoConta } from "@funcode/db";
 import { conferirSenha, gerarHashSenha } from "./senha";
 import { ipDe, liberar, permitir } from "./limite";
 
@@ -13,7 +13,7 @@ import { ipDe, liberar, permitir } from "./limite";
 
 declare module "next-auth" {
   interface Session {
-    user: { id: string; nome: string; papel: Papel; sessaoId: string; precisaTrocarSenha: boolean } & DefaultSession["user"];
+    user: { id: string; nome: string; papel: Papel; situacao: SituacaoConta; sessaoId: string; precisaTrocarSenha: boolean } & DefaultSession["user"];
   }
   interface User {
     manterConectado?: boolean;
@@ -71,7 +71,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const linha = sid
         ? await prisma.session.findFirst({
             where: { id: sid, userId: token.sub, expiraEm: { gt: new Date() } },
-            select: { user: { select: { id: true, nome: true, email: true, papel: true, precisaTrocarSenha: true } } },
+            select: { user: { select: { id: true, nome: true, email: true, papel: true, situacao: true, precisaTrocarSenha: true } } },
           })
         : null;
       // Sem linha no banco não há usuário: as guardas tratam como quem não entrou.
@@ -84,6 +84,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         nome: u.nome,
         email: u.email,
         papel: u.papel,
+        situacao: u.situacao,
         sessaoId: sid,
         precisaTrocarSenha: u.precisaTrocarSenha,
       };

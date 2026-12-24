@@ -29,8 +29,8 @@ export default async function Perfil() {
   ]);
   const fim = u.assinaturas.map((a) => a.cicloFimEm).filter((d): d is Date => !!d && d.getTime() > Date.now()).sort((a, b) => b.getTime() - a.getTime())[0];
   const acesso =
-    u.papel !== "ALUNO" ? "Todo o conteúdo"
-    : situacao === "suspenso" ? "Suspenso"
+    situacao === "suspenso" ? "Suspenso"
+    : u.papel !== "ALUNO" ? "Todo o conteúdo"
     : situacao === "sem-acesso" ? "Ainda não liberado"
     : u.assinaturas.some((a) => a.semExpiracao) ? "Ativo, sem prazo"
     : fim ? `Ativo até ${dataCurta(fim)}` : "Ativo";

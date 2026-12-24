@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signOut } from "@funcode/auth";
+import { anularLinksDeSenha } from "@funcode/auth/recuperacao";
 import { conferirSenha, gerarHashSenha } from "@funcode/auth/senha";
 import { senhaNova } from "@funcode/auth/validacao";
 import { permitir } from "@funcode/auth/limite";
@@ -42,12 +43,14 @@ export async function trocarSenha(_: Resultado | null, dados: FormData): Promise
   if (!(await conferirSenha(String(dados.get("atual") ?? ""), usuario.senhaHash))) {
     return { ok: false, mensagem: "A senha atual não confere." };
   }
+  if (nova.data === dados.get("atual")) return { ok: false, mensagem: "A senha nova precisa ser diferente da atual." };
   await prisma.user.update({
     where: { id: eu.id },
     data: {
       senhaHash: await gerarHashSenha(nova.data),
       precisaTrocarSenha: false,
       sessoes: { deleteMany: { id: { not: eu.sessaoId } } },
+      ...anularLinksDeSenha(),
     },
   });
   return { ok: true, mensagem: "Senha trocada. Os outros aparelhos saíram da conta." };

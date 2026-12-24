@@ -20,7 +20,8 @@ export default async function InicioDoAluno({ searchParams }: { searchParams: Pr
   const [painel, encontros, avisos, novos, lugares, pedido, { erro }] = await Promise.all([
     painelDoAluno(eu.id),
     prisma.cohortMeeting.findMany({
-      where: { cohort: { membros: { some: { userId: eu.id } } }, canceladoEm: null, data: { gte: hoje() } },
+      // Suspenso não vê data nem sala.
+      where: { cohort: { membros: { some: { userId: eu.id, user: { situacao: "ATIVO" } } } }, canceladoEm: null, data: { gte: hoje() } },
       include: { cohort: { select: { nome: true } } },
       orderBy: [{ data: "asc" }, { horaInicio: "asc" }],
       take: 3,

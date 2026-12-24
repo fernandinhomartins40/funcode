@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@funcode/auth";
-import { destinoSeguro, inicioDoPapel, temPermissao } from "@funcode/auth/permissao";
+import { destinoSeguro, inicioDoPapel, papelAtivo, temPermissao } from "@funcode/auth/permissao";
 import type { Papel } from "@funcode/db";
 
 // Quem decide o acesso é esta guarda, no servidor, em cada página e ação.
@@ -18,7 +18,9 @@ export async function exigirSessao({ permitirSenhaProvisoria = false } = {}) {
 
 export async function exigirPapel(minimo: Papel) {
   const usuario = await exigirSessao();
-  if (!temPermissao(usuario.papel, minimo)) redirect(`${inicioDoPapel(usuario.papel)}?erro=sem-permissao`);
+  // Conta suspensa perde o papel na hora: resta só a área do aluno, que explica a suspensão.
+  const papel = papelAtivo(usuario);
+  if (!temPermissao(papel, minimo)) redirect(`${inicioDoPapel(papel)}?erro=sem-permissao`);
   return usuario;
 }
 

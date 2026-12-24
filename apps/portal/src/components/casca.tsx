@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
-import type { Papel } from "@funcode/db";
-import { temPermissao } from "@funcode/auth/permissao";
+import type { Papel, SituacaoConta } from "@funcode/db";
+import { papelAtivo, temPermissao } from "@funcode/auth/permissao";
 import { sair } from "@/server/acoes-conta";
 import { PAPEL } from "@/lib/texto";
 import { pagamento } from "@/server/configuracao";
@@ -12,11 +12,12 @@ import { Avatar } from "./pecas";
 type Area = "/app" | "/professor" | "/admin";
 
 /** Moldura das áreas com login: coluna fixa no computador; topo e barra de baixo no celular. */
-export function Casca({ usuario, area, menu, children }: { usuario: { nome: string; papel: Papel }; area: Area; menu: ItemMenu[]; children: React.ReactNode }) {
+export function Casca({ usuario, area, menu, children }: { usuario: { nome: string; papel: Papel; situacao: SituacaoConta }; area: Area; menu: ItemMenu[]; children: React.ReactNode }) {
+  const papel = papelAtivo(usuario);
   const areas = [
     { href: "/app", rotulo: "Aluno", pode: true },
-    { href: "/professor", rotulo: "Professor", pode: temPermissao(usuario.papel, "INSTRUTOR") },
-    { href: "/admin", rotulo: "Admin", pode: usuario.papel === "ADMIN" },
+    { href: "/professor", rotulo: "Professor", pode: temPermissao(papel, "INSTRUTOR") },
+    { href: "/admin", rotulo: "Admin", pode: papel === "ADMIN" },
   ].filter((a) => a.pode);
 
   const trocaDeArea = areas.length > 1 && (

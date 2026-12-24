@@ -17,6 +17,16 @@ const SELO = { PRESENTE: "selo-lima", FALTA: "selo-perigo", JUSTIFICADA: "selo-a
 
 export default async function MinhaTurma() {
   const eu = await exigirSessao();
+  if (eu.situacao === "SUSPENSO") {
+    return (
+      <div className="space-y-5">
+        <Cabecalho titulo="Turma" />
+        <Vazio titulo="Seu acesso está suspenso" imagem="pensativo">
+          <p>Seu lugar e o seu progresso continuam guardados. As datas e a sala voltam a aparecer quando a equipe do Fun Code reativar a conta.</p>
+        </Vazio>
+      </div>
+    );
+  }
   const [turmas, lugares] = await Promise.all([
     prisma.cohort.findMany({
       where: { membros: { some: { userId: eu.id } } },
