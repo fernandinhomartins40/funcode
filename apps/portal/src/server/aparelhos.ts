@@ -93,13 +93,13 @@ export async function revogar(onde: Prisma.DispositivoWhereInput, motivo: "aluno
 export const revogarPelaChave = (chave: string) => revogar({ chaveHash: resumo(chave) }, "pc");
 
 /** Guarda das rotas do Codey: quem é o dono da chave. Nulo sem chave, com chave errada ou revogada. */
-export async function exigirAparelho(req: Request): Promise<{ id: string; userId: string; suspenso: boolean } | null> {
+export async function exigirAparelho(req: Request): Promise<{ id: string; userId: string; suspenso: boolean; senhaProvisoria: boolean } | null> {
   const chave = chaveDe(req);
   if (!chave) return null;
   const chaveHash = resumo(chave);
-  const d = await prisma.dispositivo.findUnique({ where: { chaveHash }, select: { id: true, userId: true, chaveHash: true, revogadoEm: true, user: { select: { situacao: true } } } });
+  const d = await prisma.dispositivo.findUnique({ where: { chaveHash }, select: { id: true, userId: true, chaveHash: true, revogadoEm: true, user: { select: { situacao: true, precisaTrocarSenha: true } } } });
   if (!d || d.revogadoEm || !timingSafeEqual(Buffer.from(d.chaveHash), Buffer.from(chaveHash))) return null;
-  return { id: d.id, userId: d.userId, suspenso: d.user.situacao === "SUSPENSO" };
+  return { id: d.id, userId: d.userId, suspenso: d.user.situacao === "SUSPENSO", senhaProvisoria: d.user.precisaTrocarSenha };
 }
 
 export type ResultadoDoPasso = "gravado" | "repetido" | "data-no-futuro" | "missao-desconhecida" | "passo-invalido" | "projetos-demais";

@@ -5,6 +5,7 @@ import { Prisma, prisma } from "@funcode/db";
 import { semSegredo, type Slide } from "@funcode/db/roteiro";
 import { aoVivo, VENCE_MS } from "@/lib/aula";
 import type { EstadoDoAluno, EstadoDoProfessor, EstadoDoTelao, VotacaoNaTela } from "@/components/aula/tipos";
+import { abrirMissao, fecharMissoes, missaoDoAluno, painelDaMissao, viva } from "./missao-da-aula";
 
 const ENCONTRO = {
   id: true,
@@ -64,6 +65,7 @@ export async function comecar(encontro: Encontro, semana: number): Promise<"ok" 
     if (encontro.canceladoEm) return "cancelado";
     // Uma sessão esquecida aberta não conta mais: fica encerrada antes de qualquer outra.
     await tx.liveSession.updateMany({ where: { meetingId: encontro.id, encerradaEm: null }, data: { encerradaEm: new Date() } });
+    await fecharMissoes(tx, { meetingId: encontro.id });
     if (atual && atual.script.ordem === semana) {
       await tx.liveSession.update({ where: { id: atual.id }, data: { encerradaEm: null, iniciadaEm: new Date() } });
       return "ok";
@@ -74,8 +76,6 @@ export async function comecar(encontro: Encontro, semana: number): Promise<"ok" 
     return "ok";
   });
 }
-
-const viva = (encontroId: string, sessao: string) => ({ id: sessao, meetingId: encontroId, encerradaEm: null, iniciadaEm: { gt: new Date(Date.now() - VENCE_MS) } });
 
 /** Só anda se a aula ainda está em `de`: o mesmo pedido repetido, ou de outra aba, não pula slide. */
 export async function irPara(encontroId: string, sessao: string, de: number, para: number) {
@@ -93,6 +93,13 @@ export async function abrirVotacao(encontroId: string, sessao: string, passo: nu
   await prisma.votacao.createMany({ data: { liveSessionId: sessao, passo, pergunta: v.pergunta, opcoes: v.opcoes }, skipDuplicates: true });
 }
 
+/** A missão do slide vai para os Codeys da turma, como convite. */
+export async function abrirMissaoDoSlide(encontroId: string, sessao: string, passo: number): Promise<"ok" | "sem-missao"> {
+  if (!Number.isInteger(passo)) return "ok";
+  const s = await prisma.liveSession.findFirst({ where: viva(encontroId, sessao), select: { scriptId: true } });
+  return s ? abrirMissao(encontroId, sessao, passo, (await slidesDe(s.scriptId))[passo - 1]?.missao) : "ok";
+}
+
 export async function encerrarVotacao(encontroId: string, sessao: string, passo: number) {
   if (!Number.isInteger(passo)) return;
   await prisma.votacao.updateMany({ where: { passo, encerradaEm: null, sessao: viva(encontroId, sessao) }, data: { encerradaEm: new Date() } });
@@ -100,10 +107,12 @@ export async function encerrarVotacao(encontroId: string, sessao: string, passo:
 
 export async function encerrarAula(encontroId: string, sessao: string) {
   const agora = new Date();
-  await prisma.$transaction([
-    prisma.votacao.updateMany({ where: { encerradaEm: null, sessao: { id: sessao, meetingId: encontroId } }, data: { encerradaEm: agora } }),
-    prisma.liveSession.updateMany({ where: { id: sessao, meetingId: encontroId, encerradaEm: null }, data: { encerradaEm: agora } }),
-  ]);
+  await prisma.$transaction(async (tx) => {
+    // Primeiro a aula: abrir uma missão trava a mesma linha e não entra depois do fim.
+    await tx.liveSession.updateMany({ where: { id: sessao, meetingId: encontroId, encerradaEm: null }, data: { encerradaEm: agora } });
+    await tx.votacao.updateMany({ where: { encerradaEm: null, sessao: { id: sessao, meetingId: encontroId } }, data: { encerradaEm: agora } });
+    await fecharMissoes(tx, { id: sessao, meetingId: encontroId });
+  });
   presentes.delete(sessao);
 }
 
@@ -169,7 +178,7 @@ export async function estadoDoAluno(userId: string, encontroId: string, ver?: nu
   const n = ver && Number.isInteger(ver) && ver >= 1 && ver <= s.maiorPasso ? ver : s.passoAtual;
   const slide = slides[n - 1];
   if (!slide) return { situacao: "aguardando" };
-  return { situacao: "ao-vivo", sessao: s.id, passo: s.passoAtual, maior: s.maiorPasso, total: slides.length, n, slide: semSegredo(slide), votacao: await votacaoNaTela(s.id, n, slide, userId) };
+  return { situacao: "ao-vivo", sessao: s.id, passo: s.passoAtual, maior: s.maiorPasso, total: slides.length, n, slide: semSegredo(slide), votacao: await votacaoNaTela(s.id, n, slide, userId), missao: await missaoDoAluno(userId, encontroId) };
 }
 
 export async function estadoDoTelao(encontroId: string): Promise<EstadoDoTelao> {
@@ -193,6 +202,7 @@ export async function estadoDoProfessor(encontroId: string): Promise<EstadoDoPro
     acompanhando: acompanhando(s.id),
     // Só os totais: quem votou em quê não vai para a tela.
     votacoes: votacoes.map((v) => ({ passo: v.passo, aberta: !v.encerradaEm, totais: (v.opcoes as string[]).map((_, i) => v.votos.filter((x) => x.opcao === i).length) })),
+    missao: await painelDaMissao(s.id),
   };
 }
 

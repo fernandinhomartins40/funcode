@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Radio, WifiOff } from "lucide-react";
 import { INTERVALO_DO_CELULAR } from "./conexao";
 import { LETRAS } from "./palco";
+import { MissaoNoCelular } from "./missao-no-celular";
 import { CodigoNoCelular, Corpo, Titulo } from "./slide-no-celular";
 import type { EstadoDoAluno, VotacaoNaTela } from "./tipos";
 import { useConsulta } from "./usar-consulta";
@@ -69,6 +70,7 @@ export function Celular({ encontroId, inicial }: { encontroId: string; inicial: 
         </span>
       </div>
       {faixa}
+      {estado.missao && <MissaoNoCelular encontroId={encontroId} missao={estado.missao} semRede={situacao === "sem-rede"} depois={agora} />}
       <article aria-live="polite" className="painel grid min-h-[320px] content-start gap-4">
         <Titulo slide={slide} />
         {slide.votacao && votacao ? (

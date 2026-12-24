@@ -2,12 +2,13 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, EyeOff, MonitorPlay, Smartphone, WifiOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, EyeOff, Hand, MonitorPlay, Smartphone, WifiOff } from "lucide-react";
 import { semSegredo, type Slide } from "@funcode/db/roteiro";
 import { plural } from "@/lib/texto";
 import { Dialogo } from "../dialogo";
 import { useComando, useTeclas } from "./comando";
 import { LETRAS, Palco, type Entrada } from "./palco";
+import { AbrirMissao, PainelDaTurma } from "./painel-missao";
 import type { EstadoDoProfessor } from "./tipos";
 import { useConsulta } from "./usar-consulta";
 
@@ -38,6 +39,9 @@ export function Controle({ encontroId, sessao, slides, inicial, entrada }: { enc
     meuVoto: null,
     ...(v && !v.aberta && { totais: v.totais, correta: slide.votacao.correta, explicacao: slide.votacao.explicacao }),
   };
+  const missao = vivo.missao;
+  const missaoAberta = missao?.aberta ? missao : null;
+  const pedidos = missaoAberta?.alunos.filter((a) => a.ajuda).length ?? 0;
   const votar = (acao: string, n = passo) => void mandar({ acao, sessao, passo: n });
 
   return (
@@ -48,6 +52,15 @@ export function Controle({ encontroId, sessao, slides, inicial, entrada }: { enc
             <Smartphone aria-hidden="true" className="h-4 w-4 text-lima" />
             {plural(vivo.acompanhando, "celular acompanhando", "celulares acompanhando")}
           </p>
+          <div role="status" className="order-last w-full empty:hidden">
+            {pedidos > 0 && (
+              <a href="#missao-da-aula" className="flex min-h-[48px] items-center gap-2.5 rounded-xl bg-alerta px-4 py-2 font-semibold text-noite">
+                <Hand aria-hidden="true" className="h-5 w-5 shrink-0" />
+                <span className="flex-1">{plural(pedidos, "aluno pediu ajuda", "alunos pediram ajuda")}</span>
+                <span className="text-sm underline">Ver quem</span>
+              </a>
+            )}
+          </div>
           <button type="button" onClick={() => window.open(`/professor/aula/${encontroId}/telao`, `telao-${encontroId}`, "popup,width=1280,height=720")} className="btn-secundario">
             <MonitorPlay aria-hidden="true" className="h-5 w-5" /> Abrir o telão
           </button>
@@ -108,6 +121,11 @@ export function Controle({ encontroId, sessao, slides, inicial, entrada }: { enc
           </section>
         )}
 
+        {slide.missao && missaoAberta?.missao !== slide.missao && (
+          <AbrirMissao titulo={slide.titulo} outra={missaoAberta?.titulo} deNovo={missao?.missao === slide.missao} passos={missao?.missao === slide.missao ? missao.total : undefined} ocupado={enviando} aoAbrir={() => votar("abrir-missao")} />
+        )}
+        {missao && (missao.aberta || missao.missao === slide.missao) && <PainelDaTurma painel={missao} ocupado={enviando} mandar={(corpo) => void mandar({ ...corpo, sessao })} />}
+
         {esquecidas.map((x) => (
           <p key={x.passo} className="painel flex flex-wrap items-center justify-between gap-3 !py-3 text-sm">
             <span>A votação do slide {x.passo} continua aberta.</span>
@@ -164,7 +182,7 @@ export function Controle({ encontroId, sessao, slides, inicial, entrada }: { enc
         </section>
 
         <Dialogo rotulo="Encerrar a aula" titulo="Encerrar a aula?" classeBotao="btn-secundario w-full">
-          <p>Os celulares passam a mostrar o resumo e as votações abertas fecham. Dá para retomar depois, do mesmo slide.</p>
+          <p>Os celulares passam a mostrar o resumo. As votações e a missão abertas fecham. Dá para retomar depois, do mesmo slide.</p>
           <button type="button" onClick={() => void mandar({ acao: "encerrar", sessao })} disabled={enviando} className="btn-destrutivo w-full">Encerrar agora</button>
         </Dialogo>
       </div>

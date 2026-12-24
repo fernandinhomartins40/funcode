@@ -1,7 +1,8 @@
 import { auth } from "@funcode/auth";
-import { abrirVotacao, comecar, encerrarAula, encerrarVotacao, encontroDaEquipe, estadoDoProfessor, irPara } from "@/server/aula";
+import { abrirMissaoDoSlide, abrirVotacao, comecar, encerrarAula, encerrarVotacao, encontroDaEquipe, estadoDoProfessor, irPara } from "@/server/aula";
 import { comVersao, NAO_HA, quemPede } from "@/server/aula-http";
 import { erro, lerJson } from "@/server/corpo";
+import { atenderPedido, fecharMissao } from "@/server/missao-da-aula";
 
 type Rota = { params: Promise<{ id: string }> };
 
@@ -31,6 +32,10 @@ export async function POST(req: Request, { params }: Rota) {
   else if (c.acao === "ir") await irPara(id, sessao, Number(c.de), Number(c.para));
   else if (c.acao === "abrir-votacao") await abrirVotacao(id, sessao, Number(c.passo));
   else if (c.acao === "encerrar-votacao") await encerrarVotacao(id, sessao, Number(c.passo));
+  else if (c.acao === "abrir-missao") {
+    if ((await abrirMissaoDoSlide(id, sessao, Number(c.passo))) === "sem-missao") return erro("Esta missão ainda não foi carregada.", 409);
+  } else if (c.acao === "fechar-missao") await fecharMissao(id, sessao);
+  else if (c.acao === "atender") await atenderPedido(id, sessao, typeof c.pedido === "string" ? c.pedido : "");
   else if (c.acao === "encerrar") await encerrarAula(id, sessao);
   else return erro("Comando desconhecido.");
   return Response.json(await estadoDoProfessor(id), { headers: { "Cache-Control": "no-store" } });
