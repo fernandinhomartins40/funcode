@@ -1,8 +1,9 @@
-import NextAuth, { type DefaultSession } from "next-auth";
+import NextAuth, { type DefaultSession, type Session } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma, type Papel, type SituacaoConta } from "@funcode/db";
 import { conferirSenha, gerarHashSenha } from "./senha";
 import { ipDe, liberar, permitir } from "./limite";
+import { sessaoValida } from "./sessao";
 
 /**
  * Entrada por e-mail e senha.
@@ -27,7 +28,7 @@ const JANELA_MS = 15 * 60_000;
 // Comparado quando o e-mail não existe, para o tempo de resposta não revelar quem tem conta.
 let hashFalso: Promise<string> | undefined;
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   session: { strategy: "jwt", maxAge: LONGA_S },
   trustHost: true,
   secret: process.env.AUTH_SECRET,
@@ -99,3 +100,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+export const { handlers, signIn, signOut } = nextAuth;
+
+/** Quem está entrando, ou `null`. Sessão sem usuário de verdade nunca sai daqui: `sessao.user.id` sempre existe. */
+export async function auth(): Promise<Session | null> {
+  const sessao = await nextAuth.auth();
+  return sessaoValida(sessao) ? sessao : null;
+}

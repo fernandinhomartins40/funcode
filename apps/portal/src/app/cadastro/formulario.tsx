@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Aviso } from "@/components/aviso";
 import { CampoSenha } from "@/components/campo-senha";
+import { acertarAvisos } from "@/lib/avisos-do-aparelho";
 
 export function FormularioCadastro() {
   const [erro, setErro] = useState("");
@@ -25,6 +26,7 @@ export function FormularioCadastro() {
       if (!resposta.ok) setErro(corpo.erro ?? "Não foi possível criar a conta.");
       else {
         const r = await signIn("credentials", { email: dados.email, senha: dados.senha, redirect: false });
+        if (!r?.error) await acertarAvisos();
         return window.location.assign(r?.error ? "/entrar" : "/app");
       }
     } catch {

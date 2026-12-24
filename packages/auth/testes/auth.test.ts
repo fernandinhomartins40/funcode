@@ -3,6 +3,12 @@ import { destinoSeguro, inicioDoPapel, temPermissao } from "../src/permissao";
 import { ipDe, liberar, permitir } from "../src/limite";
 import { conferirSenha, gerarHashSenha } from "../src/senha";
 import { cadastro } from "../src/validacao";
+import { sessaoValida } from "../src/sessao";
+
+test("sessão sem usuário, sem id ou sem sessão não conta como entrada", () => {
+  for (const ruim of [null, undefined, {}, { user: undefined }, { user: {} }, { user: { id: undefined, sessaoId: "s" } }, { user: { id: "", sessaoId: "s" } }, { user: { id: "u" } }, { user: { id: 1, sessaoId: "s" } }]) expect(sessaoValida(ruim)).toBe(false);
+  expect(sessaoValida({ user: { id: "u", sessaoId: "s" } })).toBe(true);
+});
 
 describe("permissão por papel", () => {
   test("cada papel alcança o seu nível e os de baixo", () => {

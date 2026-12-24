@@ -636,12 +636,15 @@ model PushSubscription {
   p256dh        String
   auth          String
   agente        String?
+  /// A sessão que ativou. Encerrada antes de vencer, um gatilho no banco apaga a inscrição.
+  sessaoId      String?
   criadoEm      DateTime  @default(now())
   ultimoEnvioEm DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessaoId])
   @@map("push_subscriptions")
 }
 

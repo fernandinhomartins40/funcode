@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Aviso } from "@/components/aviso";
 import { CampoSenha } from "@/components/campo-senha";
+import { acertarAvisos } from "@/lib/avisos-do-aparelho";
 
 export function FormularioEntrar({ destino, podeCriarConta }: { destino: string; podeCriarConta: boolean }) {
   const [erro, setErro] = useState("");
@@ -24,7 +25,10 @@ export function FormularioEntrar({ destino, podeCriarConta }: { destino: string;
       });
       // Mensagem igual para e-mail que não existe, senha errada e excesso de tentativas.
       if (r?.error) setErro("E-mail ou senha incorretos. Se errou várias vezes, aguarde alguns minutos.");
-      else return window.location.assign(destino);
+      else {
+        await acertarAvisos();
+        return window.location.assign(destino);
+      }
     } catch {
       setErro("Não conseguimos falar com o servidor. Confira a conexão e tente de novo.");
     }

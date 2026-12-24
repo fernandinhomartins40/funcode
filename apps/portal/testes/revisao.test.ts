@@ -157,6 +157,44 @@ describe("avisos no aparelho", () => {
     expect(await banco.pushSubscription.count({ where: { userId: u.id } })).toBe(bons.length);
   });
 
+  test("sair, trocar a senha ou outra pessoa entrar no mesmo navegador: o aviso para; sessão só vencida não apaga", async () => {
+    const [ana, beto] = [await pessoa(), await pessoa()];
+    const endpoint = `https://fcm.googleapis.com/fcm/send/${ana.id}`;
+    const tem = () => banco.pushSubscription.findUnique({ where: { endpoint } });
+    const inscrever = async (n: Awaited<ReturnType<typeof logado>>) => expect((await n.json("/api/push/inscrever", { endpoint, keys: chaves() })).status).toBe(200);
+    const entrou = (n: Awaited<ReturnType<typeof logado>>) => n.pedir("/api/push/inscrever", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint }) });
+
+    const n = await logado(ana.email);
+    const outroAparelho = await logado(ana.email);
+    await inscrever(n);
+    await outroAparelho.sair();
+    expect(await tem(), "sair de outro aparelho não mexe neste").not.toBeNull();
+    await n.sair();
+    expect(await tem(), "saiu daqui").toBeNull();
+
+    // Sessão que venceu sozinha é limpa ao entrar de novo, e a inscrição passa para a sessão nova.
+    const antiga = await logado(ana.email);
+    await inscrever(antiga);
+    const { sessaoId } = (await tem())!;
+    await banco.session.update({ where: { id: sessaoId! }, data: { expiraEm: new Date(Date.now() - 60_000) } });
+    const nova = await logado(ana.email);
+    expect(await banco.session.count({ where: { id: sessaoId! } })).toBe(0);
+    expect(await tem()).toMatchObject({ userId: ana.id, sessaoId });
+    expect((await entrou(nova)).status).toBe(200);
+    expect((await tem())!.sessaoId).not.toBe(sessaoId);
+
+    // Outra pessoa entra no mesmo navegador sem a primeira ter saído.
+    const doBeto = await logado(beto.email);
+    expect((await entrou(navegadorDe(amb.url, "ninguem@exemplo.test"))).status).toBe(401);
+    expect((await entrou(doBeto)).status).toBe(200);
+    expect(await tem()).toBeNull();
+
+    // Encerrada à força, como na troca de senha.
+    await inscrever(nova);
+    await banco.session.deleteMany({ where: { userId: ana.id } });
+    expect(await tem()).toBeNull();
+  });
+
   test("cada pessoa guarda no máximo dez aparelhos: o mais antigo sai", async () => {
     const u = await pessoa();
     const n = await logado(u.email);
