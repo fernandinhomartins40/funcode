@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: L2.** Ler antes a seção 32 do CONTEXTO e `docs/PONTE.md`.
+**Próxima tarefa: L3.** Ler antes as seções 32 e 33 do CONTEXTO e `docs/PONTE.md`.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -269,7 +269,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 15 | P6 | pronta | git log "P6:" | não medido | **Aguarda o olhar do dono** nas telas. Só em modo de teste, com um Asaas falso: em produção a compra fica desligada e o servidor recusa. Nada foi conferido no Asaas de verdade nem no ambiente de testes dele. Falta: deploy (leva a migração nova), parcelamento, devolução parcial, preço da renovação, revisão jurídica do termo, leitor de tela e celular de verdade (`docs/PORTAL.md`; CONTEXTO, seção 30) |
 | 16 | P7 | pronta | git log "P7:" | não medido | Matriz automática de rotas e ações: aluno A não abre nada do B, e as áreas da equipe recusam aluno, professor, suspenso e anônimo. Suspender agora vale também para a equipe. **As correções esperam o deploy.** A volta para a versão no ar com o banco já migrado foi ensaiada no PC. Falta: leitor de tela, celular de verdade, e-mail e avisos com serviço real (CONTEXTO, seção 31) |
 | 17 | L1 | pronta e no ar | git log "L1:" | não medido | **Aguarda o olhar do dono** na tela de computadores. Servidor, pareamento, revogação, progresso por HTTP e deploy manual prontos; testes com conexões de verdade e ensaio no Docker do PC (deploy, versão quebrada que volta, HTTPS, 300 conexões, restauração). Instalada na VPS em 24/12/2026. `PONTE_URL` fica vazio até a L2. Não testado: celular de verdade e leitor de tela (CONTEXTO, seção 32) |
-| 18 | L2 | a fazer | | | |
+| 18 | L2 | pronta | git log "L2:" | não medido | **Aguarda o olhar do dono** nas telas do Codey (Ajustes, Portal). Pareamento, conexão, lista fechada, fila de passos e passe de 14 dias prontos, com teste de ponta a ponta local e teste de ponte mal-intencionada. Falta instalar: deploy do portal, `PASSE_CHAVE_PRIVADA` e `PONTE_URL`. Decisões para rever e o que não foi testado: CONTEXTO, seção 33 |
 | 19 | L3 | a fazer | | | |
 | 20 | L4 | a fazer | | | |
 | 21 | E1 | a fazer | | | |

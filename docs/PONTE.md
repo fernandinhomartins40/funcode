@@ -1,6 +1,6 @@
 # Ponte (ponte.funcode.com.br)
 
-**Situação:** no ar desde 24/12/2026, passos 1 a 9 da instalação feitos. No portal, a função continua escondida: `PONTE_URL` fica vazio até o Codey da L2 existir (passo 10).
+**Situação:** no ar desde 24/12/2026, passos 1 a 9 da instalação feitos. No portal, a função continua escondida: `PONTE_URL` fica vazio. O Codey da L2 já existe: falta só o passo 10.
 
 Servidor WebSocket pequeno, em contêiner próprio, na VPS B. Liga o Codey do aluno à tela dele no portal, só com a lista fechada do PLANO, seção 6.
 
@@ -45,6 +45,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 | `DELETE /api/codey/parear` | Desconectar pelo PC |
 | `POST /api/codey/progresso` | Mandar um `passo-feito` e ter a confirmação. 200: pode apagar da fila. 422: nunca vai entrar; apagar, menos em `data-no-futuro`, que é relógio errado (comparar com `agora`) |
 | `GET /api/codey/progresso?projeto=Nome` | Os passos que o portal já tem |
+| `GET /api/codey/passe` | `{passe, agora}`. `passe` é o texto assinado que vale 14 dias neste aparelho, ou `null` sem acesso ativo ou sem `PASSE_CHAVE_PRIVADA` (`docs/PORTAL.md`) |
 
 - **Ao conectar:** mandar logo uma `situacao`. A ponte pode ter reiniciado e não lembra nada.
 - **Reconexão:** esperar 1 segundo, dobrar a cada falha até 60, sortear entre metade e o valor inteiro, e voltar a 1 depois de um minuto conectado. Sem o sorteio, todos voltam juntos quando a ponte reinicia.
@@ -61,8 +62,25 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 - Sem nenhum ping da ponte por 60 segundos, encerrar e reconectar.
 - Mensagem inválida é ignorada sem resposta, porque a lista fechada não tem mensagem de erro. O registro fica no log da ponte.
 
+### O que o Codey faz com cada mensagem
+
+Código em `apps/codey/src/portal`. Tudo é validado de novo no PC, mesmo vindo da ponte.
+
+- **`situacao`:** ao conectar e a cada mudança. O projeto aberto é o último que o aluno abriu na tela. `missao` vai `null` até a E1.
+- **`fala`:** só o texto do aluno e da IA principal, sem bloco de código, caminho nem segredo reconhecido. Passou de 2.000 letras, corta e termina em `[continua no computador]`. Com a conexão caída, não guarda.
+- **`pedido`:** o resumo cita só arquivo do projeto, pelo nome relativo. Se o comando ou o arquivo não couber inteiro ou tiver algo reservado, o resumo diz para autorizar no computador.
+- **`mandar-mensagem`:** vira texto puro (`@` vira `(arroba)` e a mensagem ganha uma abertura), para `@arquivo`, `/comando`, `!` e `#` não valerem nada no CLI. O turno que nasce dela sempre pede permissão, mesmo com "sem pedir permissão" ligado.
+- **`responder-pedido`:** vale só para o pedido que está esperando no projeto aberto. Negar sempre pode. Autorizar, só se tudo apareceu no resumo.
+- **`parar`:** só o projeto aberto.
+- **`abrir-missao`:** pergunta ao aluno no PC. Nada abre sozinho.
+- **`passo-feito`:** fila em disco, enviada pela rota HTTP. O motor de missões (E1) chama `POST /api/portal/passo` no servidor local.
+
+Endereços do portal e da ponte são fixos no código. A troca para teste só aceita `127.0.0.1`.
+
 ## Para a tela (L3)
 
+- Pedido com "Para autorizar, veja no computador" no resumo: mostrar só o botão de negar.
+- O Codey recusa sem avisar de volta (projeto trocado, pedido que já passou). A tela deve se guiar pela próxima `situacao` ou `pedido`, com um tempo de espera.
 - `POST /api/ponte/bilhete` com corpo `{}` em JSON devolve `url` e `protocolos`; abrir com `new WebSocket(url, protocolos)`. Um bilhete por conexão: ao cair, pedir outro.
 - Os formatos estão em `packages/contratos/src/tela.ts`. Chega primeiro `aparelhos`, com a lista inteira, e de novo a cada mudança. Depois, `do-aparelho`.
 - `enviado` quer dizer que saiu para o PC, não que foi feito. `recusado` traz o motivo.
@@ -117,7 +135,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 7. **Segredos no GitHub:** `gh secret set` para os três nomes da tabela. A chave privada entra pela entrada padrão (`< arquivo`), nunca na linha de comando.
 8. **Primeiro deploy:** `gh workflow run deploy-ponte.yml`.
 9. **Conferir:** `https://ponte.funcode.com.br/saude` responde `{"ok":true}`; `/codey` aberto no navegador responde 426; `free -m` de novo.
-10. **Ligar no portal**, só quando o Codey da L2 existir: em `portal.env`, `PONTE_URL=wss://ponte.funcode.com.br`; depois `cd /opt/funcode/portal && export RELEASE=$(cat .release) && docker compose up -d portal`.
+10. **Ligar no portal**, depois do deploy do portal com a L2 e da chave do passe (`docs/PORTAL.md`, "Chave do passe"): em `portal.env`, `PONTE_URL=wss://ponte.funcode.com.br`; depois `cd /opt/funcode/portal && export RELEASE=$(cat .release) && docker compose up -d portal`.
 
 ## Deploy e volta
 

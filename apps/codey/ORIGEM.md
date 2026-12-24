@@ -20,7 +20,8 @@ Fuseco e Codey são produtos separados: correção passa de um para o outro só 
 | No projeto | `.codey`, `..\\.codey-worktrees`, branches `codey/*` |
 | Pastas de conta | `%USERPROFILE%\\.codey-claude-<id>`, `.codey-codex-<id>`, `.codey-antigravity-<id>` |
 | Atalho global | nenhum |
-| Ponte | desligada e sem endereço |
+| Ponte | o túnel do Fuseco saiu; no lugar, `src/portal`, com lista fechada e endereço fixo |
+| Chave do portal | cofre do Windows, serviço `funcode-codey` |
 | Atualização automática | não existe (`publish: null`) |
 
 As variáveis de ambiente têm nome próprio porque o Fuseco passa as dele aos programas que abre.

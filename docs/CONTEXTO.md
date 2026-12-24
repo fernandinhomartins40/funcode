@@ -41,7 +41,7 @@ Arquivos em `identidade-visual/` (94 arquivos, 135 MB, vindos do Drive do dono).
 - Electron + Node/TypeScript + Express + `ws`; tela em React 18 + Vite + Tailwind 4. Servidor local em `127.0.0.1:4777`.
 - IAs: Claude (Agent SDK), Codex (`codex app-server`) e Antigravity (`agy`).
 - Já tem: contas separadas por pasta, equipe de IAs por projeto, coordenador com plano que espera o ok, cartões Permitir/Negar, portão (lint, tipos, testes e build), cópias isoladas (`git worktree`), voz, memória de projeto, controle de gasto e geração de mídia.
-- **Controle remoto já existe**: `src/ponte.ts` abre um túnel de saída até o Fuse Control (`wss://.../api/ponte`), sem abrir porta no PC. Hoje serve a **um** dono; para alunos precisa ser multiusuário.
+- **Controle remoto já existe** (no Fuseco; no Codey foi trocado na L2, seção 33): `src/ponte.ts` abre um túnel de saída até o Fuse Control (`wss://.../api/ponte`), sem abrir porta no PC. Hoje serve a **um** dono; para alunos precisa ser multiusuário.
 - Regras herdadas: nunca trocar de conta sozinho; nunca ler credenciais; servidor só em `127.0.0.1`; chaves no cofre do Windows.
 - Instalador sem assinatura digital: o SmartScreen avisa. Resolver antes de vender.
 
@@ -284,7 +284,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Enter e Esc** só respondem ao pedido que se vê (`data-pid`). Cartão de pedido novo precisa desse atributo.
 - **Política de conteúdo** em `src/origem.ts` (`CABECALHOS_DO_PAINEL`): script só do próprio painel, sem iframe. **Para a E2:** a prévia precisa de origem própria e de abrir `frame-src` só para ela.
 - **Projeto real sem missão** mostra "Este projeto não tem missão" e não acende o anel. **Para a E1:** a missão do projeto entra em `ProjetoAberto.tsx`, com `Guia` (`onUsarPedido` leva o pedido pronto para a conversa) e `anelDoGuia`.
-- **Limites conhecidos:** um programa que o aluno já permitiu rodar tem os poderes dele e pode falar com o servidor local (o "Me explica" acusa a porta 4780, mas não impede). A ponte, quando ligada, repassa quase todas as rotas: rever na L1. O "Me explica" lê o texto do comando e não o conteúdo de um script. O Antigravity não vem no pacote e a configuração de projeto dele não foi testada.
+- **Limites conhecidos:** um programa que o aluno já permitiu rodar tem os poderes dele e pode falar com o servidor local (o "Me explica" acusa a porta 4780, mas não impede). A ponte repassava quase todas as rotas: resolvido na L2 (seção 33). O "Me explica" lê o texto do comando e não o conteúdo de um script. O Antigravity não vem no pacote e a configuração de projeto dele não foi testada.
 - **O projeto é um conceito (dono, 23/12/2026):** experimento, sem venda. As licenças do Claude e do Codex não travam nenhuma tarefa. O instalador continua sem release pública.
 - **Licenças, para rever só se um dia houver venda:** o Claude Agent SDK é "todos os direitos reservados" e remete aos termos da Anthropic, sem permissão de redistribuir escrita no pacote (junto da D3). Codex e sherpa-onnx são Apache 2.0, mas os pacotes npm não trazem o texto da licença, que precisa ir junto; o Codex traz bibliotecas LGPL 2.1 com os textos delas. As fontes são OFL. Falta uma tela ou arquivo de licenças antes de distribuir.
 
@@ -384,9 +384,33 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Decisão que o dono pode rever:** qualquer senha nova desconecta todos os computadores, que precisam de outro código. Suspender derruba, mas não revoga.
 - **Onde mora a regra:** revogação, suspensão, senha e fim de sessão avisam a ponte por gatilhos do banco. `passo-feito` só é gravado pela função `ponte_registrar_passo`, usada pela ponte e pelo portal. Mudar uma delas é migração nova.
 - **L2:** a chave nasce no PC (`fcd_...`) e nunca vai ao portal, só o resumo. O botão do Codey se chama "Conectar ao portal" (é o que a tela do aluno manda procurar). Rotas, espera para reconectar e o que fazer com cada código estão em PONTE.md. Passo que não vale (missão desconhecida, passo que não existe) volta com 422 e sai da fila. Copiar `packages/contratos/dist` de novo: o contrato mudou, e hoje o Codey ainda não usa cópia compilada.
-- **L2, passe de 14 dias:** ainda não existe. A chave do aparelho diz quem é a pessoa, não se ela pagou.
+- **L2, passe de 14 dias:** feito na L2 (seção 33). A chave do aparelho diz quem é a pessoa, não se ela pagou.
 - **L3:** formatos em `packages/contratos/src/tela.ts`. A ponte não guarda falas: quem abre a tela vê a conversa dali em diante, mais a última situação e o pedido aberto. Se precisar das últimas falas, só na memória. O aviso no celular (push) sai do portal: falta decidir como a ponte o chama.
 - **A2:** o professor ainda não tem caminho na ponte. Hoje só o próprio aluno alcança os computadores dele.
 - **`pnpm check`** agora roda um pacote por vez: ponte e portal sobem bancos e servidores, e juntos deixavam o PC lento.
 - **Um contêiner só:** quem está conectado e os limites ficam na memória do processo. Mais de um exige repassar mensagens entre eles.
 - **Não testado:** conexão completa de um Codey pela internet, celular de verdade, leitor de tela e o Codey (só clientes de teste).
+
+## 33. Codey ligado ao portal (L2)
+
+O repasse livre do Fuseco (`atenderPedido`, canais, endereço digitado) foi apagado. O código novo está em `apps/codey/src/portal`; o que cada mensagem faz está em [PONTE.md](PONTE.md).
+
+**Decisões que o dono pode rever**
+
+- **O passe não trava nada.** O PLANO não diz o que ele libera. Hoje só mostra "Acesso confirmado até". Dura sempre 14 dias, mesmo que o acesso termine antes. Relógio atrasado não estica.
+- **Mensagem de longe sempre pede permissão**, mesmo com "sem pedir permissão" ligado no PC.
+- **De longe só se autoriza o que aparece inteiro no resumo.** O resto (arquivo fora do projeto ou oculto, web, MCP, comando comprido) só pode ser negado; autorizar é no computador.
+- **Mensagem de longe vai direto à IA principal**, não ao coordenador. Um "ok" do celular não começa um plano.
+- **`abrir-missao` só pergunta** ao aluno no PC. Hoje só existe a missão de exemplo.
+- **A fila de passos continua depois de desconectar** e sobe para a próxima conta conectada neste PC.
+- **Suspenso guarda a chave; revogado apaga.**
+
+**Para as próximas tarefas**
+
+- **L3:** esconder "autorizar" quando o resumo mandar ver no computador; ordem recusada no PC não devolve erro; fala longa chega cortada; o que foi dito com a conexão caída não chega depois.
+- **E1:** chamar `POST /api/portal/passo` e preencher `missao` na `situacao` (hoje vai `null`).
+- **Contratos:** mudou `packages/contratos`, rodar `pnpm --filter @funcode/contratos copiar`. Um teste de cada lado acusa cópia velha.
+- **Tela do Codey:** o estado do portal vem só pelo `/ws`. A resposta do POST pode chegar atrasada e apagar um aviso mais novo.
+- **Teste de ponta a ponta:** `apps/portal/testes/codey.test.ts`, com portal, ponte e banco locais e modelo falso. Só roda no Windows com as dependências do Codey instaladas; no GitHub é pulado.
+
+**Não testado:** portal e ponte de produção, instalador e janela do Electron, Codex e Antigravity de verdade com mensagem de longe (o Claude foi testado com o programa real e modelo falso), leitor de tela.

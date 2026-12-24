@@ -55,7 +55,7 @@ Opcional e local: a transcrição e a voz rodam neste computador, com modelos ba
 
 ## Celular
 
-Em Ajustes > Celular fica o túnel de saída para um painel remoto. Vem desligado e sem endereço. O servidor continua só em `127.0.0.1`.
+Em Ajustes > Portal o aluno conecta este computador à conta dele com um código de 8 letras. É opcional: sem isso, tudo funciona. O Codey só troca com o portal as mensagens da lista fechada (`docs/PONTE.md`), e o servidor continua só em `127.0.0.1`.
 
 ## Dados
 
