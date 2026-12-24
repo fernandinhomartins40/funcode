@@ -580,6 +580,7 @@ O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e
 - `publicou` só vai ao motor depois que o endereço responde. Passados 2 minutos, a tela oferece **Conferir de novo**.
 - O portal recebe só o link, em `ProjetoAluno.linkPublicado`, pela rota `POST /api/codey/publicado`. A ponte não mudou: o celular não publica.
 - Dependências novas: `@noble/hashes` (o BLAKE3 que o envio exige) e `uqr` (código QR feito no PC).
+- Depois da E5, `cross-spawn`, `hono` e `ws` foram atualizados por correções de segurança publicadas. Cuidado: `npm audit fix --omit=dev` tira as ferramentas de desenvolvimento do PC; rodar `npm ci` em seguida.
 - Nenhuma missão mudou.
 
 **Decisões (o dono pode rever)**
