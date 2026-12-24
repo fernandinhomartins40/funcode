@@ -1,0 +1,11 @@
+# Instalado em /etc/systemd/system/funcode-portal-backup.timer
+[Unit]
+Description=Backup diário do portal do Fun Code
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

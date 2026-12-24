@@ -20,13 +20,13 @@
     "@funcode/contratos": "workspace:*",
     "@prisma/client": "^6.19.0",
     "bcryptjs": "^2.4.3",
+    "prisma": "^6.19.0",
+    "tsx": "^4.20.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^24.0.0",
-    "prisma": "^6.19.0",
-    "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }
 }

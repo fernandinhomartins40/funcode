@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Restaura um backup em um banco SEPARADO e compara com o banco do portal. Nunca escreve no banco em uso.
+# Instalado em /usr/local/bin/funcode-portal-restaurar
+#   funcode-portal-restaurar /opt/funcode/backups/portal/diario-....dump           restaura, compara e apaga a cópia
+#   funcode-portal-restaurar /opt/funcode/backups/portal/diario-....dump --manter  deixa a cópia (docs/PORTAL.md: voltar o banco)
+set -euo pipefail
+ARQUIVO=$(realpath -e "${1:?informe o arquivo .dump}")
+MANTER=${2:-}
+[[ -z $MANTER || $MANTER == --manter ]] || { echo "ERRO: opção desconhecida: $MANTER"; exit 2; }
+cd /opt/funcode/portal
+export RELEASE; RELEASE=$(cat .release 2>/dev/null || echo nenhuma)
+COPIA=funcode_restaurado_$(date +%Y%m%d%H%M%S)
+banco() { docker compose exec -T banco "$@"; }
+apagar() { banco dropdb -U funcode --if-exists "$COPIA" </dev/null; }
+ao_sair() {
+  local rc=$?
+  [ "$rc" = 0 ] || { echo "ERRO: a restauração falhou"; apagar || true; }
+}
+trap ao_sair EXIT
+# Linhas de cada tabela, contadas de verdade.
+contar() {
+  banco psql -U funcode -d "$1" -XAt -v ON_ERROR_STOP=1 </dev/null -c \
+    "SELECT table_name || ' ' || (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM public.%I', table_name), false, true, '')))[1]::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1"
+}
+banco createdb -U funcode -T template0 "$COPIA" </dev/null
+banco pg_restore -U funcode -d "$COPIA" --no-owner --exit-on-error < "$ARQUIVO"
+RESTAURADO=$(contar "$COPIA")
+EM_USO=$(contar funcode)
+[ -n "$RESTAURADO" ] || { echo "ERRO: a cópia veio vazia"; exit 1; }
+echo "Tabelas restauradas: $(wc -l <<<"$RESTAURADO")"
+if [ "$RESTAURADO" = "$EM_USO" ]; then
+  echo "Cada tabela tem a mesma quantidade de linhas do banco em uso."
+else
+  echo "Diferenças (esperadas se o portal foi usado depois do backup; < cópia, > em uso):"
+  diff <(echo "$RESTAURADO") <(echo "$EM_USO") || true
+fi
+if [ -n "$MANTER" ]; then echo "Cópia mantida no banco: $COPIA"; else apagar; echo "Cópia de teste apagada."; fi

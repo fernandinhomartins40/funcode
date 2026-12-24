@@ -1,0 +1,17 @@
+# Tudo fora, menos o que a imagem usa. Assim nenhum .env ou arquivo solto entra por engano.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/portal
+!packages
+!conteudo
+**/node_modules
+**/.next
+**/dist
+**/testes
+**/*.tsbuildinfo
+**/.env*
+**/*.key
+**/*.pem

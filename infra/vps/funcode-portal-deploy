@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Deploy do portal na VPS. Instalado em /usr/local/bin/funcode-portal-deploy e amarrado à chave SSH
+# "github-actions funcode-portal" como comando forçado: essa chave só consegue rodar isto.
+# Entrada (stdin, 3 linhas): SHA do commit, usuário do GHCR, token do GHCR. A VPS não compila: só baixa a imagem.
+#
+# Ordem: baixar, backup, migração, subir, conferir. Se a versão nova não responde, volta a imagem anterior.
+# A volta NÃO desfaz a migração: o banco fica com a estrutura nova. Por isso toda migração precisa servir também
+# à versão anterior (primeiro acrescenta, só depois remove). Para voltar os dados: docs/PORTAL.md.
+#
+# O repositório é público e o log do GitHub também: na tela sai só o andamento; o detalhe fica em deploy.log, na VPS.
+# Ao mudar este arquivo ou o compose.portal.yaml, reinstale na VPS (docs/PORTAL.md).
+set -euo pipefail
+umask 077
+PASTA=/opt/funcode/portal
+IMAGEM=ghcr.io/fernandinhomartins40/funcode-portal
+cd "$PASTA"
+read -r RELEASE; read -r GHCR_USER; read -r GHCR_TOKEN
+[[ $RELEASE =~ ^[0-9a-f]{40}$ ]] || { echo "ERRO: RELEASE inválida"; exit 1; }
+[[ $GHCR_USER =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "ERRO: usuário inválido"; exit 1; }
+
+# O trabalho roda solto da conexão: se o SSH cair no meio, a migração e a volta automática terminam mesmo assim.
+if [ "${1:-}" != executar ]; then
+  SAIDA=$(mktemp)
+  trap 'rm -f "$SAIDA"' EXIT
+  setsid "$0" executar >"$SAIDA" 2>&1 <<<"$RELEASE"$'\n'"$GHCR_USER"$'\n'"$GHCR_TOKEN" &
+  PID=$!
+  tail -n +1 -f --pid="$PID" "$SAIDA" || true
+  RC=0; wait "$PID" || RC=$?
+  exit "$RC"
+fi
+
+exec 3>&1
+diz() { echo "$*" >&3; echo "$(date +%T) $*"; }
+exec 9>/var/lock/funcode-portal-deploy.lock
+# Espera em vez de recusar: a nova tentativa depois de uma conexão perdida encontra a primeira ainda rodando.
+flock -w 900 9 || { echo "ERRO: já existe um deploy em andamento" >&3; exit 1; }
+exec >"$PASTA/deploy.log" 2>&1
+export RELEASE
+ANTERIOR=$(cat .release 2>/dev/null || true)
+
+# Login isolado: não mexe no ~/.docker/config.json que os outros projetos da VPS usam.
+LOGIN=$(mktemp -d)
+ETAPA='preparar'
+ao_sair() {
+  local rc=$?
+  rm -rf "$LOGIN"
+  [ "$rc" = 0 ] || diz "ERRO: o deploy parou em: $ETAPA. Detalhe na VPS: $PASTA/deploy.log"
+}
+trap ao_sair EXIT
+
+ETAPA='conferir o espaço em disco'
+[ "$(df -Pk "$PASTA" | awk 'NR==2 {print $4}')" -gt 4000000 ] || { diz "ERRO: menos de 4 GB livres em disco"; exit 1; }
+
+ETAPA='baixar a imagem'
+docker --config "$LOGIN" login ghcr.io -u "$GHCR_USER" --password-stdin <<<"$GHCR_TOKEN" >/dev/null
+for t in 1 2 3; do
+  docker --config "$LOGIN" pull -q "$IMAGEM:$RELEASE" && break
+  [ "$t" != 3 ] || exit 1
+  sleep 10
+done
+diz "Imagem baixada."
+
+ETAPA='subir o banco'
+docker compose up -d --quiet-pull --wait --wait-timeout 120 banco
+
+ETAPA='fazer o backup antes da migração'
+/usr/local/bin/funcode-portal-backup deploy
+diz "Backup feito."
+
+# Se falhar aqui, a versão anterior continua no ar: ela nem foi tocada.
+ETAPA='migrar o banco'
+docker compose run --rm -T --no-deps portal migrar </dev/null
+diz "Banco migrado."
+
+saudavel() {
+  for _ in $(seq 1 30); do
+    curl -fsS --max-time 5 http://127.0.0.1:3160/api/health >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+ETAPA='subir a versão nova'
+if ! docker compose up -d --no-deps portal || ! saudavel; then
+  diz "ERRO: a versão nova não respondeu."
+  docker compose logs --tail=100 portal || true
+  if [ -n "$ANTERIOR" ]; then
+    diz "Voltando para $ANTERIOR (o banco continua com a estrutura nova)."
+    export RELEASE=$ANTERIOR
+    if docker compose up -d --no-deps portal && saudavel; then diz "A versão anterior voltou e responde."
+    else diz "ERRO: a versão anterior também não respondeu. O portal está fora do ar."; fi
+  else
+    docker compose stop portal || true
+    diz "Não há versão anterior: o portal ficou parado."
+  fi
+  exit 1
+fi
+[ "$ANTERIOR" = "$RELEASE" ] || [ -z "$ANTERIOR" ] || echo "$ANTERIOR" > .release-anterior
+echo "$RELEASE" > .release
+
+# Mantém a release atual e a anterior; só imagens do portal.
+GUARDADA=$(cat .release-anterior 2>/dev/null || true)
+docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$IMAGEM:" | grep -v -e ":$RELEASE$" ${GUARDADA:+-e ":$GUARDADA$"} | xargs -r docker rmi >/dev/null 2>&1 || true
+[ ! -f /opt/funcode/backups/portal/ULTIMA-FALHA ] || diz "ATENÇÃO: o último backup diário falhou. Veja /opt/funcode/backups/portal/ULTIMA-FALHA na VPS."
+diz "Deploy concluído ($RELEASE)"

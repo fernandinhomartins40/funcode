@@ -4,3 +4,4 @@ infra/vps/** text eol=lf
 *.webp binary
 *.woff2 binary
 *.png binary
+apps/portal/comando.sh text eol=lf

@@ -1,0 +1,12 @@
+# Instalado em /etc/systemd/system/funcode-portal-backup.service (quem chama é o timer)
+[Unit]
+Description=Backup do banco do portal do Fun Code
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/funcode-portal-backup
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle

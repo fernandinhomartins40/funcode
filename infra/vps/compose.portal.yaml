@@ -1,0 +1,56 @@
+# Portal do Fun Code (app.funcode.com.br). Instalado em /opt/funcode/portal/compose.yaml
+# .env guarda BANCO_SENHA; portal.env guarda o resto (modelo: portal.env.example). Nenhum dos dois vai para o Git.
+name: funcode-portal
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Sem "ports": só o portal alcança o banco, por uma rede sem saída para a internet.
+    networks: [banco]
+    environment:
+      POSTGRES_USER: funcode
+      POSTGRES_DB: funcode
+      POSTGRES_PASSWORD: ${BANCO_SENHA:?informe BANCO_SENHA no .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C --auth-host=scram-sha-256"
+    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=40", "-c", "work_mem=4MB"]
+    volumes: ["dados:/var/lib/postgresql/data"]
+    healthcheck:
+      # Por TCP: durante a criação do banco ele só atende pelo socket, e ainda não está pronto.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "funcode", "-d", "funcode"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_grace_period: 60s
+    mem_limit: 384m
+    cpus: 0.75
+    pids_limit: 128
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    logging: &registro
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+  portal:
+    image: ghcr.io/fernandinhomartins40/funcode-portal:${RELEASE:?informe RELEASE}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      banco: { condition: service_healthy }
+    networks: [banco, saida]
+    ports: ["127.0.0.1:3160:3000"]
+    env_file: [portal.env]
+    environment:
+      DATABASE_URL: postgresql://funcode:${BANCO_SENHA}@banco:5432/funcode?connection_limit=10
+    read_only: true
+    tmpfs: ["/tmp:size=64m", "/app/apps/portal/.next/cache:size=64m,uid=1000,gid=1000"]
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *registro
+networks:
+  banco: { internal: true }
+  saida: {}
+volumes:
+  dados: {}

@@ -135,6 +135,12 @@ importers:
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3
+      prisma:
+        specifier: ^6.19.0
+        version: 6.19.3(typescript@5.9.3)
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.16
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -145,12 +151,6 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
-      prisma:
-        specifier: ^6.19.0
-        version: 6.19.3(typescript@5.9.3)
-      tsx:
-        specifier: ^4.20.0
-        version: 4.23.16
       typescript:
         specifier: ^5.9.0
         version: 5.9.3

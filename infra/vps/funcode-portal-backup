@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Backup do banco do portal. Instalado em /usr/local/bin/funcode-portal-backup; o timer do systemd roda todo dia.
+#   funcode-portal-backup           backup diário: guarda RETENCAO_DIAS dias e manda a cópia para fora da VPS
+#   funcode-portal-backup deploy    antes da migração: guarda os 5 últimos, sem cópia para fora
+set -euo pipefail
+umask 077
+TIPO=${1:-diario}
+[[ $TIPO == diario || $TIPO == deploy ]] || { echo "ERRO: use diario ou deploy"; exit 2; }
+cd /opt/funcode/portal
+DESTINO=/opt/funcode/backups/portal
+RETENCAO_DIAS=14 COPIA_COMANDO='' AVISO_COMANDO=''
+# shellcheck disable=SC1091
+[ ! -f backup.env ] || . ./backup.env
+[[ $RETENCAO_DIAS =~ ^[1-9][0-9]*$ ]] || { echo "ERRO: RETENCAO_DIAS inválida"; exit 2; }
+mkdir -p "$DESTINO"
+PARCIAL='' ETAPA='preparar'
+ao_sair() {
+  local rc=$?
+  trap - EXIT
+  [ -z "$PARCIAL" ] || rm -f "$PARCIAL"
+  if [ "$rc" = 0 ]; then
+    [ "$TIPO" != diario ] || rm -f "$DESTINO/ULTIMA-FALHA"
+    exit 0
+  fi
+  local msg="Fun Code: o backup do portal ($TIPO) falhou em: $ETAPA"
+  echo "ERRO: $msg"
+  echo "$(date -Is) $msg" > "$DESTINO/ULTIMA-FALHA"
+  if [ -n "$AVISO_COMANDO" ]; then
+    timeout 60 bash -c "$AVISO_COMANDO" aviso "$msg" || echo "ERRO: o aviso de falha também não saiu"
+  fi
+  exit "$rc"
+}
+trap ao_sair EXIT
+exec 8>/var/lock/funcode-portal-backup.lock
+ETAPA='esperar outro backup'; flock -w 600 8
+
+# O compose exige RELEASE para ler o arquivo, mesmo quando só o banco é usado.
+export RELEASE; RELEASE=$(cat .release 2>/dev/null || echo nenhuma)
+ARQUIVO=$DESTINO/$TIPO-$(date +%Y%m%d-%H%M%S).dump
+PARCIAL=$ARQUIVO.parcial
+ETAPA='gerar o arquivo'
+docker compose exec -T banco pg_dump -U funcode -d funcode -Fc --no-owner </dev/null > "$PARCIAL"
+ETAPA='conferir o arquivo'
+# Lê o arquivo inteiro, sem gravar em lugar nenhum: um arquivo cortado é recusado.
+docker compose exec -T banco pg_restore -f /dev/null < "$PARCIAL"
+mv "$PARCIAL" "$ARQUIVO"; PARCIAL=''
+echo "Backup pronto: $ARQUIVO ($(du -h "$ARQUIVO" | cut -f1))"
+
+# A limpeza só acontece depois de um backup bom: falha seguida nunca apaga o último.
+ETAPA='limpar os antigos'
+if [ "$TIPO" = diario ]; then
+  find "$DESTINO" -maxdepth 1 -name 'diario-*.dump' -mtime "+$RETENCAO_DIAS" -delete
+  if [ -n "$COPIA_COMANDO" ]; then
+    ETAPA='copiar para fora da VPS'
+    timeout 1800 bash -c "$COPIA_COMANDO" copia "$ARQUIVO"
+    echo "Cópia fora da VPS feita."
+  else
+    echo "ATENÇÃO: sem cópia fora da VPS (COPIA_COMANDO vazio em backup.env)."
+  fi
+else
+  find "$DESTINO" -maxdepth 1 -name 'deploy-*.dump' | sort -r | tail -n +6 | xargs -r rm -f
+fi

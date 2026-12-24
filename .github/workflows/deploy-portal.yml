@@ -1,0 +1,82 @@
+# Portal (app.funcode.com.br): a imagem é montada aqui e a VPS só baixa. SOMENTE manual: nenhum push dispara.
+# A chave SSH só consegue rodar /usr/local/bin/funcode-portal-deploy (infra/vps).
+# Segredos próprios, criados na instalação (docs/PORTAL.md): PORTAL_VPS_HOST, PORTAL_VPS_SSH_KEY, PORTAL_VPS_KNOWN_HOSTS.
+name: Deploy do portal
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-portal
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Os segredos do portal existem
+        env:
+          PRONTO: ${{ secrets.PORTAL_VPS_HOST != '' && secrets.PORTAL_VPS_SSH_KEY != '' && secrets.PORTAL_VPS_KNOWN_HOSTS != '' }}
+        run: |
+          [ "$PRONTO" = true ] || { echo "::error::O portal ainda não foi instalado na VPS (docs/PORTAL.md)."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: apps/portal/Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/funcode-portal:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          provenance: false
+          sbom: false
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # O token que vai para a VPS só lê a imagem.
+    permissions:
+      packages: read
+    steps:
+      - name: Deploy na VPS (só baixa a imagem)
+        env:
+          VPS_HOST: ${{ secrets.PORTAL_VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.PORTAL_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.PORTAL_VPS_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy)
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Conexão perdida (código 255) tenta de novo: o deploy que ficou rodando na VPS termina antes, pela trava.
+          for t in 1 2 3 4; do
+            RC=0
+            printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_ACTOR" "$GHCR_TOKEN" \
+              | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 "root@$VPS_HOST" || RC=$?
+            [ "$RC" = 255 ] || exit "$RC"
+            echo "Sem conexão com a VPS (tentativa $t de 4)"; sleep 15
+          done
+          exit 255
+      - name: Confere pela internet
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 5 https://app.funcode.com.br/api/health
