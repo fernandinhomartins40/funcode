@@ -108,6 +108,8 @@ A ponte antiga funciona com o banco novo. A ponte nova sem o passo 3 só não ma
 
 ## Instalar a L4
 
+**Passo 1 feito em 24/12/2026.** O passo 2 vale para a próxima versão do Codey: a única tag até hoje é anterior à ligação com o portal.
+
 Nesta ordem. A ponte, o nginx, o `ponte-banco.sql` e os segredos não mudam.
 
 1. **Deploy do portal:** `gh workflow run deploy-portal.yml`. Leva a migração `20261229000000_avisos_da_sessao`, que só acrescenta. A versão anterior do portal e a ponte no ar funcionam com ela.
