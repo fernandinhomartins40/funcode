@@ -1,7 +1,7 @@
 // A semana 1 inteira no Codey de verdade: servidor, missões do instalador, disco e Git. Só a IA é de mentira e o GitHub é
 // uma pasta deste computador. No meio, o processo é encerrado à força e aberto de novo.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -63,8 +63,9 @@ async function abrir(githubDeMentira: number): Promise<void> {
 async function derrubar(): Promise<void> {
   if (!codey || codey.exitCode !== null || codey.signalCode) return;
   const fim = new Promise((r) => codey!.once("exit", r));
-  if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(codey.pid), "/T", "/F"], { stdio: "ignore" });
-  else codey.kill("SIGKILL");
+  // O taskkill devolve erro quando um filho acaba sozinho no meio; o que vale é o processo ter saído, conferido abaixo.
+  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(codey.pid), "/T", "/F"], { stdio: "ignore" });
+  codey.kill("SIGKILL");
   await fim;
 }
 after(async () => {
