@@ -324,6 +324,20 @@ describe("rotas do Codey", () => {
     expect(await deA()).toMatchObject({ linkPublicado: null, linkGithub: github });
   });
 
+  test("os links na tela Acompanhar: só os da própria pessoa, e só o que os contratos aceitam", async () => {
+    const [repositorio, site] = ["https://github.com/aluna-alfa/so-dela", "https://so-dela.pages.dev"];
+    const guardar = (linkGithub: string | null, linkPublicado: string | null) => banco.projetoAluno.updateMany({ where: { userId: ids.A }, data: { linkGithub, linkPublicado } });
+    const tela = async (n: Navegador) => (await n.pedir("/app/acompanhar")).text();
+    await guardar(repositorio, site);
+    const html = await tela(quem.alunoA);
+    for (const x of [repositorio, site]) expect(html).toMatch(new RegExp(`<a href="${x}" target="_blank" rel="noopener noreferrer"`));
+    for (const n of ["anonimo", "alunoB", "alunoSuspenso", "professor", "admin"] as const) expect(await tela(quem[n]), n).not.toMatch(/so-dela/);
+    // Uma linha ruim no banco não vira link.
+    await guardar("javascript:alert(1)//so-dela", "https://so-dela.pages.dev.mau.test");
+    expect(await tela(quem.alunoA)).not.toMatch(/so-dela/);
+    await guardar(null, null);
+  });
+
   test("bilhete da ponte: só com sessão que vale, e sempre da própria pessoa", async () => {
     const pedir = (n: Navegador) => n.json("/api/ponte/bilhete", { userId: ids.A, sessaoId: "x" });
     expect([(await pedir(quem.anonimo)).status, (await pedir(quem.alunoSuspenso)).status, (await pedir(quem.adminProvisorio)).status]).toEqual([401, 403, 403]);

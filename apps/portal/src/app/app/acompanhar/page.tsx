@@ -2,8 +2,9 @@ import Link from "next/link";
 import { prisma } from "@funcode/db";
 import { Acompanhar, type Missoes } from "@/components/acompanhar/tela";
 import { AtivarAvisos } from "@/components/ativar-avisos";
+import { LinksDosProjetos } from "@/components/links-dos-projetos";
 import { Cabecalho, Vazio } from "@/components/pecas";
-import { computadoresDe } from "@/server/aparelhos";
+import { computadoresDe, linksDosProjetos } from "@/server/aparelhos";
 import { enderecoDaPonte } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
 import { chavePublicaPush } from "@/server/push";
@@ -28,20 +29,22 @@ export default async function PaginaDeAcompanhar({ searchParams }: { searchParam
       <Link href="/app/perfil/aparelhos" className="btn-fantasma text-sm">Computadores</Link>
     </Cabecalho>
   );
-  const parado = (titulo: string, frase: string, acao?: React.ReactNode) => (
+  const parado = (titulo: string, frase: string, acao?: React.ReactNode, depois?: React.ReactNode) => (
     <div className="space-y-4">
       {cabecalho}
       <Vazio titulo={titulo} imagem="apontando">
         <p>{frase}</p>
         {acao}
       </Vazio>
+      {depois}
     </div>
   );
   if (!enderecoDaPonte()) return parado("Ainda não está disponível", "Em breve você vai poder acompanhar os projetos do seu computador por aqui.");
   if (eu.situacao === "SUSPENSO") return parado("Seu acesso está suspenso", "Enquanto isso, não dá para acompanhar nem comandar o computador. Fale com a equipe do Fun Code.");
-  const [pcs, missoes, { computador }] = await Promise.all([computadoresDe(eu.id), missoesPublicadas(), searchParams]);
+  const [pcs, missoes, projetos, { computador }] = await Promise.all([computadoresDe(eu.id), missoesPublicadas(), linksDosProjetos(eu.id), searchParams]);
+  const links = <LinksDosProjetos projetos={projetos} />;
   if (!pcs.length) {
-    return parado("Nenhum computador conectado", "Conecte o Codey do seu PC à sua conta. Depois disso, ele aparece aqui.", <p><Link href="/app/perfil/aparelhos" className="btn-primario">Conectar um computador</Link></p>);
+    return parado("Nenhum computador conectado", "Conecte o Codey do seu PC à sua conta. Depois disso, ele aparece aqui.", <p><Link href="/app/perfil/aparelhos" className="btn-primario">Conectar um computador</Link></p>, links);
   }
   return (
     <div className="space-y-4">
@@ -58,6 +61,7 @@ export default async function PaginaDeAcompanhar({ searchParams }: { searchParam
           />
         }
       />
+      {links}
     </div>
   );
 }

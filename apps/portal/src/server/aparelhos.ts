@@ -1,7 +1,7 @@
 // Computadores do aluno: parear, revogar e o progresso que o Codey manda por HTTP.
 // A chave nasce no PC e fica no cofre dele. Aqui só entra e só se guarda o resumo (SHA-256) dela.
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { chaveAparelho, LETRAS_DO_CODIGO, lerCodigo, TAMANHO_DO_CODIGO, VALIDADE_DO_CODIGO_MS, type MensagemDoCodey, type ProjetoNoGithub, type ProjetoPublicado } from "@funcode/contratos";
+import { chaveAparelho, enderecoDoRepositorio, enderecoPublicado, LETRAS_DO_CODIGO, lerCodigo, lerRepositorio, TAMANHO_DO_CODIGO, VALIDADE_DO_CODIGO_MS, type MensagemDoCodey, type ProjetoNoGithub, type ProjetoPublicado } from "@funcode/contratos";
 import { prisma, type Prisma } from "@funcode/db";
 
 export const MAXIMO_DE_COMPUTADORES = 5;
@@ -155,4 +155,21 @@ export async function guardarRepositorio(userId: string, m: ProjetoNoGithub): Pr
 /** O link do site publicado, ou nulo quando ele saiu do ar. Devolve false se o projeto não existe. */
 export async function guardarPublicado(userId: string, m: ProjetoPublicado): Promise<boolean> {
   return (await prisma.projetoAluno.updateMany({ where: { userId, nome: m.projeto }, data: { linkPublicado: m.endereco } })).count > 0;
+}
+
+export type LinksDoProjeto = { id: string; nome: string; github: string | null; noAr: string | null };
+/** Os links dos projetos da própria pessoa. Conferidos de novo pelos contratos: o que não vale não vira link. */
+export async function linksDosProjetos(userId: string): Promise<LinksDoProjeto[]> {
+  const linhas = await prisma.projetoAluno.findMany({
+    where: { userId, OR: [{ linkGithub: { not: null } }, { linkPublicado: { not: null } }] },
+    select: { id: true, nome: true, linkGithub: true, linkPublicado: true },
+    orderBy: { atualizadoEm: "desc" },
+    take: 20,
+  });
+  return linhas
+    .map((p) => {
+      const r = lerRepositorio(p.linkGithub);
+      return { id: p.id, nome: p.nome, github: r && enderecoDoRepositorio(r), noAr: enderecoPublicado.safeParse(p.linkPublicado).data ?? null };
+    })
+    .filter((p) => p.github || p.noAr);
 }
