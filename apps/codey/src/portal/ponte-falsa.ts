@@ -34,6 +34,7 @@ export async function ponteFalsa() {
     },
   };
   http.on("upgrade", (req: IncomingMessage, socket, cabeca) => {
+    socket.on("error", () => {}); // o Codey derruba o socket recusado, e no Windows isso às vezes chega aqui como ECONNRESET
     p.entradas.push({ quando: Date.now(), chave: req.headers.authorization, origem: req.headers.origin, caminho: req.url });
     if (p.recusar) return void socket.end(`HTTP/1.1 ${p.recusar} Nao\r\nLocation: ws://127.0.0.1:1/roubo\r\nConnection: close\r\n\r\n`);
     wss.handleUpgrade(req, socket, cabeca, (ws) => {
