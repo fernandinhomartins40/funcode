@@ -79,6 +79,19 @@ Só à mão: `gh workflow run deploy-portal.yml`. Ordem: testes, imagem, trava, 
 - **O deploy não reinstala os arquivos de `infra/vps`.** Mudou algum, copiar de novo.
 - **O deploy não roda o seed.** Mudou `conteudo/`, rodar o seed depois.
 
+### Instalar a E3 (exercícios)
+
+Sem migração nova e sem chave nova. Nesta ordem:
+
+1. `gh workflow run deploy-portal.yml`.
+2. Na VPS, publicar as missões da semana 1 na versão 2:
+
+   ```bash
+   cd /opt/funcode/portal && export RELEASE=$(cat .release)
+   docker compose run --rm portal seed
+   ```
+3. Só então soltar a versão nova do Codey (pela tag). O Codey antigo continua funcionando com o portal novo.
+
 **O que a volta não desfaz:** a migração. A versão anterior roda com o banco novo. Por isso toda migração precisa servir às duas versões: primeiro acrescentar e, só em um deploy seguinte, remover.
 
 **Migração que falhou** bloqueia os próximos deploys, até ser marcada como desfeita. Olhar o `deploy.log`, corrigir no repositório e rodar com o SHA que falhou:

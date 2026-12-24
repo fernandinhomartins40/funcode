@@ -45,8 +45,10 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 | `POST /api/codey/parear` `{nomePc, chaveHash}` | Pedir o código. Chave: `fcd_` mais 32 bytes aleatórios em base64url (43 letras); `chaveHash`: SHA-256 dela em hexadecimal |
 | `GET /api/codey/parear` | `esperando`, `pareado` (com o primeiro nome e `conta`), `vencido` ou `revogado`. Perguntar a cada 3 segundos. `conta` é um código opaco e fixo do aluno (HMAC do `AUTH_SECRET`), sem e-mail nem nome |
 | `DELETE /api/codey/parear` | Desconectar pelo PC |
-| `POST /api/codey/progresso` | Mandar um `passo-feito` e ter a confirmação. 200: pode apagar da fila. 422: nunca vai entrar; apagar, menos em `data-no-futuro`, que é relógio errado (comparar com `agora`) |
+| `POST /api/codey/progresso` | Mandar um `passo-feito` e ter a confirmação. 200: pode apagar da fila. 422: nunca vai entrar; apagar, menos em `data-no-futuro`, que é relógio errado (comparar com `agora`), e em `missao-desconhecida`, que é portal sem o seed novo (guardar e tentar depois) |
 | `GET /api/codey/progresso?projeto=Nome` | Os passos que o portal já tem |
+| `POST /api/codey/exercicios` | Mandar um `exercicio-feito` (`id`, `versao`, resposta). O portal corrige de novo e só grava acerto. 200: `gravado` ou `repetido`, apagar da fila. 422: `resposta-errada` ou `versao-antiga`, apagar. 409: `desconhecido`, `versao-nova` ou `sem-acesso`, guardar e tentar depois sem travar os outros |
+| `GET /api/codey/exercicios` | `{resolvidos: [{id, versao}]}`: o que o aluno já acertou na versão atual, em qualquer lugar |
 | `GET /api/codey/passe` | `{passe, agora}`. `passe` é o texto assinado que vale 14 dias neste aparelho, ou `null` sem acesso ativo ou sem `PASSE_CHAVE_PRIVADA` (`docs/PORTAL.md`) |
 
 - **Ao conectar:** mandar logo uma `situacao`. A ponte pode ter reiniciado e não lembra nada.

@@ -507,3 +507,28 @@ O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e
 **Limites conhecidos da prévia:** o projeto pode usar a internet por `https` (bibliotecas e fontes de fora), então um código ruim pode mandar para fora o que está nos arquivos servidos do próprio projeto. Se o projeto levar o iframe para outro endereço, o navegador bloqueia e a prévia fica cinza até recarregar. Atributo "oculto" do Windows não conta como oculto (só nome começando com ponto).
 
 **Não testado:** IA de verdade reescrevendo o `ajustes.js`, o app instalado (Electron), celular de verdade com toque, som do jogo, Firefox e Edge (só Chrome sem janela), leitor de tela e projeto muito grande.
+
+## 38. Exercícios no Codey e no portal (E3)
+
+**Como ficou**
+
+- Um arquivo (`conteudo/semanas/NN/exercicios.json`), copiado para o Codey junto das missões, e uma correção só (`packages/contratos/src/correcao.ts`).
+- O gabarito vai no instalador e o repositório é público: aceito num curso para adultos. A tela não recebe resposta, dica nem explicação antes da hora.
+- O Codey só envia acerto, pela rota HTTP (`docs/PONTE.md`). O portal corrige de novo e grava um acerto por versão, com trava na conta.
+- A fila em disco virou genérica (`apps/codey/src/portal/fila.ts`) e serve passos e exercícios.
+
+**Decisões (o dono pode rever)**
+
+- Versão velha no Codey: o portal recusa e o aluno vê o exercício sem resolver na versão nova. Versão nova, exercício não publicado ou sem acesso: fica na fila, sem travar o resto.
+- Passo com `missao-desconhecida` agora espera na fila (antes era apagado).
+- Feito sem conta vai para a primeira que conectar. Em PC compartilhado, cada conta só vê e envia o seu; desconectado, os dela somem até voltar.
+- Passos feitos em outro PC **não** são trazidos: o progresso das missões é por projeto neste PC, não por conta, e importar misturaria pessoas em PC compartilhado.
+- O "Ordene" do portal ganhou uma alça de arrastar.
+
+**Encaixes**
+
+- **E4:** quando o Codey salvar no GitHub, rever o texto da missão s01-m2.
+- **E5:** link que abre outro site (WhatsApp) não funciona na Prévia; a dica da s01-m1 manda abrir o arquivo no navegador.
+- **E6:** 11 semanas ainda sem exercícios escritos.
+
+**Não testado:** leitor de tela, celular ou toque de verdade, app instalado (Electron), produção, conta e modelo de verdade, Firefox e Edge.

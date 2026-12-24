@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: E3.** Ler antes as seções 36 e 37 do CONTEXTO.
+**Próxima tarefa: E4.** Ler antes as seções 37 e 38 do CONTEXTO.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -274,7 +274,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 20 | L4 | pronta; falta instalar (PONTE.md, "Instalar a L4") | commits "L4:" | não medido | Portal e ponte de mentira, hostis, não passam da lista fechada. Pedido reconferido na hora de autorizar, resumo do que o script faz, filtro sem valor recusado no banco e aviso preso à sessão. CONTEXTO, seção 35 |
 | 21 | E1 | pronta | git log "E1:" | não medido | Missões da semana 1 de ponta a ponta com IA falsa, com e sem guia, sobrevivendo ao app encerrado à força. Encaixes para E2 a E5 e o que não foi testado: CONTEXTO, seção 36 |
 | 22 | E2 | pronta | git log "E2:" | não medido | Modelos pagina, quiz e jogo da nave; Painel ligado ao ajustes.js nos dois sentidos; prévia isolada; vista Código. Decisões, encaixes para E3 a E5 e o que não foi testado: CONTEXTO, seção 37 |
-| 23 | E3 | a fazer | | | |
+| 23 | E3 | pronta | git log "E3:" | não medido | Exercícios reais no Codey e no portal, com a mesma correção; responder em um aparece no outro. Antes de soltar o Codey novo: deploy do portal e seed (PORTAL.md). Decisões e o que não foi testado: CONTEXTO, seção 38 |
 | 24 | E4 | a fazer | | | |
 | 25 | E5 | a fazer | | | Precisa de D4 |
 | 26 | E6 | a fazer | | | |
