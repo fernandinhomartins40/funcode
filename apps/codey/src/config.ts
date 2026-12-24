@@ -89,6 +89,23 @@ export function expandirCaminho(caminho: string): string {
     .replace(/^~(?=$|[\\/])/, homedir());
 }
 
+const INSISTIR_MS = 500;
+/**
+ * No Windows a troca é recusada enquanto outro programa (antivírus, sincronizador de pastas) lê o arquivo antigo. Dura
+ * milésimos: insiste um pouco antes de desistir. Sem isto, a gravação se perdia: o passo da missão não fechava, ou o que
+ * o portal já tinha recebido ficava mais 5 minutos na fila.
+ */
+function trocar(temp: string, arquivo: string): void {
+  for (const fim = Date.now() + INSISTIR_MS; ; ) {
+    try {
+      return renameSync(temp, arquivo);
+    } catch (e) {
+      if (!["EPERM", "EACCES", "EBUSY"].includes((e as NodeJS.ErrnoException).code ?? "") || Date.now() >= fim) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+}
+
 /** Grava num temporário e troca pelo arquivo: se o processo cair no meio, o arquivo antigo fica inteiro. */
 export function gravarAtomico(arquivo: string, texto: string): void {
   mkdirSync(dirname(arquivo), { recursive: true });
@@ -101,7 +118,7 @@ export function gravarAtomico(arquivo: string, texto: string): void {
     } finally {
       closeSync(fd);
     }
-    renameSync(temp, arquivo);
+    trocar(temp, arquivo);
   } catch (e) {
     rmSync(temp, { force: true });
     throw e;

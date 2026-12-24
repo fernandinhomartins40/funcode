@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gravarAtomico, lerJsonDeDados, migrarEstado } from "./config.js";
@@ -48,4 +50,24 @@ test("JSON de data/ inválido é guardado como .corrompido-<data> e não é sobr
   const guardado = readdirSync(dir).find((n) => n.startsWith("estado.json.corrompido-"));
   assert.ok(guardado, "cópia do arquivo inválido");
   assert.match(readFileSync(join(dir, guardado), "utf8"), /S-IMPORTANTE/);
+});
+
+test("gravar com outro programa lendo o arquivo ao mesmo tempo (antivírus, sincronizador) não perde a gravação", async () => {
+  const pasta = mkdtempSync(join(tmpdir(), "gravar-"));
+  const arquivo = join(pasta, "fila.json");
+  gravarAtomico(arquivo, "0");
+  const leitor = spawn(process.execPath, ["-e", `const fs = require("fs"); console.log("lendo"); for (;;) try { fs.readFileSync(${JSON.stringify(arquivo)}); } catch {}`], { stdio: ["ignore", "pipe", "ignore"] });
+  try {
+    await once(leitor.stdout, "data");
+    // Sem insistir, no Windows cerca de metade destas gravações falha com EPERM.
+    for (let i = 1; i <= 60; i++) {
+      gravarAtomico(arquivo, String(i));
+      assert.equal(readFileSync(arquivo, "utf8"), String(i));
+    }
+    assert.deepEqual(readdirSync(pasta), ["fila.json"], "nenhum temporário sobra");
+  } finally {
+    leitor.kill();
+    await once(leitor, "exit");
+    rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });
