@@ -1,6 +1,6 @@
 # Portal (app.funcode.com.br)
 
-**Situação:** tudo pronto no repositório e ensaiado no PC. Nada foi instalado: VPS, DNS, chave e segredos aguardam o dono.
+**Situação:** no ar em https://app.funcode.com.br desde 23/12/2026, na VPS B. Cadastro fechado, sem e-mail, fora do Google. Curso carregado e em rascunho. O deploy continua só manual.
 
 Next.js e PostgreSQL 16 em dois contêineres na VPS B. O GitHub monta a imagem; a VPS só baixa.
 

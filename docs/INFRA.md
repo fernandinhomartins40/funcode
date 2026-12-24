@@ -18,7 +18,8 @@
 - VPS C: o acesso por SSH com a chave deste PC foi recusado. Não aparece nos repositórios consultados.
 - Portas ocupadas na VPS B: 22 53 80 443 1936 3001 3002 3050 3060 3091 3092 3095 3096 3097 3100 3101 3120 3121 3130 3140 3150 3151 3190 3196 3200 3210 3710 3900 3901 7003 8290 8390 18789 65529.
 - **Em uso pelo Fun Code:** 3162 (landing), pasta `/opt/funcode/site`, nginx `sites-available/funcode`.
-- Livres e propostas: 3160 (portal), 3161 (ponte). Conferir de novo antes do deploy.
+- **Portal:** 3160, `/opt/funcode/portal`, nginx `funcode-app`, chave `~/.ssh/funcode_portal_deploy` (só roda o deploy). Cópia das chaves anteriores: `authorized_keys.bak-funcode-portal`.
+- Livre e proposta: 3161 (ponte). Conferir de novo antes do deploy.
 - **Portal:** ainda não instalado. O que será criado e como desfazer está em [PORTAL.md](PORTAL.md).
 - A chave SSH de deploy fica em `~/.ssh/funcode_deploy` no PC do dono e em segredo no GitHub; só roda `/usr/local/bin/funcode-site-deploy`. Cópia das chaves anteriores na VPS: `/root/.ssh/authorized_keys.bak-funcode`.
 - A conexão do GitHub Actions até a VPS expirou uma vez (20/12/2026); o workflow tenta até 4 vezes.
