@@ -8,15 +8,15 @@
       "missoes": [
         {
           "id": "s01-m1",
-          "versao": 2,
+          "versao": 3,
           "titulo": "Sua primeira página",
           "modelo": "pagina",
           "passos": [
             {
               "titulo": "Crie o projeto",
-              "fazer": "No Codey, crie um projeto novo com o nome minha-pagina.",
+              "fazer": "No Codey, abra Missões, escolha esta missão e clique em Criar e começar. O nome minha-pagina já vem preenchido.",
               "porque": "Cada ideia fica em um projeto, com a própria pasta e a própria conversa.",
-              "dica": "Procure o botão Novo projeto.",
+              "dica": "Já tem um projeto e quer usar ele? Na mesma tela, escolha Em outro projeto seu.",
               "pedidoPronto": null,
               "prova": {
                 "tipo": "abriu",
@@ -25,7 +25,7 @@
             },
             {
               "titulo": "Peça a página",
-              "fazer": "Escreva na conversa o seu pedido com as três partes. Leia o plano antes de autorizar.",
+              "fazer": "Escreva na conversa o seu pedido com as três partes. Leia o plano e clique em Começar só quando concordar. Para mudar algo, clique em Ajustar.",
               "porque": "Um pedido claro evita que a IA escolha por você.",
               "dica": "Copie o pedido pronto e troque o tema, o público e os itens pelos seus.",
               "pedidoPronto": "O quê: uma página sobre [o seu assunto], no arquivo index.html.\nPara quem: [quem vai ver].\nPronto quando: [liste o que precisa aparecer e o que cada botão faz].\nAntes de criar qualquer arquivo, me mostre o plano em poucas linhas e espere a minha resposta.",
@@ -39,7 +39,7 @@
               "titulo": "Teste cada item",
               "fazer": "Abra a aba Prévia do projeto e teste um item por vez do seu \"pronto quando\".",
               "porque": "A IA dizer que terminou não prova que funciona.",
-              "dica": "Botão que leva a outro site, como o do WhatsApp, não abre na Prévia. Para testar esse, abra a pasta do projeto no Explorador de Arquivos e dê dois cliques em index.html.",
+              "dica": "Botão que leva a outro site, como o do WhatsApp, não abre na Prévia. Para testar esse, copie o caminho da pasta, no fim deste guia, cole no Explorador de Arquivos e dê dois cliques em index.html.",
               "pedidoPronto": null,
               "prova": {
                 "tipo": "marcou"
@@ -49,7 +49,7 @@
               "titulo": "Mude uma palavra você mesmo",
               "fazer": "Abra index.html no Bloco de Notas, troque uma palavra do título e salve. A Prévia mostra a mudança sozinha.",
               "porque": "Saber mexer direto evita pedir à IA por qualquer detalhe.",
-              "dica": "Na pasta do projeto, clique em index.html com o botão direito, escolha Abrir com e depois Bloco de Notas.",
+              "dica": "Copie o caminho da pasta, no fim deste guia, e cole no Explorador de Arquivos. Lá, clique em index.html com o botão direito, escolha Abrir com e depois Bloco de Notas.",
               "pedidoPronto": null,
               "prova": {
                 "tipo": "marcou"
@@ -63,7 +63,7 @@
         },
         {
           "id": "s01-m2",
-          "versao": 3,
+          "versao": 4,
           "titulo": "Três versões no GitHub",
           "modelo": "pagina",
           "passos": [
@@ -81,7 +81,7 @@
               "titulo": "Salve a primeira versão",
               "fazer": "No Histórico, confira a lista do que mudou, escreva a frase Cria a primeira página e salve. Depois envie ao GitHub.",
               "porque": "A primeira versão é o primeiro ponto para voltar.",
-              "dica": "Salvar guarda no seu PC. Enviar leva para o GitHub. Se faltar enviar, o Histórico avisa e mostra o botão certo.",
+              "dica": "Com o GitHub ligado, o botão Salvar e enviar faz os dois de uma vez. Se faltar enviar, o Histórico avisa e mostra o botão certo.",
               "pedidoPronto": null,
               "prova": {
                 "tipo": "salvou-github"

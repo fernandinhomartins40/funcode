@@ -25,7 +25,7 @@ test("o catálogo traz as 12 semanas, e a semana 1 inteira abre", () => {
   const c = carregarCatalogo();
   assert.deepEqual(c.semanas.map((s) => s.numero), Array.from({ length: 12 }, (_, i) => i + 1));
   assert.deepEqual(c.semanas[0].missoes.map((m) => [m.id, m.disponivel]), [["s01-m1", true], ["s01-m2", true]]);
-  assert.equal(c.achar("s01-m1", 2)?.titulo, "Sua primeira página");
+  assert.equal(c.achar("s01-m1", 3)?.titulo, "Sua primeira página");
   assert.equal(c.achar("s01-m1", 99), undefined, "outra versão não serve");
   assert.equal(c.achar("__proto__"), undefined);
   assert.equal(c.depoisDe("s01-m1")?.id, "s01-m2");

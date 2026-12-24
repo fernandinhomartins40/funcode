@@ -20,7 +20,7 @@ describe.skipIf(!temCodey)("Codey, portal e ponte de verdade", () => {
     const plano = await banco.plan.create({ data: { nome: "P", slug: "p", precoCentavos: 0, cursos: { create: { courseId: curso.id } } } });
     await banco.subscription.create({ data: { userId: anaId, planId: plano.id, status: "ATIVA", precoCentavos: 0, periodicidade: "UNICA", semExpiracao: true } });
     await banco.missao.create({ data: { id: "s07-m1", versao: 1, semana: 7, ordem: 1, conteudo: { modelo: "jogo-nave", passos: [{}, {}, {}] } } });
-    await banco.missao.create({ data: { id: "s01-m1", versao: 2, semana: 1, ordem: 1, conteudo: { modelo: "pagina", passos: [{}, {}, {}, {}] } } });
+    await banco.missao.create({ data: { id: "s01-m1", versao: 3, semana: 1, ordem: 1, conteudo: { modelo: "pagina", passos: [{}, {}, {}, {}] } } });
   });
   afterAll(() => p?.limpar());
 

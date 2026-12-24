@@ -1,6 +1,6 @@
 {
   "id": "s01-m2",
-  "versao": 3,
+  "versao": 4,
   "titulo": "Três versões no GitHub",
   "modelo": "pagina",
   "passos": [
@@ -18,7 +18,7 @@
       "titulo": "Salve a primeira versão",
       "fazer": "No Histórico, confira a lista do que mudou, escreva a frase Cria a primeira página e salve. Depois envie ao GitHub.",
       "porque": "A primeira versão é o primeiro ponto para voltar.",
-      "dica": "Salvar guarda no seu PC. Enviar leva para o GitHub. Se faltar enviar, o Histórico avisa e mostra o botão certo.",
+      "dica": "Com o GitHub ligado, o botão Salvar e enviar faz os dois de uma vez. Se faltar enviar, o Histórico avisa e mostra o botão certo.",
       "pedidoPronto": null,
       "prova": {
         "tipo": "salvou-github"

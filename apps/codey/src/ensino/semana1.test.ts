@@ -1,5 +1,6 @@
 // A semana 1 inteira no Codey de verdade: servidor, missões do instalador, disco, Git e cofre. Só a IA e o GitHub são de
-// mentira. Uma vez salvando pela IA, outra pelo Histórico. No meio, o processo é encerrado à força e aberto de novo.
+// mentira. Quatro vezes: com guia e sem guia, com o Claude e com o Codex, ora salvando pela IA, ora pelo Histórico. No meio,
+// o processo é encerrado à força e aberto de novo.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -55,6 +56,9 @@ async function abrir(githubDeMentira: number): Promise<void> {
       CODEY_GITHUB_CLIENT_ID: "Iv23falso123",
       CODEY_GITHUB_SLUG: "codey-teste",
       CLAUDE_EXECUTAVEL: fileURLToPath(new URL("claude-falso.mjs", import.meta.url)),
+      CODEX_EXECUTAVEL: fileURLToPath(new URL("codex-falso.mjs", import.meta.url)),
+      CLAUDE_CONFIG_DIR: join(dados, "conta"), // a conta de verdade deste PC fica fora do alcance
+      CODEX_HOME: join(dados, "conta-codex"),
       FALSO_GITHUB: pathToFileURL(la(githubDeMentira)).href,
       GIT_CONFIG_GLOBAL: join(dados, "gitconfig"),
       GIT_CONFIG_NOSYSTEM: "1",
@@ -97,17 +101,30 @@ const andamento = async (projetoId: string, missao: string) => ((await pedir("/m
 const feitos = async (p: string, m: string) => (await andamento(p, m))?.feitos.join();
 const respostas = async (p: string) => (await pedir(`/projetos/${p}/linha`)).j.entradas.filter((e: any) => e.tipo === "claude").length;
 let antes = 0;
+let ia: "claude" | "codex" = "claude";
+let permitidos: string[] = []; // o que o aluno leu e permitiu, nesta volta da semana
 const falar = async (p: string, texto: string) => {
   antes = await respostas(p);
-  await ok(`/projetos/${p}/agentes/claude/mensagem`, { texto });
+  await ok(`/projetos/${p}/agentes/${ia}/mensagem`, { texto });
 };
-const parado = (p: string) =>
-  esperar("a IA terminar", async () => (await respostas(p)) > antes && (await pedir("/estado")).j.projetos.find((x: any) => x.id === p)?.status === "pronto");
+/** O projeto agora. Se a IA pediu licença, o aluno permite: o Codex pede antes de cada comando. */
+async function olhar(p: string): Promise<any> {
+  const projeto = (await pedir("/estado")).j.projetos.find((x: any) => x.id === p);
+  for (const x of projeto.permissoes) {
+    permitidos.push(x.resumo);
+    await pedir(`/projetos/${p}/agentes/${ia}/permissao/${x.id}`, { permitir: true });
+  }
+  return projeto;
+}
+const parado = (p: string) => esperar("a IA terminar", async () => (await olhar(p)).status === "pronto" && (await respostas(p)) > antes);
+const passos = (p: string, missao: string, quais: string) => esperar(`os passos ${quais}`, async () => (await olhar(p), await feitos(p, missao)) === quais);
 
 /** A semana 1 num projeto novo, com o processo encerrado à força em três momentos. */
-async function semana1(guia: boolean, n: number): Promise<void> {
+async function semana1(qual: typeof ia, guia: boolean, salvar: "pela IA" | "pelo Histórico", n: number): Promise<void> {
+  [ia, permitidos] = [qual, []];
   await ok("/missoes/guia", { ligado: guia });
-  const { projetoId: p } = await ok("/missoes/comecar", { missao: "s01-m1", nome: "minha pagina", provedor: "claude" });
+  const { projetoId: p } = await ok("/missoes/comecar", { missao: "s01-m1", nome: "minha pagina", provedor: ia });
+  assert.deepEqual((await olhar(p)).agentes.map((a: any) => a.provedor), [ia], "a IA que o aluno escolheu, e só ela");
   const pasta = join(raiz, n === 1 ? "minha-pagina" : `minha-pagina-${n}`);
   assert.ok(existsSync(pasta), "projeto novo, sem mexer no outro");
   assert.equal(await feitos(p, "s01-m1"), "", "criar não fecha: falta abrir");
@@ -135,7 +152,7 @@ async function semana1(guia: boolean, n: number): Promise<void> {
   assert.equal((await andamento(p, "s01-m1"))!.terminou, true);
 
   // Missão 2, no mesmo projeto.
-  await (n === 1 ? pelaIa(p, pasta, n) : peloHistorico(p, pasta, n));
+  await (salvar === "pela IA" ? pelaIa(p, pasta, n) : peloHistorico(p, pasta, n));
   assert.deepEqual([(await andamento(p, "s01-m2"))!.terminou, (await andamento(p, "s01-m1"))!.feitos], [true, [0, 1, 2, 3]]);
 }
 
@@ -145,7 +162,7 @@ async function pelaIa(p: string, pasta: string, n: number): Promise<void> {
   await ok("/missoes/comecar", { missao: "s01-m2", projetoId: p });
   await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 1 });
   await falar(p, `Salve uma versão deste projeto no Git com a frase Cria a primeira página. Depois ligue o projeto ao repositório https://github.com/exemplo/pagina-${n}.git e envie.`);
-  await esperar("a primeira versão", async () => (await feitos(p, "s01-m2")) === "0,1");
+  await passos(p, "s01-m2", "0,1");
   await parado(p);
   await derrubar();
   await abrir(n);
@@ -154,16 +171,18 @@ async function pelaIa(p: string, pasta: string, n: number): Promise<void> {
   await falar(p, "pode fazer");
   await parado(p);
   await falar(p, "Mude para a cor blue e faça um commit com push.");
-  await esperar("a segunda versão", async () => (await feitos(p, "s01-m2")) === "0,1,2");
+  await passos(p, "s01-m2", "0,1,2");
   await parado(p);
   await falar(p, "Mude para a cor teal e faça um commit com push.");
-  await esperar("a terceira versão", async () => (await feitos(p, "s01-m2")) === "0,1,2,3");
+  await passos(p, "s01-m2", "0,1,2,3");
   await parado(p);
   writeFileSync(join(pasta, "index.html"), "quebrei");
   await falar(p, "Volte o arquivo index.html para como está no último commit.");
   await parado(p);
   assert.match(readFileSync(join(pasta, "index.html"), "utf8"), /<h1>Minhas plantas/);
   await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 5 });
+  // O Codex pede cada comando; mudar um arquivo do projeto não vira pedido.
+  assert.deepEqual([permitidos.filter((x) => /^git push/.test(x)).length, permitidos.some((x) => !/^git /.test(x))], [ia === "codex" ? 3 : 0, false]);
 }
 
 /** Pela tela: entra por código, cria o repositório, salva, envia e volta. */
@@ -174,7 +193,7 @@ async function peloHistorico(p: string, pasta: string, n: number): Promise<void>
   await ok("/missoes/comecar", { missao: "s01-m2", projetoId: p });
   assert.equal((await ok("/github/entrar", {})).codigo, "WDJB-MJHT");
   await esperar("entrar no GitHub", async () => (await pedir("/github")).j.autorizado, 20_000);
-  await ok(`/projetos/${p}/github/criar`, { nome: "minha-pagina" });
+  await ok(`/projetos/${p}/github/criar`, { nome: `minha-pagina-${n}` });
   await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 1 });
   await salvar("Cria a primeira página");
   assert.equal(await feitos(p, "s01-m2"), "0", "salvo só no PC ainda não fecha");
@@ -208,7 +227,7 @@ async function peloHistorico(p: string, pasta: string, n: number): Promise<void>
   assert.equal((await estado()).guardados.length, 1);
   await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 5 });
   // O token não ficou em arquivo do Codey nem na saída dele, e sair o apaga.
-  assert.deepEqual(json("repositorios.json").map((x: any) => x.github).filter((x: string, i: number, l: string[]) => l.indexOf(x) === i), ["https://github.com/aluno-teste/minha-pagina"]);
+  assert.ok(json("repositorios.json").some((x: any) => x.github === `https://github.com/aluno-teste/minha-pagina-${n}`));
   assert.ok(github.tokens.length >= 2);
   const arquivos = readdirSync(dados, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => readFileSync(join(x.parentPath, x.name), "latin1"));
   for (const t of github.tokens) assert.ok(![saida, ...arquivos].some((x) => x.includes(t)));
@@ -216,24 +235,27 @@ async function peloHistorico(p: string, pasta: string, n: number): Promise<void>
   assert.ok(github.revogados.length >= 2);
 }
 
-test("semana 1 de ponta a ponta, com guia e sem guia, com o app encerrado à força no meio", { timeout: 600_000 }, async () => {
+const VOLTAS = [["claude", true, "pela IA"], ["claude", false, "pelo Histórico"], ["codex", true, "pelo Histórico"], ["codex", false, "pela IA"]] as const;
+
+test("semana 1 de ponta a ponta, com guia e sem guia, com o Claude e com o Codex, com o app encerrado à força no meio", { timeout: 900_000 }, async () => {
   mkdirSync(join(dados, "config"), { recursive: true });
-  mkdirSync(join(dados, "conta"));
+  for (const x of ["conta", "conta-codex"]) mkdirSync(join(dados, x));
   writeFileSync(join(dados, "gitconfig"), "[core]\n\tautocrlf = false\n");
   writeFileSync(join(dados, "conta", ".credentials.json"), "{}"); // conta de mentira: só a existência do arquivo é vista
-  writeFileSync(join(dados, "config", "perfis.json"), JSON.stringify([{ id: "c1", nome: "Falsa", pasta: join(dados, "conta"), provedor: "claude" }]));
+  writeFileSync(join(dados, "conta-codex", "auth.json"), "{}");
+  writeFileSync(join(dados, "config", "perfis.json"), JSON.stringify([{ id: "c1", nome: "Falsa", pasta: join(dados, "conta"), provedor: "claude" }, { id: "c2", nome: "Falsa", pasta: join(dados, "conta-codex"), provedor: "codex" }]));
   writeFileSync(join(dados, "config", "projetos.json"), "[]");
   writeFileSync(join(dados, "config", "aluno.json"), JSON.stringify({ nome: "Aluno", email: "aluno@exemplo.com", concluidas: true, pasta: raiz }));
-  await abrir(1);
-  await semana1(true, 1);
-  await derrubar();
-  await abrir(2);
-  await semana1(false, 2);
+  for (const [i, [qual, guia, salvar]] of VOLTAS.entries()) {
+    await derrubar();
+    await abrir(i + 1);
+    await semana1(qual, guia, salvar, i + 1);
+  }
 
   // Cada passo na fila do portal uma vez, com o nome do projeto e o jeito em que foi feito.
   const fila = json("passos.json").map((x: any) => `${x.projeto}|${x.missao.id}.${x.missao.passo}|${x.comGuia}`);
   const todos = (nome: string, guia: boolean) => ["s01-m1", "s01-m2"].flatMap((m) => (m === "s01-m1" ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((i) => `${nome}|${m}.${i}|${guia}`));
-  assert.deepEqual(fila.sort(), [...todos("minha pagina", true), ...todos("minha pagina 2", false)].sort());
+  assert.deepEqual(fila.sort(), VOLTAS.flatMap(([, guia], i) => todos(i ? `minha pagina ${i + 1}` : "minha pagina", guia)).sort());
   assert.deepEqual(Object.keys(json("missoes.json").fora), []);
 
   // Recusas da tela: missão que não existe, projeto que não existe, nome vazio e IA sem conta.
@@ -241,8 +263,8 @@ test("semana 1 de ponta a ponta, com guia e sem guia, com o app encerrado à for
     ["/missoes/comecar", { missao: "s09-m9", nome: "x", provedor: "claude" }, 400],
     ["/missoes/comecar", { missao: "s01-m1", projetoId: "nada" }, 404],
     ["/missoes/comecar", { missao: "s01-m1", nome: " ", provedor: "claude" }, 400],
-    ["/missoes/comecar", { missao: "s01-m1", nome: "y", provedor: "codex" }, 400],
+    ["/missoes/comecar", { missao: "s01-m1", nome: "y", provedor: "antigravity" }, 400],
     ["/missoes/abriu", { projetoId: "minha-pagina", onde: "lugar" }, 400],
   ] as const) assert.equal((await pedir(rota, corpo)).status, status, JSON.stringify(corpo));
-  assert.equal(readdirSync(raiz).length, 2, "pedido recusado não deixa pasta para trás");
+  assert.equal(readdirSync(raiz).length, VOLTAS.length, "pedido recusado não deixa pasta para trás");
 });
