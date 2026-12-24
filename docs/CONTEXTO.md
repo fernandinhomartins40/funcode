@@ -237,18 +237,27 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Para a C4:** o texto de como entrar está em `jarvis/ia-da-esfera.ts` (`comoEntrar`). Se os botões de Contas mudarem, mudar junto.
 - **Para a C5:** o cartão do plano na Central cobre a fala; sem a voz baixada, cada fala gera um 409 inofensivo em `/api/jarvis/falar` no console; o aviso "Falta baixar a voz" fica fixo sobre a legenda.
 
-### Roteiro do teste com contas de verdade (dono, cerca de 10 pedidos curtos)
+### Roteiro do teste com contas de verdade: a semana 1 inteira (dono)
 
-1. Em `apps/codey`, no PowerShell: `$env:CODEY_DADOS="$env:TEMP\codey-teste"; npm run app`. Os dados ficam separados.
-2. Escrever na esfera "o que é uma variável?". Ela deve explicar como entrar.
-3. Em Ajustes > Contas, criar e entrar numa conta do Claude e numa do Codex. Em Ajustes > IAs, desligar "Trabalhar sem pedir permissão".
-4. Criar um projeto de teste vazio com o Claude.
-5. Na Central, perguntar "o que é uma variável?", escolher Claude e conferir a resposta. Dizer "status" e "próximo passo": resposta na hora.
-6. Pedir "quero uma página com um quiz de três perguntas". O plano aparece e nada começa antes de Começar.
-7. No projeto, escrever `@claude rode node -e "console.log(1)"` (com o Codex, `@codex`). Deve abrir Permitir/Negar: negar, pedir de novo e permitir. Se o comando rodar sem cartão, anotar.
-8. Fazer uma pergunta longa e apertar Esc: a resposta para.
-9. Em Ajustes > Voz, trocar "IA que conversa" para o Codex e repetir 5 a 8 num projeto com o Codex.
-10. Apagar a pasta `%TEMP%\codey-teste` no fim. O login das contas novas fica em pastas `.codey-*` do usuário.
+Um passo a passo só. Substitui o roteiro antigo da C3. Usar contas de teste, se possível. Reservar cerca de uma hora e uns 15 pedidos curtos em cada IA.
+
+**Antes:** criar o GitHub App (`docs/GITHUB_APP.md`). Sem ele, a missão 2 só fecha colando o endereço do repositório e pedindo o envio à IA.
+
+1. Em `apps/codey`, no PowerShell: `npm run build`, depois `$env:CODEY_DADOS="$env:TEMP\codey-teste"; $env:CODEY_GITHUB_CLIENT_ID="..."; $env:CODEY_GITHUB_SLUG="..."; npm run app`. Os dados ficam separados; o cofre do Windows, não: um Codey já conectado neste PC usa as mesmas entradas.
+2. Fazer a primeira abertura. Em Ajustes > Contas, entrar no Claude e no Codex. Em Ajustes > IAs, deixar "Trabalhar sem pedir permissão" desligado.
+3. **Claude, com guia.** Missões > Sua primeira página > **Criar e começar**. Levar o pedido pronto para a conversa e trocar o que está entre colchetes. Conferir: o plano aparece uma vez só e nada começa antes de **Começar**. Se a IA mostrar o plano de novo e parar, anotar: é a última linha do pedido pronto.
+4. Fechar a missão 1: testar na Prévia e trocar uma palavra no Bloco de Notas, pela dica. Fazer os dois exercícios.
+5. **Três versões no GitHub**, no mesmo projeto, pelo Histórico. Conferir as três versões no site do GitHub. Junto, fazer os itens 3 a 5 de `GITHUB_APP.md`.
+6. Publicar: itens 2 a 6 de `docs/CLOUDFLARE.md`, neste projeto.
+7. Voltar uma versão. A tela Publicar deve dizer que há mudanças; publicar de novo.
+8. **Codex, sem guia.** Missões > Começar de novo, escolher o Codex, e repetir 3 a 5. Uma das versões, pedir com `@codex`: deve abrir Permitir/Negar. Negar uma vez e permitir na outra. No meio, ligar e desligar o guia: nenhum passo pode sumir.
+9. Só o começo, até a página pronta: **Claude sem guia** e **Codex com guia**.
+10. No meio de um pedido, fechar o app e abrir. Desligar a internet, salvar uma versão, religar e enviar.
+11. Na esfera: perguntar "o que é uma variável?" e "próximo passo"; apertar Esc numa resposta longa.
+12. Com o Codey conectado ao portal, abrir **Acompanhar**: os passos e os links **Site** e **GitHub** aparecem.
+13. No fim: sair do GitHub e da Cloudflare no Codey, terminar os itens 7 a 12 de `CLOUDFLARE.md` se quiser, e apagar `%TEMP%\codey-teste`. O login das IAs fica em pastas `.codey-*` do usuário.
+
+Anotar na seção 41 o que saiu diferente. Só depois disso a E6 está completa.
 
 ## 22. Primeira abertura (C4)
 
@@ -601,3 +610,41 @@ O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e
 **Limites conhecidos:** atributo "oculto" do Windows não conta como oculto (só nome começando com ponto). Arquivo com acento no nome gera aviso. A Cloudflare não lista os códigos de erro de limite, então a mensagem é geral.
 
 **Não testado:** Cloudflare de verdade (só uma falsa local, que segue a documentação), OAuth de verdade e o retorno em `127.0.0.1`, celular de verdade, app instalado (Electron), leitor de tela, produção.
+
+## 41. Revisão do ensino (E6)
+
+**A missão com contas de verdade não foi feita.** Tudo aqui foi provado com Claude, Codex, GitHub e Cloudflare falsos, no Codey de verdade. O roteiro do dono está na seção 21.
+
+**O que foi conferido**
+
+- A semana 1 inteira na tela, como aluno, nas quatro combinações (com e sem guia, com Claude e com Codex): começar, missão 1, exercícios, missão 2, Histórico, enviar e publicar. O teste `semana1.test.ts` repete as quatro, com o app encerrado à força. O Codex falso é `codex-falso.mjs`; o que as duas IAs falsas fazem está em `ia-falsa.mjs`.
+- Trocar de guia no meio, fechar o app com plano esperando, ficar sem internet no envio e na publicação, trocar de projeto durante o envio, dois projetos ao mesmo tempo, voltar versão depois de publicar, projeto de modelo e projeto vazio.
+- `valor-mudou`, `portao-verde`, `publicou` e `salvou-github` no servidor de verdade, numa missão montada só para isso. A semana 1 não usa os três primeiros.
+
+**A falha que ia e vinha em `exercicios-codey.test.ts` era do Codey**
+
+No Windows, trocar um arquivo pelo novo falha se outro programa estiver lendo o antigo. O teste lia a fila na hora da gravação; no PC do aluno, o antivírus faz o mesmo. A fila ficava como estava até a próxima ronda, e um passo podia se perder. `gravarAtomico` agora insiste por até meio segundo. `portao.test.ts` e `fechado.test.ts` não falharam de novo; sem prova de defeito, nada mudou neles.
+
+**Decisões (o dono pode rever)**
+
+- Projeto novo com nome repetido ganha número, em qualquer caminho; renomear para um nome que já existe é recusado. O portal só conhece o projeto pelo nome.
+- Projeto que já tinha repositório ou site antes da primeira missão manda os links quando ela começa.
+- Pedido feito na Prévia ou no Histórico leva para a Conversa, onde o plano espera o ok.
+- Reabrir o app volta ao último projeto aberto.
+- No portal, os links ficam em **Acompanhar**, no quadro "Seus projetos", só para o dono deles. Projeto sem link não aparece. Suspenso continua sem ver a tela.
+- Missão 1 na versão 3 e missão 2 na versão 4: só textos. Passo já feito continua feito.
+
+**Encaixes**
+
+- **A1 e A2:** quem ajuda não vê os links do aluno; se precisar, é decisão de acesso, com teste na matriz. O nome do projeto é a chave no portal.
+- **Z2:** instalar portal e seed antes do Codey novo. Com a missão antiga no portal, os passos esperam na fila.
+
+**Pendências**
+
+- Semanas 2 a 12 sem missões e sem exercícios (V1 a V5). Publicar não faz parte de nenhuma missão ainda; é assunto da semana 2.
+- `exercicio-certo` não existe como prova de passo: exercício não fecha passo de missão.
+- "Ligue o projeto ao GitHub" fecha com **Já fiz**, mesmo sem ligar. Conferir sozinho pede uma prova nova no contrato. O mesmo vale para "Quebre e volte".
+- Renomear um projeto cria outro no portal; o antigo fica com os passos e links velhos.
+- Quem já tem dois projetos com o mesmo nome continua com eles até renomear.
+
+**Não testado:** contas e modelos de verdade, app instalado (Electron), voz, celular de verdade, leitor de tela e produção. O fechamento do app no meio de uma publicação foi conferido só pelos testes da E5.

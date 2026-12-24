@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: E6.** Ler antes as seções 37 a 40 do CONTEXTO.
+**Próxima tarefa: A1.** Ler antes a seção 41 do CONTEXTO.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -277,7 +277,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 23 | E3 | pronta e no ar | git log "E3:" | não medido | Exercícios reais no Codey e no portal, com a mesma correção; responder em um aparece no outro. Portal e missões na versão 2 instalados em 24/12/2026; o Codey novo ainda não foi lançado. Decisões e o que não foi testado: CONTEXTO, seção 38 |
 | 24 | E4 | pronta; portal no ar | git log "E4:" | não medido | Salvar, histórico e voltar sem perder trabalho; barreira de segredos; login por código e envio ao GitHub, provados com GitHub falso e Git de verdade. **Falta o dono criar o GitHub App** (`docs/GITHUB_APP.md`). Portal e missão na versão 3 instalados em 24/12/2026. Decisões e o que não foi testado: CONTEXTO, seção 39 |
 | 25 | E5 | pronta; portal no ar | git log "E5:" | não medido | Botão Publicar no Cloudflare Pages, na conta do aluno: token no cofre, barreira de segredos, código QR, tirar do ar e link no portal. Provado com uma Cloudflare falsa. Portal instalado em 24/12/2026; o Codey novo ainda não foi lançado. **Falta testar com conta de verdade** (`docs/CLOUDFLARE.md`). Decisões e o que não foi testado: CONTEXTO, seção 40 |
-| 26 | E6 | a fazer | | | |
+| 26 | E6 | pronta, com teste real pendente | git log "E6:" | não medido | Semana 1 percorrida com e sem guia, com Claude e Codex, tudo com IA, GitHub e Cloudflare falsos. **Falta a missão com contas de verdade**, que o critério pede e só o dono pode fazer (roteiro em CONTEXTO, seção 21; precisa do GitHub App). Gravação que se perdia no Windows corrigida; links do projeto em Acompanhar. **Portal e seed esperam o deploy**, antes do Codey novo. Decisões e pendências: CONTEXTO, seção 41 |
 | 27 | A1 | a fazer | | | |
 | 28 | A2 | a fazer | | | |
 | 29 | A3 | a fazer | | | |
