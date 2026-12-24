@@ -68,7 +68,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 
 Código em `apps/codey/src/portal`. Tudo é validado de novo no PC, mesmo vindo da ponte.
 
-- **`situacao`:** ao conectar e a cada mudança. O projeto aberto é o último que o aluno abriu na tela. `missao` vai `null` até a E1.
+- **`situacao`:** ao conectar e a cada mudança. O projeto aberto é o último que o aluno abriu na tela. `missao` traz a missão aberta nele e o passo de agora; sem missão, `null`.
 - **`fala`:** só o texto do aluno e da IA principal, sem código (em bloco ou em linhas soltas), caminho nem segredo de formato reconhecido (`conversa.ts`). É por formato: código ou segredo contado em frase passa. Passou de 2.000 letras, corta e termina em `[continua no computador]`. Com a conexão caída, não guarda.
 - **`pedido`:** o resumo cita só arquivo do projeto, pelo nome relativo. Se o comando ou o arquivo não couber inteiro ou tiver algo reservado, o resumo diz para autorizar no computador. `npm run x` mostra o que o script faz; o que roda código do projeto ou baixa pacote diz isso (`comando.ts`).
 - **`mandar-mensagem`:** vira texto puro (`@` vira `(arroba)` e a mensagem ganha uma abertura), para `@arquivo`, `/comando`, `!` e `#` não valerem nada no CLI. O turno que nasce dela sempre pede permissão para comandos, mesmo com "sem pedir permissão" ou "Sempre neste projeto" ligados no PC, e o que roda código ou instala pacote só se autoriza no computador. Arquivo comum do projeto a IA muda sem perguntar.

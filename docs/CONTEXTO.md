@@ -228,7 +228,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Turno só de conversa** (`OpcoesTurno.conversa`): Claude com `tools: []`, sem MCP, skill, hook nem CLAUDE.md, um pedido e nada salvo. Codex efêmero, só leitura, sem ambiente, ferramentas e MCPs do aluno desligados; se mesmo assim aparecer uma ferramenta, o turno é encerrado. O Antigravity não conversa: não há como fechar as ferramentas dele.
 - **Ações:** a IA escreve `@acao-<código da mensagem> {json}` e o Codey executa só as ferramentas previstas. Aprovar pedido exige que o aluno peça na própria frase (`falaPede`, que entende "não aprova"). Texto de projeto ou de comando vai marcado como dado.
 - **Contexto curto:** até 12 mensagens dos últimos 30 minutos, até 3 idas à IA e 4 ações por fala. Erro não é repetido pelo Codey. Cancelar encerra o processo do CLI.
-- **Sem gastar IA:** abrir, parar, status, próximo passo, ajuda, cancelar, relatório e responder permissão com frase clara. "Próximo passo" diz que não há missão aberta até a E1.
+- **Sem gastar IA:** abrir, parar, status, próximo passo, ajuda, cancelar, relatório e responder permissão com frase clara. "Próximo passo" responde pela missão (seção 36).
 - **Quando gasta IA:** conversa livre, pedido sem `@` que vira plano (IA principal do projeto) e o trabalho das IAs. `pensar` foi ligado só para o plano. Resumo ao abrir, memória que aprende sozinha e correção de cada fala ficaram sem IA, porque o aluno não os pediu.
 - **Edição e comando são coisas diferentes:** com "Trabalhar sem pedir permissão" desligado, edição dentro da pasta do projeto passa sozinha nos três motores; comando abre Permitir/Negar. No Claude, `echo texto > arquivo` conta como edição e não abre o cartão.
 - **Decisão tomada por padrão (C4), o dono pode reverter:** "Trabalhar sem pedir permissão" vem **desligado** no Codey, nos três motores, porque a aula 1 ensina a ler, negar e permitir e o PLANO 4.1 pede que o aluno veja e decida. O aluno liga em Ajustes > IAs, depois de ler o risco e confirmar. Para voltar ao padrão do Fuseco: `lerIas()` em `apps/codey/src/ias.ts`. Quem já tinha a escolha gravada em `config/ias.json` continua com ela.
@@ -267,7 +267,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 
 - **Telas:** Início (esfera com anel, projetos em volta, próximo passo, ciclo do pedido), Oficina (guia, prévia, Painel, Código, Histórico, conversa), Exercícios (os quatro tipos) e boas-vindas na marca. "Com guia / Sem guia" é o mesmo desenho com o guia desligado (`localStorage` "guia").
 - **Real e exemplo:** projetos, conversa, plano, permissões e histórico da conversa são reais. A missão `s07-m1`, o jogo, o painel e os exercícios são exemplo (marcado na tela), só em memória: passos não são conferidos e acertos não são guardados. **Não existe prévia de projeto real no app:** Prévia, Painel e Código do projeto dizem que chegam depois; o isolamento da prévia (origem, sandbox, CSP) ainda está por fazer.
-- **Encaixes:** E1 troca `MISSAO_EXEMPLO` e o `useMissao` de `web/src/lib/ensino.ts` (passo atual e `feitos`, que já acendem o anel); E2 troca `PAINEL_EXEMPLO`, `VALORES_EXEMPLO` e `linhasDeAjustes`, e entra em `VistaDoProjeto.tsx`; E3 troca `EXERCICIOS_EXEMPLO` (`src/ensino/exemplo.ts`), com a correção em `src/ensino/exercicios.ts`.
+- **Encaixes** (E1 feita, seção 36): E2 troca `PAINEL_EXEMPLO`, `VALORES_EXEMPLO` e `linhasDeAjustes`, e entra em `VistaDoProjeto.tsx`; E3 troca `EXERCICIOS_EXEMPLO` (`src/ensino/exemplo.ts`), com a correção em `src/ensino/exercicios.ts`.
 - **Contratos:** `src/ensino/tipos.ts` espelha `packages/contratos` (o Codey está fora do workspace). `exemplo.test.ts` valida o exemplo contra os contratos quando `packages/contratos/node_modules` existe; sem ele, o teste é pulado.
 - **Me explica** (`src/ensino/explicar.ts`): feito no computador, sem IA, e não aprova nada. O pedido de permissão do Claude passou a mostrar até 4.000 letras (antes 200, e o fim de um comando ficava escondido).
 - **Esfera:** medida neste PC (8 threads, não é um PC fraco), no Início parado: 18,7% de um núcleo (2,3% da máquina) e GPU 3,7%, a 20 quadros; com reduzir movimento ou janela oculta, cerca de 0%. O vidro com refração saiu. **Para a C6:** medir em um PC de 8 GB com vídeo integrado.
@@ -283,7 +283,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **"Sempre neste projeto"** agora é do Codey, igual nos três motores: vale para o mesmo texto, a mesma ferramenta e o mesmo projeto, guardado como hash em `data/estado.json`. Não aparece para gravação de arquivo nem para pedido cortado. Regras antigas em `.claude/settings.local.json` não valem mais.
 - **Enter e Esc** só respondem ao pedido que se vê (`data-pid`). Cartão de pedido novo precisa desse atributo.
 - **Política de conteúdo** em `src/origem.ts` (`CABECALHOS_DO_PAINEL`): script só do próprio painel, sem iframe. **Para a E2:** a prévia precisa de origem própria e de abrir `frame-src` só para ela.
-- **Projeto real sem missão** mostra "Este projeto não tem missão" e não acende o anel. **Para a E1:** a missão do projeto entra em `ProjetoAberto.tsx`, com `Guia` (`onUsarPedido` leva o pedido pronto para a conversa) e `anelDoGuia`.
+- **Projeto real sem missão** mostra "Este projeto não tem missão" e não acende o anel. A E1 pôs a missão ali com `GuiaDaMissao`.
 - **Limites conhecidos:** um programa que o aluno já permitiu rodar tem os poderes dele e pode falar com o servidor local (o "Me explica" acusa a porta 4780, mas não impede). A ponte repassava quase todas as rotas: resolvido na L2 (seção 33). O "Me explica" lê o texto do comando e não o conteúdo de um script. O Antigravity não vem no pacote e a configuração de projeto dele não foi testada.
 - **O projeto é um conceito (dono, 23/12/2026):** experimento, sem venda. As licenças do Claude e do Codex não travam nenhuma tarefa. O instalador continua sem release pública.
 - **Licenças, para rever só se um dia houver venda:** o Claude Agent SDK é "todos os direitos reservados" e remete aos termos da Anthropic, sem permissão de redistribuir escrita no pacote (junto da D3). Codex e sherpa-onnx são Apache 2.0, mas os pacotes npm não trazem o texto da licença, que precisa ir junto; o Codex traz bibliotecas LGPL 2.1 com os textos delas. As fontes são OFL. Falta uma tela ou arquivo de licenças antes de distribuir.
@@ -408,7 +408,7 @@ O repasse livre do Fuseco (`atenderPedido`, canais, endereço digitado) foi apag
 **Para as próximas tarefas**
 
 - **L3:** esconder "autorizar" quando o resumo mandar ver no computador; ordem recusada no PC não devolve erro; fala longa chega cortada; o que foi dito com a conexão caída não chega depois.
-- **E1:** chamar `POST /api/portal/passo` e preencher `missao` na `situacao` (hoje vai `null`).
+- ~~**E1:** passo e `missao` na `situacao`.~~ Feito (seção 36).
 - **Contratos:** mudou `packages/contratos`, rodar `pnpm --filter @funcode/contratos copiar`. Um teste de cada lado acusa cópia velha.
 - **Tela do Codey:** o estado do portal vem só pelo `/ws`. A resposta do POST pode chegar atrasada e apagar um aviso mais novo.
 - **Teste de ponta a ponta:** `apps/portal/testes/codey.test.ts`, com portal, ponte e banco locais e modelo falso. Só roda no Windows com as dependências do Codey instaladas; no GitHub é pulado.
@@ -457,3 +457,29 @@ Instalação em [PONTE.md](PONTE.md), "Instalar a L4". Testes: `hostil`, `resumo
 - Comando novo que o celular possa autorizar entra em `comando.ts`, com teste em `resumo.test.ts`.
 
 **Limites aceitos:** código ou segredo contado em frase não é reconhecido; a IA muda arquivos comuns do projeto sem perguntar, também a pedido do celular.
+
+## 36. Motor de missões (E1)
+
+O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e pede. Progresso em `data/missoes.json`, com cópia ao lado para o caso de o arquivo estragar.
+
+**Decisões que o dono pode rever**
+
+- **Os passos fecham em qualquer ordem**, porque o PLANO (seção 7) fecha o passo quando o aluno faz. O guia aponta o primeiro que falta. Passo feito não desfaz, e um mesmo ato fecha um passo só.
+- **O que já existia antes da missão não conta:** arquivo igual ao de antes e envio antigo ao GitHub não fecham passo.
+- **Recomeçar é sempre em outro projeto.** Nada é apagado. Nome repetido ganha número.
+- **Versão nova da missão:** passos que não mudaram continuam feitos; missão terminada não reabre.
+- **Semanas 2 a 12** aparecem em "Ainda não disponíveis", só com o título.
+- **"Salve mais duas" (`s01-m2`) fecha com um envio.** O contrato não tem quantidade. Resolver na E4 ou mudar a missão.
+
+**Mudou conteúdo em `conteudo/semanas`?** Rodar `node packages/contratos/copiar-para-codey.mjs`. Um teste acusa cópia velha.
+
+**Encaixes: tudo entra por `motor.sinal(projetoId, sinal)`**
+
+- **E2:** `{ tipo: "valor-mudou", chave }`, os modelos em `src/ensino/modelos.ts` (hoje só o mínimo de `pagina`; missão sem modelo aparece como não disponível) e a Oficina de exemplo, que ainda usa `Guia.tsx` e `exemplo.ts`.
+- **E3:** a tela Exercícios ainda é a de exemplo.
+- **E4:** `{ tipo: "salvou-github", commit }` e `{ tipo: "portao-verde" }`. Até lá o motor lê do Git do projeto que um envio ao GitHub aconteceu; o mesmo commit não conta duas vezes.
+- **E5:** `{ tipo: "publicou" }`.
+
+**Ficou para depois:** trazer os passos feitos em outro PC (`GET /api/codey/progresso`). Hoje cada PC mostra só o que foi feito nele; a nuvem junta tudo.
+
+**Não testado:** Claude, Codex e Antigravity de verdade numa missão, envio ao GitHub real (só repositório local fazendo o papel dele), voz de verdade dizendo "próximo passo", o app instalado, portal em produção e leitor de tela.
