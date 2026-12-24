@@ -1,6 +1,6 @@
 {
   "id": "s01-m2",
-  "versao": 1,
+  "versao": 2,
   "titulo": "Três versões no GitHub",
   "modelo": "pagina",
   "passos": [
@@ -36,9 +36,9 @@
     },
     {
       "titulo": "Quebre e volte",
-      "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago no navegador. Depois peça para voltar.",
+      "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago na Prévia. Depois peça para voltar.",
       "porque": "Voltar uma vez, sem pressa, tira o medo de errar.",
-      "dica": "Depois de voltar, atualize o navegador e confira se o título reapareceu.",
+      "dica": "Depois de voltar, olhe a Prévia e confira se o título reapareceu.",
       "pedidoPronto": "Volte o arquivo index.html para como está no último commit. Não apague o histórico e me diga qual comando usou.",
       "prova": {
         "tipo": "marcou"

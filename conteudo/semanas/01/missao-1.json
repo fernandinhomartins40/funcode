@@ -1,6 +1,6 @@
 {
   "id": "s01-m1",
-  "versao": 1,
+  "versao": 2,
   "titulo": "Sua primeira página",
   "modelo": "pagina",
   "passos": [
@@ -29,9 +29,9 @@
     },
     {
       "titulo": "Teste cada item",
-      "fazer": "Abra a pasta do projeto, dê dois cliques em index.html e teste um item por vez do seu \"pronto quando\".",
+      "fazer": "Abra a aba Prévia do projeto e teste um item por vez do seu \"pronto quando\".",
       "porque": "A IA dizer que terminou não prova que funciona.",
-      "dica": "O Codey mostra o caminho da pasta do projeto. Abra esse caminho no Explorador de Arquivos.",
+      "dica": "Botão que leva a outro site, como o do WhatsApp, não abre na Prévia. Para testar esse, abra a pasta do projeto no Explorador de Arquivos e dê dois cliques em index.html.",
       "pedidoPronto": null,
       "prova": {
         "tipo": "marcou"
@@ -39,9 +39,9 @@
     },
     {
       "titulo": "Mude uma palavra você mesmo",
-      "fazer": "Abra index.html no Bloco de Notas, troque uma palavra do título, salve e atualize o navegador com F5.",
+      "fazer": "Abra index.html no Bloco de Notas, troque uma palavra do título e salve. A Prévia mostra a mudança sozinha.",
       "porque": "Saber mexer direto evita pedir à IA por qualquer detalhe.",
-      "dica": "Clique no arquivo com o botão direito, escolha Abrir com e depois Bloco de Notas.",
+      "dica": "Na pasta do projeto, clique em index.html com o botão direito, escolha Abrir com e depois Bloco de Notas.",
       "pedidoPronto": null,
       "prova": {
         "tipo": "marcou"
