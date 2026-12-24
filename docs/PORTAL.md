@@ -92,6 +92,16 @@ Sem migração nova e sem chave nova. Nesta ordem:
    ```
 3. Só então soltar a versão nova do Codey (pela tag). O Codey antigo continua funcionando com o portal novo.
 
+### Instalar a E4 (link do repositório)
+
+Sem migração e sem chave nova. Nesta ordem:
+
+1. `gh workflow run deploy-portal.yml`.
+2. Na VPS, o mesmo `seed` da E3, que publica a missão s01-m2 na versão 3.
+3. Só então soltar a versão nova do Codey.
+
+Se o Codey novo chegar antes do portal, o link do repositório espera na fila do PC.
+
 **O que a volta não desfaz:** a migração. A versão anterior roda com o banco novo. Por isso toda migração precisa servir às duas versões: primeiro acrescentar e, só em um deploy seguinte, remover.
 
 **Migração que falhou** bloqueia os próximos deploys, até ser marcada como desfeita. Olhar o `deploy.log`, corrigir no repositório e rodar com o SHA que falhou:

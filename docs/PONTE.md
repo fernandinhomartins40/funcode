@@ -49,6 +49,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 | `GET /api/codey/progresso?projeto=Nome` | Os passos que o portal já tem |
 | `POST /api/codey/exercicios` | Mandar um `exercicio-feito` (`id`, `versao`, resposta). O portal corrige de novo e só grava acerto. 200: `gravado` ou `repetido`, apagar da fila. 422: `resposta-errada` ou `versao-antiga`, apagar. 409: `desconhecido`, `versao-nova` ou `sem-acesso`, guardar e tentar depois sem travar os outros |
 | `GET /api/codey/exercicios` | `{resolvidos: [{id, versao}]}`: o que o aluno já acertou na versão atual, em qualquer lugar |
+| `POST /api/codey/projeto` `{projeto, github}` | Guardar só o link `https://github.com/dono/nome` do repositório. 200: gravado, apagar da fila. 409 `projeto-desconhecido` (ainda sem passo enviado): guardar e tentar depois. 400: link recusado, apagar |
 | `GET /api/codey/passe` | `{passe, agora}`. `passe` é o texto assinado que vale 14 dias neste aparelho, ou `null` sem acesso ativo ou sem `PASSE_CHAVE_PRIVADA` (`docs/PORTAL.md`) |
 
 - **Ao conectar:** mandar logo uma `situacao`. A ponte pode ter reiniciado e não lembra nada.

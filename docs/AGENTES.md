@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: E4.** Ler antes as seções 37 e 38 do CONTEXTO.
+**Próxima tarefa: E5.** Ler antes as seções 37 e 39 do CONTEXTO.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -275,7 +275,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 21 | E1 | pronta | git log "E1:" | não medido | Missões da semana 1 de ponta a ponta com IA falsa, com e sem guia, sobrevivendo ao app encerrado à força. Encaixes para E2 a E5 e o que não foi testado: CONTEXTO, seção 36 |
 | 22 | E2 | pronta | git log "E2:" | não medido | Modelos pagina, quiz e jogo da nave; Painel ligado ao ajustes.js nos dois sentidos; prévia isolada; vista Código. Decisões, encaixes para E3 a E5 e o que não foi testado: CONTEXTO, seção 37 |
 | 23 | E3 | pronta e no ar | git log "E3:" | não medido | Exercícios reais no Codey e no portal, com a mesma correção; responder em um aparece no outro. Portal e missões na versão 2 instalados em 24/12/2026; o Codey novo ainda não foi lançado. Decisões e o que não foi testado: CONTEXTO, seção 38 |
-| 24 | E4 | a fazer | | | |
+| 24 | E4 | pronta | git log "E4:" | não medido | Salvar, histórico e voltar sem perder trabalho; barreira de segredos; login por código e envio ao GitHub, provados com GitHub falso e Git de verdade. **Falta o dono criar o GitHub App** (`docs/GITHUB_APP.md`) e instalar portal e missão na versão 3 (`docs/PORTAL.md`). Decisões e o que não foi testado: CONTEXTO, seção 39 |
 | 25 | E5 | a fazer | | | Precisa de D4 |
 | 26 | E6 | a fazer | | | |
 | 27 | A1 | a fazer | | | |

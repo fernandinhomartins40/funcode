@@ -532,3 +532,33 @@ O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e
 - **E6:** 11 semanas ainda sem exercícios escritos.
 
 **Não testado:** leitor de tela, celular ou toque de verdade, app instalado (Electron), produção, conta e modelo de verdade, Firefox e Edge.
+
+## 39. Salvar no GitHub, histórico e voltar (E4)
+
+**Como ficou**
+
+- Código em `apps/codey/src/versoes/`. A vista **Histórico** mostra o que mudou, salva com uma frase, envia, lista as versões e volta.
+- O Git do projeto nunca é usado com as configurações dele: o Codey lê e grava por um repositório temporário limpo. Sem hooks, filtros, shell ou prompt, e com tempo máximo.
+- **Voltar** guarda antes o que não estava salvo (em **Guardados**, no fim do Histórico) e cria a versão "Volta para: ...". Nenhum commit some. Um diário em disco desfaz a volta que falhar no meio, até com o app encerrado à força.
+- **Barreira de segredos** (`src/orquestra/segredos.ts`): confere todos os commits ainda não enviados, não só a pasta. Se a conferência falhar, não envia.
+- **Token** só no cofre do Windows. No envio, vai pelo ambiente daquele único processo `git`.
+- O sinal `salvou-github` sai depois do envio confirmado, e o mesmo commit não conta duas vezes.
+- O portal recebe só o link do repositório, em `ProjetoAluno.linkGithub`.
+
+**Decisões (o dono pode rever)**
+
+- GitHub App com permissões mínimas, em vez de OAuth App. O motivo e o passo a passo estão em `docs/GITHUB_APP.md`.
+- "Salve mais duas" virou dois passos (mudar uma cor, mudar um texto). A s01-m2 está na versão 3, com 5 passos, e funciona com ou sem o GitHub App.
+- Voltar para uma versão que tem segredo é recusado.
+- O `.gitignore` de hoje fica ao voltar, para um `.env` antigo não passar a aparecer.
+- Projeto com Git LFS não é salvo pelo Codey, e arquivos em `.github/workflows` não são enviados: pediriam permissão a mais.
+- Repositório nasce privado. Público pede confirmação e avisa que o nome e o e-mail do Git ficam visíveis.
+- Enviar não bloqueia a IA; salvar, voltar e ligar o repositório esperam ela terminar.
+- O comentário `codey: nao e segredo` libera uma linha que só parece segredo. Chave de formato conhecido continua barrada.
+
+**Encaixes**
+
+- **E5:** a conta da Cloudflare pode seguir `conta.ts` e o cofre com nome próprio. A mesma barreira de segredos serve antes de publicar. Pedir versão salva antes de publicar usa `estado()` de `versoes.ts`.
+- **E6:** nenhuma tela do portal mostra ainda o link do repositório. Refazer a s01-m2 inteira com conta de verdade.
+
+**Não testado:** GitHub de verdade (o App ainda não existe), app instalado (Electron), leitor de tela, projeto muito grande, Windows sem Git instalado de fato (só simulado), produção.
