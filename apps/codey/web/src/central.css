@@ -188,6 +188,15 @@
 .nome-projeto:hover, .nome-projeto[data-state="open"] { background: rgba(255, 255, 255, .08); }
 .nome-projeto h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 18px "Sora", sans-serif; letter-spacing: -.02em; }
 .cabeca-projeto .botao { white-space: nowrap; min-height: 38px; }
+/* Pouca largura para nome, abas e botões numa linha só: as abas descem, e o nome aparece inteiro. */
+.central.projeto { container: projeto / inline-size; }
+@container projeto (max-width: 900px) {
+  .cabeca-projeto { flex-wrap: wrap; row-gap: 6px; }
+  .cabeca-projeto > .abas-caixa { order: 9; flex: 0 0 100%; align-items: center; }
+  .cabeca-projeto > .abas-caixa .abas-lista { align-self: center; }
+  .cabeca-projeto > .flex-1 { display: none; }
+  .cabeca-projeto .nome-projeto { flex: 1 1 0; justify-content: flex-start; }
+}
 .menu-flutua { padding: 6px; border-radius: 20px; background: rgba(29, 25, 54, .97); -webkit-backdrop-filter: blur(30px) saturate(150%); backdrop-filter: blur(30px) saturate(150%); color: var(--c-ink); box-shadow: 0 20px 60px -20px #000, inset 0 0 0 .5px rgba(255, 255, 255, .18); }
 
 .lado { position: absolute; z-index: 4; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; pointer-events: none; transition: left .7s cubic-bezier(.2, .8, .2, 1), padding-top .7s cubic-bezier(.2, .8, .2, 1); }

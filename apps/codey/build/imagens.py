@@ -16,9 +16,6 @@ IMAGENS = {
     "pensativo": ("fun-code/codey-poses/pensativo.png", (320, 360)),
     "programando": ("fun-code/codey-poses/programando.png", (480, 440)),
     "boas-vindas": ("fun-code/codey-poses/boas-vindas.png", (640, 800)),
-    "nave": ("fun-code/geradas-codex/foguete-lima.png", (128, 160)),
-    "asteroide": ("fun-code/geradas-codex/asteroide.png", (128, 128)),
-    "estrela": ("fun-code/geradas-codex/estrela.png", (96, 96)),
 }
 
 

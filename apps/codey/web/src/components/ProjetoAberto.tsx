@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { AgenteResumo, PerfilResumo, ProjetoResumo, Provedor, Status } from "../../../src/tipos";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Ellipsis, MessagesSquare, Square, Workflow } from "lucide-react";
@@ -72,7 +72,6 @@ export function ProjetoAberto({
   missoes,
   onProxima,
   onMissoes,
-  onExemplo,
 }: {
   projeto: ProjetoResumo;
   projetos: ProjetoResumo[]; // para trocar de projeto pelo nome
@@ -94,7 +93,6 @@ export function ProjetoAberto({
   missoes: Pick<Missoes, "guia" | "doProjeto" | "marcar" | "proxima" | "marco">;
   onProxima: (missao: string) => void;
   onMissoes: () => void;
-  onExemplo: () => void; // abre a Oficina de exemplo
 }) {
   const [vista, setVista] = useState<Vista>("conversa");
   const [gaveta, setGaveta] = useState<Aberta>(null);
@@ -149,6 +147,7 @@ export function ProjetoAberto({
   const primeiro = primeiroPedido(p, a.provedor)?.pedido.id;
   const pedido = pedidos.find((q) => q.pedido.id === primeiro) ?? pedidos[0];
   // Fora da conversa, a esfera também vai para o lado e a vista ocupa o espaço que abriu.
+  const ferramenta = vista === "previa" || vista === "painel" || vista === "codigo";
   const conversando = vista !== "conversa" || linha.length > 0 || p.agentes.some((x) => ["erro", "pausado_limite", "em_espera"].includes(x.status));
   const naGaveta = gaveta && typeof gaveta === "object" ? p.agentes.find((x) => x.provedor === gaveta.ia) : undefined;
 
@@ -159,11 +158,12 @@ export function ProjetoAberto({
   const nucleo = useRef<ReturnType<typeof criarNucleo> | null>(null);
   const rodape = useRef<HTMLDivElement>(null);
   const caixaLegenda = useRef<HTMLDivElement>(null);
-  const [tamanho, setTamanho] = useState({ w: 0, h: 0, leg: 0, pe: 0 });
+  const cabecalho = useRef<HTMLDivElement>(null);
+  const [tamanho, setTamanho] = useState({ w: 0, h: 0, leg: 0, pe: 0, cab: 60 });
   const medir = () => {
     if (!palco.current) return;
-    const m = { w: palco.current.clientWidth, h: palco.current.clientHeight, leg: caixaLegenda.current?.offsetHeight ?? 0, pe: rodape.current?.offsetHeight ?? 0 };
-    setTamanho((t) => (t.w === m.w && t.h === m.h && t.leg === m.leg && t.pe === m.pe ? t : m));
+    const m = { w: palco.current.clientWidth, h: palco.current.clientHeight, leg: caixaLegenda.current?.offsetHeight ?? 0, pe: rodape.current?.offsetHeight ?? 0, cab: cabecalho.current?.offsetHeight || 60 };
+    setTamanho((t) => (t.w === m.w && t.h === m.h && t.leg === m.leg && t.pe === m.pe && t.cab === m.cab ? t : m));
   };
   useLayoutEffect(medir); // a legenda entra, sai e muda de tamanho com o que a tela mostra
   useEffect(() => {
@@ -179,6 +179,7 @@ export function ProjetoAberto({
     const ro = new ResizeObserver(medir);
     ro.observe(palco.current!);
     if (rodape.current) ro.observe(rodape.current);
+    if (cabecalho.current) ro.observe(cabecalho.current);
     return () => {
       ro.disconnect();
       nucleo.current?.parar();
@@ -186,9 +187,9 @@ export function ProjetoAberto({
   }, []);
   const fase = assistente.fase;
   const estado: EstadoNucleo = gravando ? "ouvindo" : fase === "ouvindo" || fase === "pensando" || fase === "falando" ? fase : "espera";
-  const lugar = lugaresDoProjeto(tamanho.w, tamanho.h, p.agentes.length, conversando, tamanho.leg, tamanho.pe);
+  const lugar = lugaresDoProjeto(tamanho.w, tamanho.h, p.agentes.length, conversando, tamanho.leg, tamanho.pe, ferramenta, tamanho.cab);
   // O anel da missão passa por fora da esfera: ela encolhe um pouco para ele não encostar nas IAs nem no topo.
-  const raio = m ? lugar.r * (estreita0(tamanho.w) && conversando ? 0.76 : 0.86) : lugar.r;
+  const raio = m ? lugar.r * (estreita0(tamanho.w) && conversando && !ferramenta ? 0.76 : 0.86) : lugar.r;
   const semLugar = tamanho.pe > 0 && lugar.legenda + tamanho.leg > tamanho.h - tamanho.pe; // o campo cresceu com um pedido longo
   // Cartões das IAs que o dono arrastou: fração da área, por projeto e por largura (computador ou celular).
   const chaveSoltos = `orbita-projeto:${p.id}:${estreita0(tamanho.w) ? "cel" : "pc"}:${conversando ? "c" : "v"}`;
@@ -329,7 +330,7 @@ export function ProjetoAberto({
           </div>
         )
       )}
-    <main className={`central projeto${lugar.cabe ? "" : " apertado"}`} data-estado={estado} data-conversando={conversando} data-plano={!!noPlano}>
+    <main className={`central projeto${lugar.cabe ? "" : " apertado"}`} data-estado={estado} data-conversando={conversando} data-ferramenta={ferramenta} data-plano={!!noPlano}>
       <section className="palco" ref={palco} aria-label={`IAs do ${p.nome}`}>
         <canvas ref={tela} className="nucleo" role="img" aria-label={`${p.nome}: ${rotulo}${m ? `. Anel: ${m.feitos.length} de ${m.missao.passos.length} passos da missão` : ""}`} />
         {p.agentes.map((x, i) => (
@@ -338,7 +339,7 @@ export function ProjetoAberto({
             ref={(el) => void (orbitas.current[i] = el)}
             type="button"
             style={{ visibility: "hidden" }}
-            className={`orbita vidro${x.permissoes.length || x.status === "erro" || semLogin(x) ? " pede" : ""}${estreita && conversando ? " curta" : ""}${arrastando === x.provedor ? " solto" : ""}`}
+            className={`orbita vidro${x.permissoes.length || x.status === "erro" || semLogin(x) ? " pede" : ""}${(estreita && conversando) || ferramenta ? " curta" : ""}${arrastando === x.provedor ? " solto" : ""}`}
             aria-label={`${NOME_PROVEDOR[x.provedor]}: ${semLogin(x) ? "sem login" : fazendo(x)}. Ver conta, passos e ações`}
             title="Arraste para mudar de lugar"
             onPointerDown={(e) => {
@@ -377,8 +378,8 @@ export function ProjetoAberto({
             {x.permissoes.length > 0 && <span className="selo">{x.permissoes.length}</span>}
           </button>
         ))}
-        {!(estreita && conversando) && tamanho.w > 0 && (
-          <div className="legenda" ref={caixaLegenda} style={{ top: lugar.legenda, left: lugar.cx, visibility: semLugar ? "hidden" : undefined, width: conversando ? Math.min(tamanho.w * 0.32, 400) : undefined }}>
+        {!(estreita && (conversando || ferramenta)) && tamanho.w > 0 && (
+          <div className="legenda" ref={caixaLegenda} style={{ top: lugar.legenda, left: lugar.cx, visibility: semLugar ? "hidden" : undefined, width: ferramenta ? lugar.inicio - 16 : conversando ? Math.min(tamanho.w * 0.32, 400) : undefined }}>
             <div className="estado" role="status">
               {rotulo}
             </div>
@@ -387,12 +388,12 @@ export function ProjetoAberto({
                 {legenda}
               </p>
             )}
-            <CicloPedido fase={etapa} />
+            {!ferramenta && <CicloPedido fase={etapa} />}
           </div>
         )}
       </section>
 
-      <div className="cabeca-projeto">
+      <div className="cabeca-projeto" ref={cabecalho}>
         <button type="button" className="redondo menor vidro" aria-label={noPlano ? "Voltar à conversa" : "Todos os projetos"} title={noPlano ? "Voltar à conversa" : "Todos os projetos"} onClick={() => (noPlano ? setNoPlano("saindo") : onVoltar())}>
           <ArrowLeft size={17} aria-hidden="true" />
         </button>
@@ -447,8 +448,8 @@ export function ProjetoAberto({
         </DropdownMenu>
       </div>
 
-      <div className="lado" style={{ left: lugar.inicio, paddingTop: lugar.topo }}>
-        {vista !== "conversa" && <VistaDoProjeto vista={vista} projeto={p} linha={linha} onExemplo={onExemplo} />}
+      <div className="lado" style={{ left: lugar.inicio, paddingTop: lugar.topo, "--cabeca": `${lugar.topo ? 0 : tamanho.cab}px` } as CSSProperties}>
+        {vista !== "conversa" && <VistaDoProjeto vista={vista} projeto={p} linha={linha} onPedir={usarPedido} />}
         <div
           hidden={vista !== "conversa"}
           ref={conversaRef}
@@ -528,7 +529,7 @@ export function ProjetoAberto({
               <ArrowDown size={17} aria-hidden="true" />
             </button>
           )}
-          {estreita && conversando && recente && <p className="nota m-0 text-center">{ultima}</p>}
+          {estreita && conversando && !ferramenta && recente && <p className="nota m-0 text-center">{ultima}</p>}
           {pedido && (
             <PedidoPermissao
               key={pedido.pedido.id}

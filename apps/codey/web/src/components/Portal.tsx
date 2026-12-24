@@ -243,10 +243,16 @@ function Conectado({ e, portal }: { e: EstadoPortal; portal: Portal }) {
 }
 
 /** O portal pediu para abrir uma missão: nada abre sem a resposta do aluno. */
-export function ConviteMissao({ missao, onAbrir, onFechar }: { missao: NonNullable<EstadoPortal["missao"]>; onAbrir: () => void; onFechar: () => void }) {
+export function ConviteMissao({ missao, onAbrir, onFechar, onAltura }: { missao: NonNullable<EstadoPortal["missao"]>; onAbrir: () => void; onFechar: () => void; onAltura?: (altura: number) => void }) {
   const caixa = useRef<HTMLElement>(null);
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
+  // O Início abre espaço embaixo em vez de ficar por baixo do convite.
+  useEffect(() => {
+    const ro = new ResizeObserver(() => onAltura?.(caixa.current?.offsetHeight ?? 0));
+    ro.observe(caixa.current!);
+    return () => (ro.disconnect(), onAltura?.(0));
+  }, [onAltura]);
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
     caixa.current?.focus({ preventScroll: true });

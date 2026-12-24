@@ -31,13 +31,13 @@ async function missoes(andamentos: object[] = [], guia = true) {
 const andamento = (x: object = {}) => ({ projetoId: "loja", missao: "s01-m1", versao: 1, feitos: [0], atual: 1, terminou: false, aberta: true, mexeu: "2026-01-01T00:00:00.000Z", ...x });
 async function telaDoProjeto(dados: object) {
   const { ProjetoAberto } = await vite.ssrLoadModule("/src/components/ProjetoAberto.tsx");
-  return renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, missoes: dados, onProxima: nada, onMissoes: nada, onExemplo: nada }));
+  return renderToStaticMarkup(createElement(ProjetoAberto, { projeto, projetos: [projeto], agente, perfis: [], assistente, gravando: false, botaoMic: null, onAba: nada, onAbrir: nada, onRemovido: nada, onEntrar: nada, onContas: nada, onVoltar: nada, missoes: dados, onProxima: nada, onMissoes: nada }));
 }
 
 test("projeto seu, sem missão: o guia diz isso e leva à trilha", async () => {
-  const { MISSAO_EXEMPLO } = await import("./ensino/exemplo.js");
+  const { MISSAO_DE_TESTE } = await import("./ensino/missao-de-teste.js");
   const html = await telaDoProjeto(await missoes());
-  for (const p of MISSAO_EXEMPLO.passos) assert.ok(!html.includes(p.titulo), p.titulo);
+  for (const p of MISSAO_DE_TESTE.passos) assert.ok(!html.includes(p.titulo), p.titulo);
   assert.match(html, /Este projeto não tem missão/);
   assert.match(html, /Ver as missões/);
 });

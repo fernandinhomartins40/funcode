@@ -1,8 +1,8 @@
-import programando from "@/img/programando.webp";
 import { NOME_PROVEDOR } from "@/lib/projetos";
 import { frase } from "@/lib/conversa";
 import { hora } from "@/lib/projetos";
 import type { EntradaLinha, ProjetoResumo } from "../../../src/tipos";
+import { OficinaDoProjeto } from "./OficinaDoProjeto";
 
 export type Vista = "conversa" | "historico" | "previa" | "painel" | "codigo";
 export const VISTAS: [Vista, string][] = [
@@ -44,31 +44,17 @@ function Historico({ linha }: { linha: EntradaLinha[] }) {
   );
 }
 
-const DEPOIS = {
-  previa: ["A prévia do seu projeto chega depois", "Por enquanto, abra o arquivo principal pela pasta do projeto."],
-  painel: ["O Painel do seu projeto chega depois", "Ele vai mudar valores do jogo ou da página sem escrever código."],
-  codigo: ["O Código dentro do Codey chega depois", "Por enquanto, os passos da Conversa mostram o que mudou em cada arquivo."],
-};
-
-/** As vistas do projeto que não são a conversa. Prévia, Painel e Código ainda não leem os arquivos: a tela diz isso. */
-export function VistaDoProjeto({ vista, projeto, linha, onExemplo }: { vista: Exclude<Vista, "conversa">; projeto: ProjetoResumo; linha: EntradaLinha[]; onExemplo: () => void }) {
+/** As vistas do projeto que não são a conversa. */
+export function VistaDoProjeto({ vista, projeto, linha, onPedir }: { vista: Exclude<Vista, "conversa">; projeto: ProjetoResumo; linha: EntradaLinha[]; onPedir: (texto: string) => void }) {
   return (
-    <div className="vista" tabIndex={0} aria-label={VISTAS.find(([v]) => v === vista)![1]}>
-      <div className="vista-dentro">
-        {vista === "historico" ? (
+    <div className={`vista vista-${vista}`} tabIndex={0} aria-label={VISTAS.find(([v]) => v === vista)![1]}>
+      {vista === "historico" ? (
+        <div className="vista-dentro">
           <Historico linha={linha} />
-        ) : (
-          <div className="chega-depois">
-            <img src={programando} alt="" />
-            <h2>{DEPOIS[vista][0]}</h2>
-            <p>{DEPOIS[vista][1]}</p>
-            <p>Pasta: {projeto.pasta}</p>
-            <button type="button" className="botao" onClick={onExemplo}>
-              Ver como vai ser, no exemplo
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <OficinaDoProjeto key={projeto.id} vista={vista} projetoId={projeto.id} nome={projeto.nome} onPedir={onPedir} />
+      )}
     </div>
   );
 }

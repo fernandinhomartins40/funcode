@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { anelDoGuia, arcosDoAnel, CICLO, faseDoCiclo, lerGuia } from "./anel.js";
-import { MISSAO_EXEMPLO } from "./exemplo.js";
+import { MISSAO_DE_TESTE } from "./missao-de-teste.js";
 
 test("um arco por passo, do alto, com o atual e os feitos marcados", () => {
   const arcos = arcosDoAnel({ total: 5, atual: 2, feitos: [0, 1] });
@@ -18,10 +18,10 @@ test("um passo só fecha o anel inteiro; nenhum passo, nenhum arco", () => {
 });
 
 test("com guia há anel no passo atual; sem guia não há anel", () => {
-  assert.deepEqual(anelDoGuia(true, MISSAO_EXEMPLO, 2), { total: 5, atual: 2, feitos: [] });
-  assert.equal(anelDoGuia(false, MISSAO_EXEMPLO, 2), undefined);
-  assert.equal(anelDoGuia(true, MISSAO_EXEMPLO, 99)!.atual, 4);
-  assert.equal(anelDoGuia(true, MISSAO_EXEMPLO, -3)!.atual, 0);
+  assert.deepEqual(anelDoGuia(true, MISSAO_DE_TESTE, 2), { total: 5, atual: 2, feitos: [] });
+  assert.equal(anelDoGuia(false, MISSAO_DE_TESTE, 2), undefined);
+  assert.equal(anelDoGuia(true, MISSAO_DE_TESTE, 99)!.atual, 4);
+  assert.equal(anelDoGuia(true, MISSAO_DE_TESTE, -3)!.atual, 0);
 });
 
 test("o guia começa ligado e lembra quando foi desligado", () => {

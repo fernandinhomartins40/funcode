@@ -1,8 +1,7 @@
 // Estado das telas de ensino. As missões e o progresso vêm do servidor local (src/ensino/motor.ts): a tela mostra e pede,
-// quem confere e guarda é ele. O exemplo da Oficina e dos Exercícios fica à parte, em memória, até a E2 e a E3.
+// quem confere e guarda é ele. Os Exercícios ainda são de exemplo, até a E3.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { lerGuia, passoValido } from "../../../src/ensino/anel";
-import { EXERCICIOS_EXEMPLO, MISSAO_EXEMPLO } from "../../../src/ensino/exemplo";
+import { lerGuia } from "../../../src/ensino/anel";
 import type { EstadoMissoes, Missao, SemanaDeMissoes } from "../../../src/ensino/tipos";
 import { api, mostrarErro, ouvirMissoes, post } from "@/lib/socket";
 
@@ -95,11 +94,3 @@ export function useMissoes() {
 
 /** Conta ao motor onde o aluno está no projeto: é a prova dos passos que pedem para abrir algo. */
 export const abriuNoProjeto = (projetoId: string, onde: "projeto" | "painel" | "codigo" | "historico") => void api("POST", "/missoes/abriu", { projetoId, onde });
-
-/** O exemplo da Oficina: nada é conferido nem gravado. */
-export function useMissaoExemplo() {
-  const [passo, setPasso] = useState(0);
-  const missao = MISSAO_EXEMPLO;
-  return { missao, passo, irPara: (n: number) => setPasso(passoValido(missao, n)), feitos: [] as number[], exercicios: EXERCICIOS_EXEMPLO };
-}
-export type MissaoNaTela = ReturnType<typeof useMissaoExemplo>;

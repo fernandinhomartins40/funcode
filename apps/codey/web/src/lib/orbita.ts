@@ -48,10 +48,23 @@ const MEIO_CARTAO = 30; // metade do cartão de uma IA, com folga
  */
 export const estreita0 = (w: number) => w < 960;
 
-export function lugaresDoProjeto(W: number, H: number, n: number, conversando: boolean, leg = 0, pe = 0) {
+export function lugaresDoProjeto(W: number, H: number, n: number, conversando: boolean, leg = 0, pe = 0, ferramenta = false, cabeca = CABECA_DO_PROJETO) {
+  // Prévia, Painel e Código: o projeto precisa do espaço, então a esfera fica pequena, no canto, com as IAs junto.
+  if (ferramenta) {
+    if (W < 960) {
+      const cy = cabeca + 24;
+      const pontos = Array.from({ length: n }, (_, i) => ({ x: 130 + i * 124, y: cy }));
+      return { cx: 40, cy, r: 17, pontos, inicio: 0, topo: cy + 28, legenda: cy, cabe: true };
+    }
+    const L = Math.min(Math.max(W * 0.18, 176), 230);
+    const r = Math.min(L * 0.24, H * 0.09);
+    const cy = cabeca + 20 + r * 1.5;
+    const y = cy + r * 1.5 + 44;
+    return { cx: L / 2 + 6, cy, r, pontos: Array.from({ length: n }, (_, i) => ({ x: L / 2 + 6, y: y + i * 58 })), inicio: L + 6, topo: 0, legenda: y + (n - 1) * 58 + 40, cabe: true };
+  }
   if (W < 960) {
     const r = conversando ? 30 : Math.min(W * 0.2, H * 0.12);
-    const cy = conversando ? 96 : H * 0.3;
+    const cy = conversando ? Math.max(96, cabeca + 36) : Math.max(H * 0.3, cabeca > CABECA_DO_PROJETO ? cabeca + r * 1.5 : 0); // abas em segunda linha: a esfera desce
     const y = cy + r * 1.45 + (conversando ? 34 : 52);
     const passo = Math.min(W / n, 190);
     return { cx: W / 2, cy, r, pontos: Array.from({ length: n }, (_, i) => ({ x: W / 2 + (i - (n - 1) / 2) * passo, y })), inicio: 0, topo: conversando ? y + 22 : 0, legenda: y + 46, cabe: true };
