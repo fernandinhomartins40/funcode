@@ -54,6 +54,7 @@ export async function subirAmbiente(extra: Record<string, string> = {}) {
     PAGAMENTO_LIBERADO: "",
     ASAAS_API_KEY: "",
     ASAAS_WEBHOOK_TOKEN: "",
+    PONTE_URL: "",
     NODE_OPTIONS: `--import=${new URL("sem-rede.mjs", import.meta.url).href}`,
     ...extra,
   };

@@ -1,6 +1,6 @@
 // Quem pode abrir o quê. As rotas saem das pastas e as ações saem do que o Next publicou:
 // tela, rota ou ação nova sem guarda (ou sem lugar nesta matriz) faz este arquivo falhar.
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -32,6 +32,9 @@ const PUBLICAS = [
   "/redefinir-senha/[token]",
   "/api/auth/[...nextauth]",
   "/api/cadastro",
+  // Sem sessão de propósito: quem chama é o Codey. A chave do aparelho é a credencial, conferida mais abaixo.
+  "/api/codey/parear",
+  "/api/codey/progresso",
   "/api/fuse-admin/v1/[...rota]",
   "/api/health",
   "/api/pagamentos/aviso",
@@ -45,7 +48,7 @@ const acoes = acoesPublicadas();
 /** Quem pode chamar cada ação do servidor. */
 const ACOES: Record<string, Nivel> = {
   ...Object.fromEntries(
-    ["sair", "salvarDados", "trocarSenha", "marcarComoLidas", "responderExercicio", "concluirLicao", "entrarNaFila", "sairDaFila", "inscrever", "acompanhar", "cancelarPedido", "simular"].map((a) => [a, "SESSAO"] as const),
+    ["sair", "salvarDados", "trocarSenha", "marcarComoLidas", "responderExercicio", "concluirLicao", "entrarNaFila", "sairDaFila", "inscrever", "acompanhar", "cancelarPedido", "simular", "conectarComputador", "desconectarComputador"].map((a) => [a, "SESSAO"] as const),
   ),
   registrarPresenca: "INSTRUTOR",
   ...Object.fromEntries(
@@ -62,7 +65,8 @@ let amb: Awaited<ReturnType<typeof subirAmbiente>>;
 let banco: PrismaClient;
 const quem = {} as Record<"anonimo" | "alunoA" | "alunoB" | "alunoSuspenso" | "professor" | "outroProfessor" | "professorSuspenso" | "adminSuspenso" | "adminProvisorio" | "admin", Navegador>;
 const ids = {} as Record<"A" | "B" | "turma" | "licao" | "pagamento" | "cobranca", string>;
-const segredosDeA = ["Aluna Alfa", "alfa@exemplo.test", "(18) 90000-1111"];
+const segredosDeA = ["Aluna Alfa", "alfa@exemplo.test", "(18) 90000-1111", "PC da Alfa", "Projeto da Alfa"];
+const chaves = { A: `fcd_${randomBytes(32).toString("base64url")}`, B: `fcd_${randomBytes(32).toString("base64url")}`, suspenso: `fcd_${randomBytes(32).toString("base64url")}` };
 
 /** O endereço de verdade de uma rota: sempre algo que é da aluna A. Parte variável nova precisa ser ensinada aqui. */
 function endereco(modelo: string): string {
@@ -82,7 +86,7 @@ function endereco(modelo: string): string {
 }
 
 beforeAll(async () => {
-  amb = await subirAmbiente({ PAGAMENTO: "simulado", ASAAS_WEBHOOK_TOKEN: randomBytes(24).toString("hex") });
+  amb = await subirAmbiente({ PONTE_URL: "ws://127.0.0.1:9", PAGAMENTO: "simulado", ASAAS_WEBHOOK_TOKEN: randomBytes(24).toString("hex") });
   banco = new PrismaClient({ datasourceUrl: amb.env.DATABASE_URL });
   const novo = (ip: string) => navegadorDe(amb.url, ip);
   await novo("molde").json("/api/cadastro", { nome: "Molde", email: "molde@exemplo.test", senha: SENHA, confirmarSenha: SENHA, maior: true });
@@ -96,7 +100,7 @@ beforeAll(async () => {
 
   const a = await conta(segredosDeA[0]!, segredosDeA[1]!, { telefone: segredosDeA[2] });
   const b = await conta("Aluno Beta", "beta@exemplo.test");
-  await conta("Aluno Suspenso", "suspenso@exemplo.test", { situacao: "SUSPENSO" });
+  const suspenso = await conta("Aluno Suspenso", "suspenso@exemplo.test", { situacao: "SUSPENSO" });
   const professor = await conta("Professor Um", "prof1@exemplo.test", { papel: "INSTRUTOR" });
   await conta("Professor Dois", "prof2@exemplo.test", { papel: "INSTRUTOR" });
   const suspensoProf = await conta("Professor Suspenso", "prof3@exemplo.test", { papel: "INSTRUTOR", situacao: "SUSPENSO" });
@@ -117,6 +121,12 @@ beforeAll(async () => {
   await banco.meetingAttendance.create({ data: { meetingId: encontro.id, userId: a.id, situacao: "PRESENTE" } });
   await banco.inscricao.create({ data: { userId: a.id, nome: a.nome, email: a.email, listaDeEspera: true, fila: "cidade:SP:palmital", cidade: "Palmital", modalidade: "PRESENCIAL", maioridadeConfirmadaEm: new Date(), aceiteEm: new Date() } });
   await banco.notification.create({ data: { userId: a.id, assunto: "aviso", titulo: "Recado da Alfa", corpo: "só dela", canal: "PLATAFORMA", status: "REGISTRADA" } });
+  const computador = (userId: string, nomePc: string, chave: string) => banco.dispositivo.create({ data: { userId, nomePc, chaveHash: createHash("sha256").update(chave).digest("hex") } });
+  await computador(a.id, "PC da Alfa", chaves.A);
+  await computador(b.id, "PC do Beta", chaves.B);
+  await computador(suspenso.id, "PC do Suspenso", chaves.suspenso);
+  await banco.missao.create({ data: { id: "s01-m1", versao: 1, semana: 1, ordem: 1, conteudo: { modelo: "pagina", passos: [{}, {}] } } });
+  await banco.projetoAluno.create({ data: { userId: a.id, nome: "Projeto da Alfa", tipo: "pagina", progresso: { create: { userId: a.id, missaoId: "s01-m1", versao: 1, passo: 1, feitoEm: new Date() } } } });
   await banco.pushSubscription.create({ data: { userId: a.id, endpoint: "https://fcm.googleapis.com/fcm/send/da-alfa", p256dh: "x", auth: "y" } });
   const cobranca = `pay_teste${randomBytes(9).toString("hex")}`;
   const pagamento = await banco.payment.create({ data: { userId: a.id, valorCentavos: 119_000, descricao: "Fun Code só online", vencimentoEm: new Date(Date.now() + 86_400_000), formaPagamento: "CREDIT_CARD", provedor: "simulado", gatewayId: cobranca, linkPagamento: `/app/inscricao/cartao-de-teste/${cobranca}` } });
@@ -238,9 +248,49 @@ describe("rotas", () => {
   test("nenhuma tela manda resumo de senha, token de sessão ou inscrição de aviso ao navegador", async () => {
     for (const { modelo } of rotas.filter((r) => !r.api && !PUBLICAS.includes(r.modelo))) {
       for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
-        expect(await (await quem.admin.pedir(endereco(modelo), { headers })).text(), modelo).not.toMatch(/\$2[aby]\$\d\d\$|senhaHash|tokenHash|p256dh/);
+        expect(await (await quem.admin.pedir(endereco(modelo), { headers })).text(), modelo).not.toMatch(/\$2[aby]\$\d\d\$|senhaHash|tokenHash|chaveHash|codigoHash|p256dh/);
       }
     }
+  });
+});
+
+// ---------- Rotas do Codey ----------
+
+describe("rotas do Codey", () => {
+  const passo = { versao: 1, tipo: "passo-feito", projeto: "Projeto da Alfa", missao: { id: "s01-m1", versao: 1, passo: 2 }, comGuia: true, feitoEm: new Date().toISOString() };
+  const com = (chave: string | null, init: RequestInit = {}): RequestInit => ({ ...init, headers: { "Content-Type": "application/json", ...(chave && { Authorization: `Bearer ${chave}` }) } });
+
+  test("sem chave, com chave errada ou só com a sessão do portal, ninguém passa", async () => {
+    for (const n of ["anonimo", "alunoA", "admin"] as const) {
+      for (const chave of [null, "x", `fcd_${"a".repeat(43)}`]) {
+        expect((await quem[n].pedir("/api/codey/progresso", com(chave))).status, n).toBe(401);
+        expect((await quem[n].pedir("/api/codey/progresso", com(chave, { method: "POST", body: JSON.stringify(passo) }))).status, n).toBe(401);
+      }
+      for (const method of ["GET", "DELETE"]) expect((await quem[n].pedir("/api/codey/parear", com(null, { method }))).status, n).toBe(401);
+    }
+    expect((await quem.anonimo.pedir("/api/codey/progresso", com(chaves.suspenso))).status).toBe(403);
+  });
+
+  test("o dono é o da chave: B não lê nem grava no projeto de A, nem com a sessão de A no mesmo pedido", async () => {
+    const deA = async () => banco.progressoMissao.findMany({ where: { userId: ids.A } });
+    const antes = await deA();
+    for (const n of [quem.anonimo, quem.alunoA]) {
+      expect((await (await n.pedir("/api/codey/progresso", com(chaves.B))).json()).passos.filter((p: { missao: { passo: number } }) => p.missao.passo === 1)).toEqual([]);
+      expect((await n.pedir("/api/codey/progresso", com(chaves.B, { method: "POST", body: JSON.stringify(passo) }))).status).toBe(200);
+      for (const extra of [{ userId: ids.A }, { aluno: ids.A }]) expect((await n.pedir("/api/codey/progresso", com(chaves.B, { method: "POST", body: JSON.stringify({ ...passo, ...extra }) }))).status).toBe(400);
+    }
+    expect(await deA()).toEqual(antes);
+    expect(await banco.progressoMissao.count({ where: { userId: ids.B } })).toBe(1);
+    expect((await (await quem.anonimo.pedir("/api/codey/progresso", com(chaves.A))).json()).passos).toMatchObject([{ projeto: "Projeto da Alfa", missao: { passo: 1 } }]);
+  });
+
+  test("bilhete da ponte: só com sessão que vale, e sempre da própria pessoa", async () => {
+    const pedir = (n: Navegador) => n.json("/api/ponte/bilhete", { userId: ids.A, sessaoId: "x" });
+    expect([(await pedir(quem.anonimo)).status, (await pedir(quem.alunoSuspenso)).status, (await pedir(quem.adminProvisorio)).status]).toEqual([401, 403, 403]);
+    // Sem o corpo em JSON (formulário de outro site) não sai bilhete.
+    expect((await quem.alunoB.pedir("/api/ponte/bilhete", { method: "POST", body: new URLSearchParams({ a: "1" }) })).status).toBe(400);
+    expect((await pedir(quem.alunoB)).status).toBe(200);
+    expect(await banco.bilhetePonte.findMany({ select: { sessao: { select: { userId: true } } } })).toEqual([{ sessao: { userId: ids.B } }]);
   });
 });
 

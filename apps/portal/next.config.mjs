@@ -7,6 +7,8 @@ const CSP = [
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
+  // A tela de acompanhar (L3) fala com a ponte.
+  "connect-src 'self' wss://ponte.funcode.com.br",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

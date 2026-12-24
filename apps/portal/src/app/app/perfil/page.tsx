@@ -1,18 +1,22 @@
 import { prisma } from "@funcode/db";
+import Link from "next/link";
+import { ChevronRight, Laptop } from "lucide-react";
 import { FormAcao } from "@/components/form-acao";
 import { Avatar, Cabecalho } from "@/components/pecas";
 import { TrocarSenha } from "@/components/trocar-senha";
 import { dataCurta } from "@/lib/datas";
-import { PAPEL } from "@/lib/texto";
+import { PAPEL, plural } from "@/lib/texto";
 import { salvarDados } from "@/server/acoes-conta";
 import { painelDoAluno } from "@/server/aluno";
+import { computadoresDe } from "@/server/aparelhos";
+import { enderecoDaPonte } from "@/server/configuracao";
 import { exigirSessao } from "@/server/guardas";
 
 export const metadata = { title: "Perfil" };
 
 export default async function Perfil() {
   const eu = await exigirSessao();
-  const [u, { situacao }] = await Promise.all([
+  const [u, { situacao }, pcs] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: eu.id },
       select: {
@@ -26,6 +30,7 @@ export default async function Perfil() {
       },
     }),
     painelDoAluno(eu.id),
+    enderecoDaPonte() ? computadoresDe(eu.id) : null,
   ]);
   const fim = u.assinaturas.map((a) => a.cicloFimEm).filter((d): d is Date => !!d && d.getTime() > Date.now()).sort((a, b) => b.getTime() - a.getTime())[0];
   const acesso =
@@ -58,6 +63,20 @@ export default async function Perfil() {
           ))}
         </dl>
       </section>
+      {pcs && (
+        <Link href="/app/perfil/aparelhos" className="painel flex items-center gap-4 transition-colors hover:bg-alto">
+          <span className="porta grid h-16 w-14 shrink-0 place-items-center bg-roxo text-white">
+            <Laptop aria-hidden="true" className="h-7 w-7" />
+          </span>
+          <span className="flex-1">
+            <span className="titulo-painel block">Computadores</span>
+            <span className="text-sm text-suave">
+              {pcs.length ? `${plural(pcs.length, "conectado", "conectados")}, ${plural(pcs.filter((p) => p.ligado).length, "ligado", "ligados")} agora` : "Conecte o Codey do seu PC à sua conta"}
+            </span>
+          </span>
+          <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-lilas" />
+        </Link>
+      )}
       <div className="grid items-start gap-5 md:grid-cols-2">
         <section className="painel">
           <h2 className="titulo-painel mb-4">Seus dados</h2>

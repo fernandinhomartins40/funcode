@@ -6,6 +6,20 @@ export const cadastroAberto = (): boolean => process.env.CADASTRO_ABERTO === "si
 /** A mesma condição de `enviarEmail`: sem isto nada sai, e a tela não pode prometer e-mail. */
 export const emailLigado = (): boolean => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
+/**
+ * Endereço da ponte (servidor que liga o Codey do aluno ao portal). Vazio ou inválido: a função some das telas
+ * e o servidor recusa. Sem criptografia, só no próprio PC.
+ */
+export function enderecoDaPonte(): string | null {
+  try {
+    const u = new URL(process.env.PONTE_URL ?? "");
+    const segura = u.protocol === "wss:" || (u.protocol === "ws:" && u.hostname === "127.0.0.1");
+    return segura ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 export type ModoPagamento = "desligado" | "simulado" | "asaas";
 /** Quem escreve isto sabe que vai cobrar dinheiro de verdade. */
 export const FRASE_DE_LIBERACAO = "sim-cobrar-de-verdade";

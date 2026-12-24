@@ -44,6 +44,8 @@ export async function trocarSenha(_: Resultado | null, dados: FormData): Promise
     return { ok: false, mensagem: "A senha atual não confere." };
   }
   if (nova.data === dados.get("atual")) return { ok: false, mensagem: "A senha nova precisa ser diferente da atual." };
+  const pcs = await prisma.dispositivo.count({ where: { userId: eu.id, revogadoEm: null } });
+  // O banco também revoga os computadores conectados (gatilho da migração da ponte).
   await prisma.user.update({
     where: { id: eu.id },
     data: {
@@ -53,7 +55,7 @@ export async function trocarSenha(_: Resultado | null, dados: FormData): Promise
       ...anularLinksDeSenha(),
     },
   });
-  return { ok: true, mensagem: "Senha trocada. Os outros aparelhos saíram da conta." };
+  return { ok: true, mensagem: `Senha trocada. Os outros aparelhos saíram da conta.${pcs ? " Conecte de novo o Codey dos seus computadores." : ""}` };
 }
 
 export async function marcarComoLidas(): Promise<void> {

@@ -6,7 +6,7 @@ const pasta = new URL("../src/server/", import.meta.url);
 const arquivos = readdirSync(pasta).filter((a) => readFileSync(new URL(a, pasta), "utf8").startsWith('"use server"'));
 
 test("toda ação do servidor começa pela guarda", () => {
-  expect(arquivos.sort()).toEqual(["acoes-admin.ts", "acoes-conta.ts", "acoes-pagamento.ts", "acoes-turmas.ts"]);
+  expect(arquivos.sort()).toEqual(["acoes-admin.ts", "acoes-aparelhos.ts", "acoes-conta.ts", "acoes-pagamento.ts", "acoes-turmas.ts"]);
   for (const arquivo of arquivos) {
     const fonte = readFileSync(new URL(arquivo, pasta), "utf8");
     expect(fonte, arquivo).not.toMatch(/^export (const|default|\{)/m);
