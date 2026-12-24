@@ -1,6 +1,6 @@
 // O Codey de verdade, com a nuvem de mentira: do token colado ao site no ar, sem deixar o token em lugar nenhum.
 import assert from "node:assert/strict";
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { execFile, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { Entry } from "@napi-rs/keyring";
 import { conteudo } from "../versoes/de-teste.js";
 import { cloudflareFalsa, type CloudflareFalsa } from "./cloudflare-falsa.js";
@@ -111,7 +112,8 @@ test("token colado, jogo no ar, link na fila do portal e sair: o token só exist
   await ok(`/projetos/${p}/publicar/tirar`, { nome: "meu-jogo" });
   assert.deepEqual(JSON.parse(readFileSync(join(dados, "data", "publicados.json"), "utf8")).map((x: any) => x.endereco), [null], "só a última notícia fica na fila");
 
-  const linhaDeComando = process.platform === "win32" ? spawnSync("powershell.exe", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${codey.pid} or ParentProcessId=${codey.pid}').CommandLine`], { encoding: "utf8" }).stdout : "";
+  // Sem travar este processo: parado, ele não veria o servidor fechar a conexão ociosa, e o pedido seguinte cairia.
+  const linhaDeComando = process.platform === "win32" ? (await promisify(execFile)("powershell.exe", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${codey.pid} or ParentProcessId=${codey.pid}').CommandLine`], { encoding: "utf8" })).stdout : "";
   for (const [onde, x] of [["arquivos", Object.values(conteudo(dados)).join("\n")], ["log", saida], ["respostas", JSON.stringify(respostas)], ["processo", linhaDeComando]] as const) {
     assert.ok(!x.includes(nuvem.token), `token em ${onde}`);
     assert.ok(!/cfoat_|cfort_|TEXTO-CRU/.test(x), `resposta da Cloudflare em ${onde}`);

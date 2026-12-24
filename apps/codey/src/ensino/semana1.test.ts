@@ -83,6 +83,8 @@ after(async () => {
 });
 
 const pedir = async (rota: string, corpo?: unknown) => {
+  // Depois de um trabalho que trava este processo, dá tempo de ver que o servidor fechou a conexão parada: sem isso, o pedido cairia.
+  await new Promise((r) => setTimeout(r, 20));
   const r = await fetch(`${base}/api${rota}`, corpo === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify(corpo) });
   return { status: r.status, j: (await r.json()) as any };
 };
