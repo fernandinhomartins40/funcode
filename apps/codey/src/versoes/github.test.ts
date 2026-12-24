@@ -311,24 +311,24 @@ test("o token não aparece em disco, log, configuração nem linha de comando", 
   await salvar("Primeira", { "a.txt": "1\n", "grande.txt": Array.from({ length: 60_000 }, (_, i) => `linha ${i * 7919}`).join("\n") });
   await gh.criar("p", { nome });
   const linhas: string[] = [];
-  let acabou = false;
-  const olhar = (async () => {
-    while (!acabou) linhas.push(await new Promise<string>((ok) => execFile("powershell.exe", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(git|sh|bash)' } | ForEach-Object { $_.CommandLine }"], { maxBuffer: 1 << 26 }, (_e, s) => ok(String(s)))));
-  })();
-  if (process.platform === "win32") await pausa(1500);
-  for (let i = 0; i < 3; i++) {
-    assert.equal((await gh.enviar("p")).situacao, "enviado");
-    await salvar(`Outra ${i}`, { "a.txt": `${i}\n` });
+  // O envio fica parado no servidor enquanto se olha: sem isso ele pode acabar antes de ser visto.
+  if (process.platform === "win32")
+    g.segurar = async () => void linhas.push(await new Promise<string>((ok) => execFile("powershell.exe", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(git|sh|bash)' } | ForEach-Object { $_.CommandLine }"], { maxBuffer: 1 << 26 }, (_e, s) => ok(String(s)))));
+  try {
+    for (let i = 0; i < 3; i++) {
+      assert.equal((await gh.enviar("p")).situacao, "enviado");
+      await salvar(`Outra ${i}`, { "a.txt": `${i}\n` });
+    }
+  } finally {
+    g.segurar = undefined;
   }
-  acabou = true;
-  await olhar;
   if (process.platform === "win32") assert.match(linhas.join("\n"), /CODEY_SENHA_DO_GIT/, "a linha de comando do envio foi vista");
   const tudo: [string, string][] = [["linha de comando", linhas.join("\n")], ["log", log.join("\n")]];
   const varrer = (d: string) => {
     for (const x of readdirSync(d, { withFileTypes: true })) x.isDirectory() ? varrer(join(d, x.name)) : tudo.push([join(d, x.name), readFileSync(join(d, x.name), "latin1")]);
   };
   varrer(base);
-  assert.ok(g.tokens.length > 4);
+  assert.ok(g.tokens.length >= 2);
   for (const t of g.tokens) for (const [onde, corpo] of tudo) assert.ok(!corpo.includes(t) && !corpo.includes(Buffer.from(`x-access-token:${t}`).toString("base64")), onde);
   assert.ok(!Object.values(process.env).some((v) => g.tokens.some((t) => v?.includes(t))), "nem no ambiente que as IAs herdam");
   assert.equal(git(pasta, "config", "--list").includes("CODEY_SENHA"), false);

@@ -18,6 +18,7 @@ export interface GithubFalso {
   validade: number;
   fora: boolean; // sem internet: derruba a conexão
   recusarPush: string; // mensagem do servidor no push
+  segurar?: () => Promise<unknown>; // o envio espera isto antes da resposta
   validos: Set<string>;
   renovam: Set<string>;
   tokens: string[]; // todos os que já saíram daqui
@@ -125,6 +126,7 @@ export async function githubFalso(raiz: string): Promise<GithubFalso> {
     const corpo = await lerCorpo(q);
     if (/^\/[^/]+\/[^/]+\.git\//.test(u.pathname)) {
       g.pedidos.push({ metodo: q.method!, caminho: u.pathname + u.search, autorizacao: q.headers.authorization });
+      if (q.method === "POST" && u.pathname.endsWith("/git-receive-pack")) await g.segurar?.();
       return gitHttp(q, r, u, corpo);
     }
     const lido = corpo.length ? JSON.parse(corpo.toString()) : undefined;
