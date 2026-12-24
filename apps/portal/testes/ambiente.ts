@@ -1,7 +1,7 @@
 // Sobe um Postgres descartável, aplica a migração em banco novo e inicia o portal já construído.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -160,4 +160,23 @@ export async function formularios(n: ReturnType<typeof navegadorDe>, caminho: st
     };
     return { campos, tem, enviar, html: m[1]! };
   });
+}
+
+/** As ações do servidor que o Next publicou: identificador, nome e as telas que as atendem. */
+export function acoesPublicadas() {
+  const { node } = JSON.parse(readFileSync(path.join(portal, ".next/server/server-reference-manifest.json"), "utf8")) as {
+    node: Record<string, { exportedName: string; workers: Record<string, unknown> }>;
+  };
+  const endereco = (t: string) => `/${t.replace(/^app\//, "").replace(/\/?page$/, "").split("/").filter((p) => p && !/^\(.*\)$/.test(p)).join("/")}`;
+  return Object.entries(node).map(([id, a]) => ({ id, nome: a.exportedName, telas: Object.keys(a.workers).map(endereco) }));
+}
+
+/** Chama uma ação como o JavaScript da tela chamaria. Com `campos`, manda `(null, formulário)`; sem, nenhum argumento. */
+export function chamarAcao(n: ReturnType<typeof navegadorDe>, caminho: string, id: string, campos?: Record<string, string>) {
+  const headers: Record<string, string> = { "Next-Action": id, Accept: "text/x-component" };
+  if (!campos) return n.pedir(caminho, { method: "POST", headers: { ...headers, "Content-Type": "text/plain;charset=UTF-8" }, body: "[]" });
+  const corpo = new FormData();
+  for (const [k, v] of Object.entries(campos)) corpo.append(`_1_${k}`, v);
+  corpo.append("0", '[null,"$K1"]');
+  return n.pedir(caminho, { method: "POST", headers, body: corpo });
 }

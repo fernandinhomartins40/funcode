@@ -1,0 +1,289 @@
+// Quem pode abrir o quê. As rotas saem das pastas e as ações saem do que o Next publicou:
+// tela, rota ou ação nova sem guarda (ou sem lugar nesta matriz) faz este arquivo falhar.
+import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { PrismaClient } from "@prisma/client";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { acoesPublicadas, chamarAcao, formularios, navegadorDe, subirAmbiente } from "./ambiente";
+
+type Navegador = ReturnType<typeof navegadorDe>;
+type Nivel = "SESSAO" | "INSTRUTOR" | "ADMIN";
+
+const SENHA = "senha-de-teste-123";
+const app = new URL("../src/app/", import.meta.url);
+
+// ---------- O que existe ----------
+
+const arquivos = (readdirSync(app, { recursive: true }) as string[]).map((a) => a.replaceAll("\\", "/")).filter((a) => /(^|\/)(page\.tsx|route\.ts)$/.test(a));
+const rotas = arquivos.map((arquivo) => ({
+  arquivo,
+  api: arquivo.endsWith("route.ts") && arquivo.startsWith("api/"),
+  // "(grupo)" não aparece no endereço.
+  modelo: `/${arquivo.replace(/\/?(page\.tsx|route\.ts)$/, "").split("/").filter((p) => p && !/^\(.*\)$/.test(p)).join("/")}`,
+}));
+
+/** Abertas a quem não entrou. Rota nova só entra aqui por decisão. */
+const PUBLICAS = [
+  "/",
+  "/cadastro",
+  "/entrar",
+  "/offline",
+  "/recuperar-senha",
+  "/redefinir-senha/[token]",
+  "/api/auth/[...nextauth]",
+  "/api/cadastro",
+  "/api/fuse-admin/v1/[...rota]",
+  "/api/health",
+  "/api/pagamentos/aviso",
+  "/api/recuperar-senha",
+  "/api/redefinir-senha",
+];
+const nivelDaRota = (modelo: string): Nivel => (/^\/admin(\/|$)/.test(modelo) ? "ADMIN" : /^\/professor(\/|$)/.test(modelo) ? "INSTRUTOR" : "SESSAO");
+
+const acoes = acoesPublicadas();
+
+/** Quem pode chamar cada ação do servidor. */
+const ACOES: Record<string, Nivel> = {
+  ...Object.fromEntries(
+    ["sair", "salvarDados", "trocarSenha", "marcarComoLidas", "responderExercicio", "concluirLicao", "entrarNaFila", "sairDaFila", "inscrever", "acompanhar", "cancelarPedido", "simular"].map((a) => [a, "SESSAO"] as const),
+  ),
+  registrarPresenca: "INSTRUTOR",
+  ...Object.fromEntries(
+    [
+      ...["criarPessoa", "redefinirSenhaDe", "definirPapel", "alternarSituacao", "liberarAcesso", "encerrarAcesso", "publicarCurso", "enviarAviso", "conferirAgora"],
+      ...["salvarTurma", "adicionarEncontro", "gerarEncontrosEmSerie", "editarEncontro", "cancelarEncontro", "reativarEncontro", "removerEncontro", "adicionarMembro", "removerMembro", "chamarDaFila", "tirarDaFila"],
+    ].map((a) => [a, "ADMIN"] as const),
+  ),
+};
+
+// ---------- O cenário ----------
+
+let amb: Awaited<ReturnType<typeof subirAmbiente>>;
+let banco: PrismaClient;
+const quem = {} as Record<"anonimo" | "alunoA" | "alunoB" | "alunoSuspenso" | "professor" | "outroProfessor" | "professorSuspenso" | "adminSuspenso" | "adminProvisorio" | "admin", Navegador>;
+const ids = {} as Record<"A" | "B" | "turma" | "licao" | "pagamento" | "cobranca", string>;
+const segredosDeA = ["Aluna Alfa", "alfa@exemplo.test", "(18) 90000-1111"];
+
+/** O endereço de verdade de uma rota: sempre algo que é da aluna A. Parte variável nova precisa ser ensinada aqui. */
+function endereco(modelo: string): string {
+  const partes: Record<string, string> = {
+    "/admin/alunos/[id]": ids.A,
+    "/admin/inscricoes/[id]": ids.pagamento,
+    "/admin/turmas/[id]": ids.turma,
+    "/professor/turmas/[id]": ids.turma,
+    "/app/licao/[id]": ids.licao,
+    "/app/inscricao/[id]": ids.pagamento,
+    "/app/inscricao/cartao-de-teste/[cobranca]": ids.cobranca,
+  };
+  const chave = Object.keys(partes).find((p) => modelo === p || modelo.startsWith(`${p}/`));
+  const pronto = chave ? chave.replace(/\[\w+\]$/, partes[chave]!) + modelo.slice(chave.length) : modelo;
+  if (pronto.includes("[")) throw new Error(`Rota com parte variável nova: ensine ${modelo} à matriz.`);
+  return pronto;
+}
+
+beforeAll(async () => {
+  amb = await subirAmbiente({ PAGAMENTO: "simulado", ASAAS_WEBHOOK_TOKEN: randomBytes(24).toString("hex") });
+  banco = new PrismaClient({ datasourceUrl: amb.env.DATABASE_URL });
+  const novo = (ip: string) => navegadorDe(amb.url, ip);
+  await novo("molde").json("/api/cadastro", { nome: "Molde", email: "molde@exemplo.test", senha: SENHA, confirmarSenha: SENHA, maior: true });
+  const { senhaHash } = await banco.user.findUniqueOrThrow({ where: { email: "molde@exemplo.test" } });
+  const conta = (nome: string, email: string, mais: object = {}) => banco.user.create({ data: { nome, email, senhaHash, ...mais } });
+  const logado = async (email: string, senha = SENHA) => {
+    const n = novo(email);
+    expect(await n.entrar(email, senha), email).toBe(true);
+    return n;
+  };
+
+  const a = await conta(segredosDeA[0]!, segredosDeA[1]!, { telefone: segredosDeA[2] });
+  const b = await conta("Aluno Beta", "beta@exemplo.test");
+  await conta("Aluno Suspenso", "suspenso@exemplo.test", { situacao: "SUSPENSO" });
+  const professor = await conta("Professor Um", "prof1@exemplo.test", { papel: "INSTRUTOR" });
+  await conta("Professor Dois", "prof2@exemplo.test", { papel: "INSTRUTOR" });
+  const suspensoProf = await conta("Professor Suspenso", "prof3@exemplo.test", { papel: "INSTRUTOR", situacao: "SUSPENSO" });
+  await conta("Admin Suspenso", "admin2@exemplo.test", { papel: "ADMIN", situacao: "SUSPENSO" });
+  await conta("Admin Provisório", "admin3@exemplo.test", { papel: "ADMIN", precisaTrocarSenha: true });
+
+  // Um pouco de tudo que tem dono, sempre da aluna A.
+  const curso = await banco.course.update({ where: { slug: "fun-code" }, data: { publicado: true } });
+  const modulo = await banco.module.create({ data: { courseId: curso.id, titulo: "Semana 1", ordem: 1 } });
+  const licao = await banco.lesson.create({ data: { moduleId: modulo.id, titulo: "Lição", ordem: 1, conteudo: { blocos: [{ tipo: "texto", texto: "conteúdo pago" }] } } });
+  const plano = await banco.plan.create({ data: { nome: "Teste", slug: "teste", precoCentavos: 0, cursos: { create: { courseId: curso.id } } } });
+  const acesso = (userId: string) => banco.subscription.create({ data: { userId, planId: plano.id, status: "ATIVA", precoCentavos: 0, periodicidade: "UNICA", cicloFimEm: new Date(Date.now() + 86_400_000) } });
+  await acesso(a.id);
+  const turma = await banco.cohort.create({ data: { nome: "Turma da Alfa", courseId: curso.id, instrutorId: professor.id, modalidade: "ONLINE", linkOnline: "https://sala.exemplo.test/x", situacao: "EM_ANDAMENTO", membros: { create: { userId: a.id } } } });
+  const daSuspensa = await banco.cohort.create({ data: { nome: "Turma do suspenso", courseId: curso.id, instrutorId: suspensoProf.id } });
+  expect(daSuspensa.id).toBeTruthy();
+  const encontro = await banco.cohortMeeting.create({ data: { cohortId: turma.id, ordem: 1, data: new Date(Date.now() + 86_400_000), modalidade: "REMOTO", linkOnline: "https://sala.exemplo.test/x" } });
+  await banco.meetingAttendance.create({ data: { meetingId: encontro.id, userId: a.id, situacao: "PRESENTE" } });
+  await banco.inscricao.create({ data: { userId: a.id, nome: a.nome, email: a.email, listaDeEspera: true, fila: "cidade:SP:palmital", cidade: "Palmital", modalidade: "PRESENCIAL", maioridadeConfirmadaEm: new Date(), aceiteEm: new Date() } });
+  await banco.notification.create({ data: { userId: a.id, assunto: "aviso", titulo: "Recado da Alfa", corpo: "só dela", canal: "PLATAFORMA", status: "REGISTRADA" } });
+  await banco.pushSubscription.create({ data: { userId: a.id, endpoint: "https://fcm.googleapis.com/fcm/send/da-alfa", p256dh: "x", auth: "y" } });
+  const cobranca = `pay_teste${randomBytes(9).toString("hex")}`;
+  const pagamento = await banco.payment.create({ data: { userId: a.id, valorCentavos: 119_000, descricao: "Fun Code só online", vencimentoEm: new Date(Date.now() + 86_400_000), formaPagamento: "CREDIT_CARD", provedor: "simulado", gatewayId: cobranca, linkPagamento: `/app/inscricao/cartao-de-teste/${cobranca}` } });
+  await banco.cobrancaSimulada.create({ data: { id: cobranca, dados: { id: cobranca, status: "PENDING", value: 1190, externalReference: `funcode:${pagamento.id}`, deleted: false } } });
+  Object.assign(ids, { A: a.id, B: b.id, turma: turma.id, licao: licao.id, pagamento: pagamento.id, cobranca });
+
+  Object.assign(quem, {
+    anonimo: novo("anonimo"),
+    alunoA: await logado(a.email),
+    alunoB: await logado(b.email),
+    alunoSuspenso: await logado("suspenso@exemplo.test"),
+    professor: await logado(professor.email),
+    outroProfessor: await logado("prof2@exemplo.test"),
+    professorSuspenso: await logado("prof3@exemplo.test"),
+    adminSuspenso: await logado("admin2@exemplo.test"),
+    adminProvisorio: await logado("admin3@exemplo.test"),
+    admin: await logado(amb.admin.email, amb.admin.senha),
+  });
+});
+afterAll(async () => {
+  await banco?.$disconnect();
+  await amb?.parar();
+});
+
+/** Todas as linhas de todas as tabelas, menos o que muda só de alguém entrar ou de uma tela ser vista. */
+async function retrato(): Promise<Record<string, string>> {
+  const tabelas = await banco.$queryRaw<{ t: string }[]>`SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`;
+  const saida: Record<string, string> = {};
+  for (const { t } of tabelas) {
+    if (t === "sessions") continue;
+    const [{ x }] = (await banco.$queryRawUnsafe(`SELECT coalesce(string_agg(l, E'\n' ORDER BY l), '') AS x FROM (SELECT (to_jsonb(r) - 'conferidoEm')::text AS l FROM "${t}" r) s`)) as [{ x: string }];
+    saida[t] = x;
+  }
+  return saida;
+}
+
+/** O que a guarda decidiu. "passou" quer dizer que a função rodou. */
+async function chamar(n: Navegador, acao: (typeof acoes)[number]): Promise<string> {
+  const r = await chamarAcao(n, endereco(acao.telas[0]!), acao.id);
+  await r.text();
+  const destino = r.headers.get("x-action-redirect") ?? r.headers.get("location");
+  return destino?.split(";")[0] ?? "passou";
+}
+
+// ---------- Rotas ----------
+
+describe("rotas", () => {
+  test("a lista de rotas abertas é exatamente a combinada", () => {
+    expect(rotas.length).toBeGreaterThan(30);
+    expect(PUBLICAS.filter((p) => !rotas.some((r) => r.modelo === p))).toEqual([]);
+  });
+
+  test("toda tela com login tem a guarda nela mesma, no nível da área", () => {
+    // A moldura (layout) não basta: o Next pode mandar só o miolo da página.
+    const GUARDA: Record<Nivel, RegExp> = {
+      ADMIN: /await (exigirAdmin|turmaDoAdmin)\(/,
+      INSTRUTOR: /await (exigirInstrutor|turmaDoProfessor)\(/,
+      SESSAO: /await (exigirSessao|auth)\(/,
+    };
+    for (const { arquivo, modelo } of rotas.filter((r) => !PUBLICAS.includes(r.modelo))) {
+      const fonte = readFileSync(new URL(arquivo, app), "utf8");
+      expect(fonte, arquivo).toMatch(GUARDA[nivelDaRota(modelo)]);
+      const corpo = fonte.slice(fonte.search(/export (default )?async function/));
+      const consulta = corpo.search(/prisma\.|searchParams\)/);
+      if (consulta >= 0) expect(corpo.search(GUARDA[nivelDaRota(modelo)]), `${arquivo}: a guarda vem antes da consulta`).toBeLessThan(consulta);
+    }
+  });
+
+  test("quem não entrou é mandado para a entrada em toda rota que não é aberta", async () => {
+    for (const { modelo, api } of rotas.filter((r) => !PUBLICAS.includes(r.modelo))) {
+      const rota = endereco(modelo);
+      if (api) for (const method of ["POST", "PUT", "PATCH", "DELETE"]) expect([401, 405], `${method} ${rota}`).toContain((await quem.anonimo.pedir(rota, { method, body: "{}" })).status);
+      else {
+        const entrada = modelo === "/entrar/destino" ? "/entrar" : `/entrar?proximo=${encodeURIComponent(rota)}`;
+        expect(await quem.anonimo.vai(rota), rota).toBe(entrada);
+        // Pedido parcial do Next: o desvio pode vir no cabeçalho ou, se a resposta já começou, no corpo.
+        const r = await quem.anonimo.pedir(rota, { headers: { RSC: "1" } });
+        const tudo = await r.text();
+        expect(r.headers.get("location") === entrada || tudo.includes(`NEXT_REDIRECT;replace;${entrada};307;`), rota).toBe(true);
+        for (const s of segredosDeA) expect(tudo, rota).not.toContain(s);
+      }
+    }
+  });
+
+  test("toda rota do admin recusa aluno, professor, suspenso e senha provisória", async () => {
+    const doAdmin = rotas.filter((r) => nivelDaRota(r.modelo) === "ADMIN");
+    expect(doAdmin.length).toBeGreaterThan(12);
+    for (const { modelo } of doAdmin) {
+      const rota = endereco(modelo);
+      for (const n of ["alunoA", "alunoB", "alunoSuspenso", "professorSuspenso", "adminSuspenso"] as const) expect(await quem[n].vai(rota), `${n} em ${rota}`).toBe("/app?erro=sem-permissao");
+      for (const n of ["professor", "outroProfessor"] as const) expect(await quem[n].vai(rota), `${n} em ${rota}`).toBe("/professor?erro=sem-permissao");
+      expect(await quem.adminProvisorio.vai(rota), rota).toBe("/trocar-senha");
+      expect(await quem.admin.vai(rota), rota).toBe("200");
+    }
+  });
+
+  test("toda rota do professor recusa aluno e suspenso, e a turma só abre para o professor dela", async () => {
+    for (const { modelo } of rotas.filter((r) => nivelDaRota(r.modelo) === "INSTRUTOR")) {
+      const rota = endereco(modelo);
+      for (const n of ["alunoA", "alunoB", "professorSuspenso", "adminSuspenso"] as const) expect(await quem[n].vai(rota), `${n} em ${rota}`).toBe("/app?erro=sem-permissao");
+      expect(await quem.professor.vai(rota), rota).toBe("200");
+      expect(await quem.outroProfessor.vai(rota), rota).toBe(modelo.includes("[") ? "404" : "200");
+    }
+  });
+
+  test("o aluno B não abre nem lê nada da aluna A, em nenhuma tela", async () => {
+    for (const { modelo } of rotas.filter((r) => !r.api && nivelDaRota(r.modelo) === "SESSAO" && !PUBLICAS.includes(r.modelo))) {
+      const rota = endereco(modelo);
+      for (const n of ["alunoB", "alunoSuspenso"] as const) {
+        if (modelo.includes("[")) expect(await quem[n].vai(rota), `${n} em ${rota}`).toBe("404");
+        for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
+          const tudo = await (await quem[n].pedir(rota, { headers })).text();
+          for (const s of [...segredosDeA, ids.A, "Recado da Alfa", "conteúdo pago", "sala.exemplo.test"]) expect(tudo, `${n} em ${rota}`).not.toContain(s);
+        }
+      }
+    }
+  });
+
+  test("nenhuma tela manda resumo de senha, token de sessão ou inscrição de aviso ao navegador", async () => {
+    for (const { modelo } of rotas.filter((r) => !r.api && !PUBLICAS.includes(r.modelo))) {
+      for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
+        expect(await (await quem.admin.pedir(endereco(modelo), { headers })).text(), modelo).not.toMatch(/\$2[aby]\$\d\d\$|senhaHash|tokenHash|p256dh/);
+      }
+    }
+  });
+});
+
+// ---------- Ações ----------
+
+describe("ações do servidor", () => {
+  test("toda ação publicada está na matriz, com quem pode chamar", () => {
+    expect(acoes.map((a) => a.nome).sort()).toEqual(Object.keys(ACOES).sort());
+  });
+
+  test("cada ação recusa quem está abaixo do nível dela, e nada muda no banco", async () => {
+    const antes = await retrato();
+    for (const a of acoes) {
+      expect(await chamar(quem.anonimo, a), `anônimo em ${a.nome}`).toMatch(/^\/entrar/);
+      if (!["sair", "trocarSenha"].includes(a.nome)) expect(await chamar(quem.adminProvisorio, a), `senha provisória em ${a.nome}`).toBe("/trocar-senha");
+      if (ACOES[a.nome] === "SESSAO") continue;
+      for (const n of ["alunoA", "alunoSuspenso", "professorSuspenso", "adminSuspenso"] as const) expect(await chamar(quem[n], a), `${n} em ${a.nome}`).toBe("/app?erro=sem-permissao");
+      if (ACOES[a.nome] === "ADMIN") expect(await chamar(quem.professor, a), `professor em ${a.nome}`).toBe("/professor?erro=sem-permissao");
+    }
+    expect(await retrato()).toEqual(antes);
+  });
+
+  test("todos os formulários da aluna A, enviados pelo aluno B, não mudam nada dela", async () => {
+    const dela = async () => Object.fromEntries(Object.entries(await retrato()).map(([t, linhas]) => [t, linhas.split("\n").filter((l) => l.includes(ids.A) || l.includes(ids.cobranca)).join("\n")]));
+    const antes = await dela();
+    let enviados = 0;
+    for (const { modelo } of rotas.filter((r) => !r.api && nivelDaRota(r.modelo) === "SESSAO" && !PUBLICAS.includes(r.modelo))) {
+      for (const f of await formularios(quem.alunoA, endereco(modelo))) {
+        // Sair encerra a sessão do próprio B, e não diz nada sobre A.
+        if (f.html.includes('aria-label="Sair"') || f.html.includes(">Sair<")) continue;
+        await f.enviar(quem.alunoB, { nome: "Trocado", telefone: "0", atual: "x", nova: "x", confirmar: "x" });
+        enviados++;
+      }
+    }
+    expect(enviados).toBeGreaterThan(5);
+    expect(await dela()).toEqual(antes);
+  });
+
+  test("avisos do aparelho: o dono vem da sessão, e um aluno não apaga a inscrição do outro", async () => {
+    const endpoint = "https://fcm.googleapis.com/fcm/send/da-alfa";
+    await quem.alunoB.pedir("/api/push/inscrever", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint }) });
+    expect(await banco.pushSubscription.count({ where: { endpoint, userId: ids.A } })).toBe(1);
+    await quem.alunoB.json("/api/push/inscrever", { endpoint: "https://fcm.googleapis.com/fcm/send/do-beta", keys: { p256dh: "x", auth: "y" }, userId: ids.A });
+    expect(await banco.pushSubscription.findFirst({ where: { endpoint: { endsWith: "do-beta" } } })).toMatchObject({ userId: ids.B });
+  });
+});

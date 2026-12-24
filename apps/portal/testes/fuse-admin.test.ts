@@ -82,6 +82,17 @@ describe("conector Fuse Admin", () => {
     expect(busca.where.AND[0].OR[1].assinaturas.some.concedidaManualmente).toBe(false);
   });
 
+  it("a mesma ação assinada não vale duas vezes; assinada de novo, vale; leitura pode repetir", async () => {
+    const corpo = JSON.stringify({ actor: "fuse", reason: "teste", action: "block" });
+    const agora = Date.now() - 1000;
+    expect((await chamar("POST", "/users/u1/actions", corpo, agora)).status).toBe(200);
+    for (let i = 0; i < 2; i++) expect((await chamar("POST", "/users/u1/actions", corpo, agora)).status).toBe(401);
+    expect(prisma.user.update).toHaveBeenCalledOnce();
+    expect((await chamar("POST", "/users/u1/actions", corpo, agora + 1)).status).toBe(200);
+    expect(prisma.user.update).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 2; i++) expect((await chamar("GET", "/health", "", agora)).status).toBe(200);
+  });
+
   it("bloqueia com auditoria; recusa sem motivo, ação estranha e conta fora da lista", async () => {
     const corpo = (o: object) => JSON.stringify({ actor: "fuse", reason: "teste", ...o });
     expect((await chamar("POST", "/users/u1/actions", corpo({ action: "block" }))).status).toBe(200);
