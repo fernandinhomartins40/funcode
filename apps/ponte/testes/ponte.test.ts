@@ -127,8 +127,13 @@ test("a tela que abre depois já recebe a última situação e o pedido aberto; 
   // PC desligado aparece como desligado, sem pedido pendurado.
   codey.ws.close();
   await ligado(t, a.aparelho, false);
-  const [d] = await banco.sql(`SELECT "desligadoEm" >= "ultimoContatoEm" AS ok FROM "dispositivos" WHERE "id" = $1`, [a.aparelho]);
-  assert.equal(d.ok, true);
+  // A tela é avisada na hora; a gravação no banco termina logo depois.
+  let gravou = null;
+  for (let i = 0; i < 50 && gravou !== true; i++) {
+    if (i) await esperar(50);
+    gravou = (await banco.sql(`SELECT "desligadoEm" >= "ultimoContatoEm" AS ok FROM "dispositivos" WHERE "id" = $1`, [a.aparelho]))[0].ok;
+  }
+  assert.equal(gravou, true);
 });
 
 test("vários aparelhos do mesmo aluno: o comando vai só para o escolhido", async () => {
