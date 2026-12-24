@@ -10,6 +10,7 @@ Servidor WebSocket pequeno, em contêiner próprio, na VPS B. Liga o Codey do al
 2. **Conectar.** O Codey abre `wss://ponte.funcode.com.br/codey` com a chave no cabeçalho `Authorization: Bearer`.
 3. **Acompanhar.** A tela pede um bilhete ao portal (`POST /api/ponte/bilhete`) e abre `/tela` com ele no subprotocolo. O bilhete vale uma vez, por 30 segundos.
 4. **Repassar.** A ponte valida com `packages/contratos` e repassa a mensagem já validada, só entre conexões do mesmo aluno.
+5. **Avisar no celular.** Pedido esperando há 10 segundos e nenhuma tela do aluno aberta: a ponte chama `ponte_avisar_pedido` no banco, e o portal (que olha a fila a cada 3 segundos) envia o aviso pelo push.
 
 **Por que o mesmo banco, e não uma rota interna do portal:** a ponte continua funcionando com o portal parado e o contrário também; não existe segredo entre os dois serviços; e o próprio banco avisa a ponte (`LISTEN/NOTIFY`) quando algo é revogado, por qualquer caminho. O usuário `funcode_ponte` só alcança o que está em `infra/vps/ponte-banco.sql`: não lê nome, e-mail, senha nem progresso, e não cria aparelho.
 
@@ -31,6 +32,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 ## O que fica guardado
 
 - **Banco:** computador (nome, resumo da chave, último contato), passos feitos e a auditoria `ponte_registros`: parear, conectar, revogar e comando (tipo e hora), por 180 dias.
+- **Avisos de pedido:** `ponte_avisos` (aluno, identificador do pedido, computador e hora), por 7 dias. Um por pedido, no máximo um a cada 30 segundos e 12 por hora por aluno; quem decide é a função do banco. Fechar a última tela com um pedido ainda aberto também avisa, uma vez.
 - **Só na memória:** última situação e pedido aberto. Desligado o PC, o pedido some na hora e a situação em 10 minutos.
 - **Em lugar nenhum:** texto da conversa, arquivos, chaves e bilhetes.
 
@@ -41,7 +43,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 | Rota | Para quê |
 |---|---|
 | `POST /api/codey/parear` `{nomePc, chaveHash}` | Pedir o código. Chave: `fcd_` mais 32 bytes aleatórios em base64url (43 letras); `chaveHash`: SHA-256 dela em hexadecimal |
-| `GET /api/codey/parear` | `esperando`, `pareado` (com o primeiro nome), `vencido` ou `revogado`. Perguntar a cada 3 segundos |
+| `GET /api/codey/parear` | `esperando`, `pareado` (com o primeiro nome e `conta`), `vencido` ou `revogado`. Perguntar a cada 3 segundos. `conta` é um código opaco e fixo do aluno (HMAC do `AUTH_SECRET`), sem e-mail nem nome |
 | `DELETE /api/codey/parear` | Desconectar pelo PC |
 | `POST /api/codey/progresso` | Mandar um `passo-feito` e ter a confirmação. 200: pode apagar da fila. 422: nunca vai entrar; apagar, menos em `data-no-futuro`, que é relógio errado (comparar com `agora`) |
 | `GET /api/codey/progresso?projeto=Nome` | Os passos que o portal já tem |
@@ -73,11 +75,15 @@ Código em `apps/codey/src/portal`. Tudo é validado de novo no PC, mesmo vindo 
 - **`responder-pedido`:** vale só para o pedido que está esperando no projeto aberto. Negar sempre pode. Autorizar, só se tudo apareceu no resumo.
 - **`parar`:** só o projeto aberto.
 - **`abrir-missao`:** pergunta ao aluno no PC. Nada abre sozinho.
-- **`passo-feito`:** fila em disco, enviada pela rota HTTP. O motor de missões (E1) chama `POST /api/portal/passo` no servidor local.
+- **`passo-feito`:** fila em disco, enviada pela rota HTTP. Cada passo guarda a `conta` conectada quando foi feito e só sobe para ela; feito sem conta nenhuma, vai para a primeira que conectar. O motor de missões (E1) chama `POST /api/portal/passo` no servidor local.
 
 Endereços do portal e da ponte são fixos no código. A troca para teste só aceita `127.0.0.1`.
 
-## Para a tela (L3)
+## A tela (L3)
+
+Fica em `/app/acompanhar` (`apps/portal/src/components/acompanhar`): `conexao.ts` (bilhete, reconexão e códigos de fechamento), `estado.ts` (o que cada mensagem muda) e `tela.tsx`. Ao esconder a aba a tela desconecta (na hora no celular, depois de 1 minuto no computador), para o aviso poder sair; o que for dito nesse tempo não volta. Teste de ponta a ponta: `apps/portal/testes/acompanhar.test.ts`.
+
+Regras do contrato:
 
 - Pedido com "Para autorizar, veja no computador" no resumo: mostrar só o botão de negar.
 - O Codey recusa sem avisar de volta (projeto trocado, pedido que já passou). A tela deve se guiar pela próxima `situacao` ou `pedido`, com um tempo de espera.
@@ -86,6 +92,17 @@ Endereços do portal e da ponte são fixos no código. A troca para teste só ac
 - `enviado` quer dizer que saiu para o PC, não que foi feito. `recusado` traz o motivo.
 - `mandar-mensagem` e `parar` levam o nome do `projeto` que está na tela.
 - O portal só libera a conexão com `wss://ponte.funcode.com.br` (CSP em `next.config.mjs`). Para testar no PC, acrescentar o endereço local ali.
+
+## Instalar a L3
+
+Nesta ordem. Nada muda no nginx nem no `compose`.
+
+1. **Chaves de aviso.** Conferir na VPS: `grep -c '^VAPID_PRIVATE_KEY=.' /opt/funcode/portal/portal.env`. Se der 0, gerar um par no PC (`pnpm --filter @funcode/portal exec web-push generate-vapid-keys`) e preencher `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`. Sem elas a tela funciona, mas nenhum aviso sai. A privada é segredo.
+2. **Deploy do portal.** Leva a migração `20261228000000_aviso_de_pedido`, a tela e o envio dos avisos.
+3. **Banco da ponte:** copiar `infra/vps/ponte-banco.sql` para `/opt/funcode/ponte/ponte-banco.sql` e rodar `funcode-ponte-banco`.
+4. **Deploy da ponte:** `gh workflow run deploy-ponte.yml`.
+
+A ponte antiga funciona com o banco novo. A ponte nova sem o passo 3 só não marca o aviso. O Codey só separa os passos por conta depois de uma versão nova instalada no PC.
 
 ## O que foi criado
 

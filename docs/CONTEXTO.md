@@ -402,7 +402,7 @@ O repasse livre do Fuseco (`atenderPedido`, canais, endereço digitado) foi apag
 - **De longe só se autoriza o que aparece inteiro no resumo.** O resto (arquivo fora do projeto ou oculto, web, MCP, comando comprido) só pode ser negado; autorizar é no computador.
 - **Mensagem de longe vai direto à IA principal**, não ao coordenador. Um "ok" do celular não começa um plano.
 - **`abrir-missao` só pergunta** ao aluno no PC. Hoje só existe a missão de exemplo.
-- **A fila de passos continua depois de desconectar** e sobe para a próxima conta conectada neste PC.
+- **A fila de passos continua depois de desconectar**, mas cada passo só sobe para a conta que estava conectada quando foi feito (L3). Feito sem conta nenhuma, vai para a primeira que conectar.
 - **Suspenso guarda a chave; revogado apaga.**
 
 **Para as próximas tarefas**
@@ -416,3 +416,24 @@ O repasse livre do Fuseco (`atenderPedido`, canais, endereço digitado) foi apag
 **Instalado em 24/12/2026:** portal com a L2, chave do passe e `PONTE_URL`. Em produção foi conferido só o pedido de código.
 
 **Não testado:** pareamento completo e conexão em produção, instalador e janela do Electron, Codex e Antigravity de verdade com mensagem de longe (o Claude foi testado com o programa real e modelo falso), leitor de tela.
+
+## 34. Acompanhar pelo celular (L3)
+
+Tela em `/app/acompanhar`; o fluxo do aviso e a ordem de instalação estão em [PONTE.md](PONTE.md).
+
+**Decisões que o dono pode rever**
+
+- **Aviso pelo banco, lido a cada 3 segundos.** Sem segredo entre portal e ponte, sem dependência nova no portal e nada se perde se um deles reiniciar.
+- **Aviso só depois de 10 segundos** sem nenhuma tela aberta, no máximo 1 a cada 30 segundos e 12 por hora.
+- **Aba escondida desconecta** (na hora no celular, 1 minuto no computador). A conversa dita nesse tempo não volta.
+- **"Acompanhar" no menu só no computador.** No celular, pelo Início e pelo Perfil.
+- **`conta` do Codey é HMAC do `AUTH_SECRET`.** Trocar o segredo deixa os passos ainda na fila sem destino.
+- **A inscrição de aviso continua depois de sair** do portal neste aparelho. O aviso não leva conteúdo.
+
+**Para a L4 olhar**
+
+- `ponte_avisar_pedido` e a fila `ponte_avisos` (o que a ponte consegue fazer com o acesso dela).
+- A tela contra uma ponte ou um Codey mal-intencionados: texto é só texto e tudo passa por `packages/contratos`.
+- O resumo do pedido é o único freio para autorizar de longe: a tela confia na frase do Codey para esconder o botão.
+
+**Não testado:** celular de verdade, push pelos serviços reais (e o iPhone, que exige o portal instalado na tela inicial), leitor de tela, produção, Claude e Codex de verdade e a janela do Electron.
