@@ -1,6 +1,6 @@
 # Ponte (ponte.funcode.com.br)
 
-**Situação:** pronta no repositório e ensaiada no PC. **Nada foi instalado na VPS.** No portal, a função fica escondida enquanto `PONTE_URL` estiver vazio.
+**Situação:** no ar desde 24/12/2026, passos 1 a 9 da instalação feitos. No portal, a função continua escondida: `PONTE_URL` fica vazio até o Codey da L2 existir (passo 10).
 
 Servidor WebSocket pequeno, em contêiner próprio, na VPS B. Liga o Codey do aluno à tela dele no portal, só com a lista fechada do PLANO, seção 6.
 
@@ -69,7 +69,7 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 - `mandar-mensagem` e `parar` levam o nome do `projeto` que está na tela.
 - O portal só libera a conexão com `wss://ponte.funcode.com.br` (CSP em `next.config.mjs`). Para testar no PC, acrescentar o endereço local ali.
 
-## O que será criado
+## O que foi criado
 
 | Onde | O quê | Como desfazer |
 |---|---|---|

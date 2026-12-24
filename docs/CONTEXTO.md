@@ -377,9 +377,9 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Sem causa apurada:** com o PC sobrecarregado, o navegador às vezes registra o erro 418 do React ao abrir uma página. Ela se refaz sozinha e a tela final sai certa. Não se repetiu com o PC livre, nem com rede e processador lentos no navegador.
 - **Não testado:** leitor de tela, celular de verdade, e-mail e avisos com serviço real.
 
-## 32. Ponte (L1): só a parte de repositório
+## 32. Ponte (L1)
 
-- **Nada foi instalado.** Funcionamento, limites, roteiro e volta em [PONTE.md](PONTE.md).
+- **Instalada na VPS em 24/12/2026** pelo roteiro. Conferido pela internet: saúde ok, sem chave ou com chave falsa 401, tela de outra origem 403, porta 3161 fechada para fora; os contêineres dos outros projetos não mudaram. `PONTE_URL` segue vazio até a L2. Funcionamento, limites, roteiro e volta em [PONTE.md](PONTE.md).
 - **Decisão que o dono pode rever:** `mandar-mensagem` e `parar` levam `projeto` obrigatório, sem subir `VERSAO_PONTE` (ninguém usava ainda). O Codey recusa se não for o projeto aberto; a ponte não confere isso.
 - **Decisão que o dono pode rever:** qualquer senha nova desconecta todos os computadores, que precisam de outro código. Suspender derruba, mas não revoga.
 - **Onde mora a regra:** revogação, suspensão, senha e fim de sessão avisam a ponte por gatilhos do banco. `passo-feito` só é gravado pela função `ponte_registrar_passo`, usada pela ponte e pelo portal. Mudar uma delas é migração nova.
@@ -389,4 +389,4 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **A2:** o professor ainda não tem caminho na ponte. Hoje só o próprio aluno alcança os computadores dele.
 - **`pnpm check`** agora roda um pacote por vez: ponte e portal sobem bancos e servidores, e juntos deixavam o PC lento.
 - **Um contêiner só:** quem está conectado e os limites ficam na memória do processo. Mais de um exige repassar mensagens entre eles.
-- **Não testado:** VPS, certificado e workflow de verdade, celular de verdade, leitor de tela e o Codey (só clientes de teste).
+- **Não testado:** conexão completa de um Codey pela internet, celular de verdade, leitor de tela e o Codey (só clientes de teste).
