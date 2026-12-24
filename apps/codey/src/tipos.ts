@@ -29,6 +29,7 @@ export interface EntradaLog {
   quando: number; // epoch ms
   arquivo?: string; // só em "ferramenta": o arquivo que a ferramenta tocou, como o motor mandou
   para?: "coordenador"; // só em "voce": a mensagem foi ao coordenador, não à IA do agente
+  deLonge?: true; // só em "voce": chegou pelo portal
   passo?: PassoTrabalho; // só em "ferramenta": o que ela fez e no que deu
 }
 
@@ -209,6 +210,7 @@ export type EventoWs =
   | { tipo: "atencao"; projetoId: string; motivo: MotivoAtencao; texto: string; provedor?: Provedor } // provedor: agente que pediu
   | { tipo: "voz"; modelo: EstadoModeloVoz } // RF-18: progresso do download do modelo
   | { tipo: "assistente"; estado: EstadoAssistente } // assistente de voz: downloads e preferências
+  | { tipo: "portal"; portal: import("./portal/aparelho.js").EstadoPortal } // ligação com o portal; também ao conectar
 
 /** RF-18: modelo local de transcrição. */
 export interface EstadoModeloVoz {

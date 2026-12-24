@@ -187,3 +187,87 @@ h1, h2 { text-wrap: balance; }
 }
 .canto .botoes .botao { padding: 0 12px; }
 .canto .botoes { gap: 6px; }
+
+/* ---------- Ajustes > Portal ---------- */
+.portal { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; }
+.portal h2 { margin: 0; font: 600 22px/1.25 "Sora", sans-serif; letter-spacing: -.02em; }
+.portal h2:focus-visible { outline: none; }
+.portal p { margin: 0; line-height: 1.5; }
+.portal-painel { display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 26px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.portal-painel p { color: var(--c-ink2); font-size: 14.5px; }
+.portal-aviso { display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px; border-radius: 16px; background: var(--need-bg); color: var(--c-ink); font-size: 14px; }
+.portal-aviso svg { flex: none; margin-top: 1px; color: var(--need); }
+.portal-aviso.bom { background: var(--done-bg); }
+.portal-aviso.bom svg { color: var(--done); }
+
+.portal-convite { flex-direction: row; align-items: center; gap: 20px; overflow: hidden; padding-block: 0; }
+.portal-convite > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 26px 0; }
+.portal-convite > img { flex: none; align-self: flex-end; width: 210px; height: auto; }
+.portal-convite form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.portal-convite label { font-size: 13px; color: var(--c-ink3); }
+.portal-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.portal-linha .campo { flex: 1 1 180px; min-width: 0; min-height: 46px; }
+.portal-linha .botao { flex: 0 0 auto; min-height: 46px; white-space: nowrap; }
+
+.portal-regras { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 6px 0 0; padding: 0 8px; list-style: none; }
+.portal-regras li { display: flex; gap: 12px; }
+.portal-regras svg { flex: none; margin-top: 1px; color: var(--accent); }
+.portal-regras b { font: 600 14.5px "Sora", sans-serif; }
+.portal-regras p { margin-top: 3px; font-size: 13.5px; color: var(--c-ink2); }
+
+.portal-codigo-topo { display: flex; align-items: center; gap: 16px; }
+.portal-codigo-topo > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.portal-codigo-topo img { flex: none; width: 96px; height: auto; margin-block: -10px; }
+.letras { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.portal .letras span { display: grid; place-items: center; height: 74px; border-radius: 16px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--c-ink); font: 700 34px "Sora", sans-serif; }
+.letras span:nth-child(5) { margin-left: 10px; }
+.letras span:nth-child(4) { margin-right: 10px; }
+.prazo { display: flex; align-items: center; gap: 14px; font-size: 13.5px; color: var(--c-ink2); font-variant-numeric: tabular-nums; }
+.prazo i { flex: 1; height: 6px; border-radius: 99px; background: var(--raised); overflow: hidden; }
+.prazo b { display: block; height: 100%; border-radius: 99px; background: var(--lima); transition: width .5s linear; }
+.prazo b.acabando { background: var(--need); }
+.portal-passos { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+.portal-passos li { display: flex; align-items: center; gap: 12px; }
+.portal-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.portal-botoes .botao, .portal-sair .botao, .portal-situacao .botao { min-height: 44px; }
+.portal .portal-espera { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--c-ink3); }
+.portal-espera svg { flex: none; animation: portal-gira 2.4s linear infinite; }
+.portal .portal-espera.ruim { color: var(--need); }
+@keyframes portal-gira { to { transform: rotate(1turn); } }
+
+.portal-quem { display: flex; align-items: center; gap: 16px; }
+.portal-quem > div { min-width: 0; overflow-wrap: anywhere; }
+.portal-selo { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; background: var(--raised); color: var(--c-ink2); }
+.portal-selo.boa { background: var(--lima); color: var(--noite); }
+.portal-selo.ruim { background: var(--err-bg); color: var(--err); }
+.portal-situacao { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--raised); }
+.portal-situacao > div { flex: 1 1 220px; min-width: 0; }
+.portal-situacao b { font: 600 15px "Sora", sans-serif; }
+.portal-situacao p { font-size: 13.5px; }
+.casca .portal-situacao .ponto { width: 10px; height: 10px; background: var(--need); }
+.casca .portal-situacao .ponto.boa { background: var(--lima); box-shadow: 0 0 10px var(--lima); }
+.casca .portal-situacao .ponto.ruim { background: var(--err); }
+.portal-dados { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 0; }
+.portal-dados dt { font-size: 13px; color: var(--c-ink3); }
+.portal-dados dd { margin: 2px 0 0; font-size: 14.5px; }
+.portal-sair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 18px; border-top: 1px solid var(--line); }
+.portal-sair p { flex: 1 1 100%; }
+.botao.perigo { background: var(--err); color: var(--noite); }
+.botao.perigo:hover { background: #ffa59f; }
+.convite-icone { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--roxo); color: #fff; }
+.veio-do-portal { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 760px) {
+  .portal-painel { padding: 18px; }
+  .portal-convite { flex-direction: column-reverse; align-items: stretch; gap: 0; padding-top: 0; }
+  .portal-convite > div { padding: 14px 0 0; }
+  .portal-convite > img { align-self: center; width: 150px; }
+  .portal-linha .botao, .portal-botoes .claro { flex: 1 1 100%; }
+  .portal-botoes .botao { flex: 1 1 auto; }
+  .portal-regras { grid-template-columns: 1fr; gap: 16px; }
+  .letras { gap: 5px; }
+  .portal .letras span { height: 54px; border-radius: 12px; font-size: 23px; }
+  .letras span:nth-child(5) { margin-left: 4px; }
+  .letras span:nth-child(4) { margin-right: 4px; }
+  .portal-codigo-topo img { width: 74px; }
+}
+@media (prefers-reduced-motion: reduce) { .portal-espera svg { animation: none; } }

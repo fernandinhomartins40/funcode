@@ -80,8 +80,8 @@ async function testarApp(pasta, env, dados) {
     const estado = JSON.parse((await ate("o servidor responder", async () => { const r = await pedir("/api/estado"); return r.status === 200 && r; })).texto);
     assert.deepEqual([estado.perfis, estado.projetos], [[], []], "o app novo já tem conta ou projeto");
     ok("sobe sem nenhuma conta e nenhum projeto");
-    assert.equal(JSON.parse((await pedir("/api/ponte")).texto).ligado, false);
-    ok("ponte desligada");
+    assert.equal(JSON.parse((await pedir("/api/portal")).texto).fase, "fora");
+    ok("sem ligação com o portal até o aluno pedir");
 
     const titulo = await ate("a janela aparecer", async () => ps(`(Get-Process -Id ${app.pid}).MainWindowTitle`));
     assert.equal(titulo, "Codey");

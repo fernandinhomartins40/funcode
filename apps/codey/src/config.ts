@@ -39,7 +39,7 @@ export interface Projeto {
 export interface EstadoProjetoSalvo {
   sessionId?: string;
   log?: EntradaLog[]; // últimas 30
-  pausa?: { ate: number; fila: string[] }; // RF-12: pausa por limite (ate 0: sem horário, espera o Retomar), sobrevive ao reinício
+  pausa?: { ate: number; fila: string[]; deLonge?: boolean }; // RF-12: pausa por limite (ate 0: sem horário, espera o Retomar), sobrevive ao reinício
   copia?: string; // pasta da cópia isolada (git worktree) em uso por este agente
   sempre?: string[]; // "Sempre neste projeto": resumo (hash) de cada pedido liberado; o comando em si não é guardado
 }

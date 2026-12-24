@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Ellipsis, Search, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
+import { Ellipsis, Link2, Search, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import logo from "@/img/logo-codey.webp";
 
 export type Aba = "central" | "oficina" | "exercicios" | "projetos" | "contas";
@@ -20,6 +20,7 @@ export function Topo(p: {
   voz: boolean;
   onVoz: () => void;
   onBusca: () => void;
+  onPortal: () => void;
   onCodey: () => void; // ajustes de voz e da palavra de ativação
   escuta?: ReactNode; // microfone sempre à vista (privacidade); na Central quem mostra é a barra de comando
   guia?: boolean; // só nas telas que têm guia; sem a propriedade, o botão não aparece
@@ -101,6 +102,9 @@ export function Topo(p: {
           </div>
           <button type="button" onClick={p.onBusca}>
             <Search size={16} aria-hidden="true" /> Buscar projeto <span className="kbd ml-auto max-md:hidden">Ctrl K</span>
+          </button>
+          <button type="button" onClick={p.onPortal}>
+            <Link2 size={16} aria-hidden="true" /> Ligação com o portal
           </button>
           <button type="button" onClick={p.onCodey}>
             <SlidersHorizontal size={16} aria-hidden="true" /> Ajustes de voz

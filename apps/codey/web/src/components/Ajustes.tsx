@@ -11,18 +11,19 @@ import { AjusteComputador } from "@/components/Inicio";
 import type { PrimeiroUso } from "@/lib/inicio";
 import { IAS_OFERECIDAS, nomesDasIas, OFERTA } from "../../../src/ofertas";
 import { MinhaVoz } from "@/components/MinhaVoz";
-import { AjustePonte } from "@/components/Ponte";
+import { AjustePortal } from "@/components/Portal";
 import type { Assistente } from "@/lib/assistente";
+import type { Portal } from "@/lib/portal";
 import { api, mostrarErro } from "@/lib/socket";
 import { NOME_PROVEDOR, PROVEDORES, quemEhConta } from "@/lib/projetos";
 
-export type Secao = "contas" | "ias" | "computador" | "voz" | "celular";
+export type Secao = "contas" | "ias" | "computador" | "voz" | "portal";
 export const SECOES: [Secao, string][] = [
   ["contas", "Contas"],
   ["ias", "IAs"],
   ["computador", "Este computador"],
   ["voz", "Voz"],
-  ["celular", "Celular"],
+  ["portal", "Portal"],
 ];
 
 // Só vozes masculinas, a pedido do dono; as femininas seguem no motor, fora da lista.
@@ -54,6 +55,7 @@ interface Tudo {
   avisos: boolean; // avisos falados
   onAvisos: () => void;
   primeiroUso: PrimeiroUso;
+  portal: Portal;
 }
 
 /** Todos os ajustes numa tela só, em partes. */
@@ -75,11 +77,7 @@ export function Ajustes(p: Tudo) {
         {p.secao === "ias" && <AjustesDasIas />}
         {p.secao === "voz" && <AjustesVoz {...p} />}
         {p.secao === "computador" && <AjusteComputador primeiroUso={p.primeiroUso} />}
-        {p.secao === "celular" && (
-          <section className="ajustes">
-            <AjustePonte />
-          </section>
-        )}
+        {p.secao === "portal" && <AjustePortal portal={p.portal} />}
       </div>
     </main>
   );

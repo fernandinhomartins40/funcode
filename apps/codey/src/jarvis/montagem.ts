@@ -39,6 +39,8 @@ export interface DepsJarvis {
   modelo: (p: Provedor) => string | undefined;
   /** Uso da conta visto numa conversa, como o que os projetos informam. */
   aoLimite: (conta: string, info: InfoLimite) => void;
+  /** O projeto que a janela abriu; undefined quando ela foi para outra aba. */
+  aoAbrirProjeto?: (id: string | undefined) => void;
 }
 
 /** Preferências válidas do voz.json; valores estranhos voltam ao padrão. */
@@ -248,7 +250,10 @@ export function montarJarvis(app: express.Express, d: DepsJarvis) {
       transcrever: async (a) => (await d.transcritor.transcrever(a, 16000)).texto,
       corrigirNomes: corretor.nomes,
       corrigir: corretor.tudo,
-      projetoNaTela: (id) => void (naTela = id && d.sessoes.has(id) ? id : undefined),
+      projetoNaTela: (id) => {
+        naTela = id && d.sessoes.has(id) ? id : undefined;
+        d.aoAbrirProjeto?.(naTela);
+      },
       cartao: () => fluxos.atual(),
       fecharCartao: fluxos.fechar,
       velocidade: () => preferencias().velocidade,

@@ -6,7 +6,7 @@ type Voz = Extract<EventoWs, { tipo: "voz" }>;
 type Assistente = Extract<EventoWs, { tipo: "assistente" }>;
 type FimLogin = Extract<EventoWs, { tipo: "login" }>;
 
-/** Socket relativo à página: ws://127.0.0.1:4780/ws no app, wss://<painel>/projetos/ws no super painel. */
+/** Socket relativo à página: ws://127.0.0.1:4780/ws no app. */
 export const enderecoWs = (caminho: string) => new URL(caminho, location.href).href.replace(/^http/, "ws");
 
 export function aplicarEvento(estado: EstadoCompleto | null, ev: EventoWs): EstadoCompleto | null {
@@ -65,6 +65,7 @@ export function useEstado(onAtencao: (ev: Atencao) => void, onVoz?: (ev: Voz) =>
         if (ev.tipo === "voz") return onVozRef.current?.(ev);
         if (ev.tipo === "assistente") return onAssistenteRef.current?.(ev);
         if (ev.tipo === "login") return onLoginRef.current?.(ev);
+        if (ev.tipo === "portal") return ouvintesPortal.forEach((fn) => fn(ev.portal));
         if (ev.tipo === "linha" || ev.tipo === "estado" || ev.tipo === "parcial") ouvintesLinha.forEach((fn) => fn(ev));
         if (ev.tipo === "parcial") return; // passa dez vezes por segundo: não mexe no estado geral
         setEstado((e) => aplicarEvento(e, ev));
@@ -91,6 +92,14 @@ export function useEstado(onAtencao: (ev: Atencao) => void, onVoz?: (ev: Voz) =>
   };
 
   return { estado, conectado, recarregar };
+}
+
+type EstadoPortal = Extract<EventoWs, { tipo: "portal" }>["portal"];
+const ouvintesPortal = new Set<(p: EstadoPortal) => void>();
+/** Chega um estado ao conectar e outro a cada mudança. Devolve quem para de ouvir. */
+export function ouvirPortal(fn: (p: EstadoPortal) => void): () => void {
+  ouvintesPortal.add(fn);
+  return () => void ouvintesPortal.delete(fn);
 }
 
 type EventoLinha = Extract<EventoWs, { tipo: "linha" | "estado" | "parcial" }>;

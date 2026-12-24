@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Ban, Bot, Check, ChevronRight, Circle, FilePen, FilePlus2, FileText, Globe, Image, ListTodo, LoaderCircle, Search, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
+import { Ban, Bot, Check, ChevronRight, Circle, FilePen, FilePlus2, FileText, Globe, Image, ListTodo, LoaderCircle, Search, Smartphone, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import type { AgenteResumo, EntradaLinha, PassoTrabalho, Provedor, Tarefa } from "../../../src/tipos";
 import { contar, duracao, frase, montarConversa, separarPlano, type Bloco, type Parte } from "@/lib/conversa";
 import { COR_IA } from "@/lib/nucleo";
@@ -122,6 +122,11 @@ const Voce = memo(function Voce({ e, para }: { e: EntradaLinha; para?: Provedor 
         </span>
       )}
       <p>{e.texto}</p>
+      {e.deLonge && (
+        <span className="veio-do-portal">
+          <Smartphone size={13} aria-hidden="true" /> Enviada pelo portal
+        </span>
+      )}
     </div>
   );
 });

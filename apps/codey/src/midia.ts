@@ -167,6 +167,8 @@ export async function gerarMidia(p: PedidoMidia, ctx: ContextoMidia): Promise<st
   mkdirSync(pasta, { recursive: true });
   const extPadrao = p.tipo === "imagem" ? ".png" : ".mp4";
   const pedidos = Array.from({ length: n }, (_, i) => join(pasta, `${base}${i ? `-${i + 1}` : ""}${extPadrao}`));
+  // Pedido nascido de uma mensagem do portal pede permissão, mesmo com o "sem pedir" ligado.
+  const semPedir = comoTrabalhaA(provedor).semPedir && !pedinte?.pedePermissaoSempre;
   const antes = new Set(arquivosDoTipo(pasta, p.tipo, false).keys());
 
   let conversa: string | undefined;
@@ -183,12 +185,12 @@ export async function gerarMidia(p: PedidoMidia, ctx: ContextoMidia): Promise<st
       conta,
       chaveApi,
       sinal: abort.signal,
-      semPedir: comoTrabalhaA(provedor).semPedir,
+      semPedir,
       eventos: {
         sessao: (id) => (conversa = id),
         texto: () => {},
         ferramenta: () => {},
-        pedirPermissao: (q, sinal) => agente.permissaoDeMidia({ ...q, resumo: `${o} pedida: ${q.resumo}` }, sinal),
+        pedirPermissao: (q, sinal) => agente.permissaoDeMidia({ ...q, resumo: `${o} pedida: ${q.resumo}` }, sinal, semPedir),
         limite: (info) => {
           if (info.recusado) semLimite = true;
         },

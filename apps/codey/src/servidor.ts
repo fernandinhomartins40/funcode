@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { WebSocketServer, WebSocket } from "ws";
 import {
+  DADOS,
   RAIZ,
   carregarPerfis,
   carregarProjetos,
@@ -27,7 +28,11 @@ import { PROVEDORES, type InfoLimite, type Provedor } from "./motores/contrato.j
 import { perguntar } from "./pergunta.js";
 import { contaPadrao } from "./jarvis/fluxos.js";
 import { CABECALHOS_DO_PAINEL, deOutroSite, hostLocal, origemLocal, pedidoLocal } from "./origem.js";
-import { registrarPonte } from "./ponte.js";
+import { criarAparelho } from "./portal/aparelho.js";
+import { cofreDoWindows } from "./portal/cofre.js";
+import { enderecos } from "./portal/enderecos.js";
+import { criarPedir } from "./portal/http.js";
+import { registrarPortal } from "./portal/rotas.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
 import { criarCoordenador, type Pensar } from "./coordenador.js";
@@ -86,6 +91,7 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
   // Uma ação dispara vários "mudou" no mesmo ciclo (log + status): manda um resumo só, com o estado final.
   let agendado = false;
   sessao.on("mudou", () => {
+    aparelho.projetoMudou(projeto.id);
     if (agendado) return;
     agendado = true;
     setImmediate(() => {
@@ -97,6 +103,7 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
   // Linha do tempo: como o "mudou", junta as entradas do mesmo ciclo num evento e numa gravação.
   let novas: EntradaLinha[] = [];
   sessao.on("linha", (e: EntradaLinha) => {
+    aparelho.linha(projeto.id, e);
     if (novas.push(e) > 1) return;
     setImmediate(() => {
       transmitir({ tipo: "linha", projetoId: projeto.id, novas });
@@ -139,6 +146,19 @@ const aoLimite = (conta: string, info: InfoLimite) => {
   const uso = info.usoPercentual ?? (info.recusado ? 100 : undefined);
   if (uso !== undefined) registrarUso(conta, uso, info.renovaEm);
 };
+
+// Ligação com o portal: pareamento, tela remota e progresso (docs/PONTE.md). Só conhece a lista fechada dos contratos.
+const nuvem = enderecos();
+const aparelho = criarAparelho({
+  ponte: nuvem.ponte,
+  pedir: criarPedir(nuvem.portal),
+  cofre: cofreDoWindows(),
+  pasta: join(DADOS, "data"),
+  sessoes,
+  cancelarPlano: (id) => void coordenador.cancelar(id),
+  aoMudar: (portal) => transmitir({ tipo: "portal", portal }),
+  ...(nuvem.deTeste && { publica: process.env.CODEY_TESTE_PASSE }),
+});
 
 // Conta ausente não vira outra conta: o agente fica parado com o aviso até o usuário escolher.
 for (const projeto of carregarProjetos()) abrirSessao(projeto);
@@ -200,7 +220,10 @@ const gestao = criarGestao({
   },
   reavaliar,
   persistir,
-  aoRemover: (id) => coordenador.esquecer(id),
+  aoRemover: (id) => {
+    coordenador.esquecer(id);
+    aparelho.projetoRemovido(id);
+  },
 });
 registrarGestao(gestao);
 // Quem pensa é a IA do aluno, no limite dele: só o que ele acabou de pedir vale um pedido. O plano vale. O resumo ao abrir
@@ -292,10 +315,9 @@ const { transcritor } = rotasDeVoz(app, {
 });
 
 // Assistente de voz: rotas /api/jarvis e conversa contínua pelo /ws-voz.
-const jarvis = montarJarvis(app, { sessoes, resumoPerfis, liberar, coordenador, transmitir: (e) => transmitir(e), transcritor, memoria, motor: motorDe, modelo: (p) => ias.ias[p].modelo, aoLimite });
+const jarvis = montarJarvis(app, { sessoes, resumoPerfis, liberar, coordenador, transmitir: (e) => transmitir(e), transcritor, memoria, motor: motorDe, modelo: (p) => ias.ias[p].modelo, aoLimite, aoAbrirProjeto: (id) => aparelho.abriu(id) });
 
-// Túnel para o super painel (menu Projetos): atende de lá chamando este servidor em 127.0.0.1.
-const ponte = registrarPonte(app, PORTA);
+registrarPortal(app, aparelho, sessoes);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ erro: "Rota não encontrada." });
@@ -353,6 +375,7 @@ function transmitir(evento: EventoWs): void {
 wss.on("connection", (ws) => {
   const evento: EventoWs = { tipo: "estado", ...estadoCompleto() };
   ws.send(JSON.stringify(evento));
+  ws.send(JSON.stringify({ tipo: "portal", portal: aparelho.estado() } satisfies EventoWs));
 });
 
 servidorHttp.listen(PORTA, "127.0.0.1", () => {
@@ -361,6 +384,7 @@ servidorHttp.listen(PORTA, "127.0.0.1", () => {
     const l = logado(p);
     console.log(`  perfil ${p.nome} (${p.provedor}): ${l === null ? "login desconhecido" : l ? "logado" : "sem login"} (${p.pasta})`);
   }
+  aparelho.iniciar();
   void identidades.atualizarTodos(perfis);
   setInterval(() => void identidades.atualizarTodos(perfis), 5 * 60_000).unref();
 });
@@ -370,7 +394,7 @@ export async function encerrar(): Promise<void> {
   for (const s of sessoes.values()) if (s.ocupado) s.parar();
   for (const cliente of wss.clients) cliente.terminate();
   for (const cliente of wssVoz.clients) cliente.terminate();
-  ponte.encerrar();
+  aparelho.encerrar();
   loginIa.cancelar();
   coordenador.encerrar();
   await jarvis.encerrar();

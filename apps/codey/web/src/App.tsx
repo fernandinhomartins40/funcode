@@ -23,6 +23,8 @@ import { OficinaExemplo } from "@/components/OficinaExemplo";
 import { Exercicios } from "@/components/Exercicios";
 import { useGuia, useMissao } from "@/lib/ensino";
 import { Topo, type Aba } from "@/components/Topo";
+import { ConviteMissao } from "@/components/Portal";
+import { usePortal } from "@/lib/portal";
 import { X } from "lucide-react";
 import type { ProjetoResumo, Provedor } from "../../src/tipos";
 
@@ -119,6 +121,10 @@ export default function App() {
   const [focarPedido, setFocarPedido] = useState(false); // fim das boas-vindas: foco no campo do projeto
   const [guia, setGuia] = useGuia();
   const missao = useMissao();
+  const portal = usePortal();
+  const [vistoRevogado, setVistoRevogado] = useState(false);
+  const revogado = portal.estado?.aviso === "revogado";
+  useEffect(() => setVistoRevogado(false), [revogado]);
   const [alturaCartao, setAlturaCartao] = useState(0); // o cartão do Codey não pode cobrir a fala no Início
   const { projetoNaTela } = assistente;
   const naTela = aba === "projetos" ? aberto?.id : undefined;
@@ -292,6 +298,7 @@ export default function App() {
         voz={voz}
         onVoz={() => setVoz(!voz)}
         onBusca={() => setBusca(true)}
+        onPortal={() => irParaSecao("portal")}
         onCodey={() => irParaSecao("voz")}
         escuta={
           aba !== "central" && (
@@ -322,6 +329,13 @@ export default function App() {
             Ver {resumo.aviso.nome}
           </Button>
           <Button onClick={resumo.dispensar}>Dispensar</Button>
+        </div>
+      )}
+      {revogado && !vistoRevogado && !(aba === "contas" && secao === "portal") && (
+        <div role="status" className="relative mx-5 mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-2 text-[13px] max-md:mx-3.5">
+          <span className="flex-1 basis-60">Este computador foi desconectado do portal.</span>
+          <Button onClick={() => irParaSecao("portal")}>Conectar de novo</Button>
+          <Button onClick={() => setVistoRevogado(true)}>Agora não</Button>
         </div>
       )}
       {estado && !primeiroUso.pronto ? (
@@ -382,6 +396,7 @@ export default function App() {
           avisos={voz}
           onAvisos={() => setVoz(!voz)}
           primeiroUso={primeiroUso}
+          portal={portal}
         />
       ) : aba === "oficina" ? (
         <OficinaExemplo m={missao} guia={guia} onNovo={novoProjeto} onProjetos={() => irPara("projetos")} temProjetos={projetos.length > 0} />
@@ -431,6 +446,17 @@ export default function App() {
       )}
 
       {assistente.cartao && <CartaoCodey key={assistente.cartao.id} cartao={assistente.cartao} onEscolher={assistente.escolher} onFechar={assistente.fecharCartao} onAltura={setAlturaCartao} />}
+      {!assistente.cartao && portal.estado?.missao && (
+        <ConviteMissao
+          key={portal.estado.missao.id}
+          missao={portal.estado.missao}
+          onFechar={() => void portal.pedir("missao")}
+          onAbrir={() => {
+            void portal.pedir("missao");
+            irPara("oficina");
+          }}
+        />
+      )}
       <CommandDialog open={busca} onOpenChange={setBusca}>
         <CommandInput placeholder="Buscar projeto" aria-label="Buscar projeto" />
         <CommandList>
@@ -440,6 +466,7 @@ export default function App() {
             { nome: "Missão de exemplo", acao: () => irPara("oficina") },
             { nome: "Exercícios", acao: () => irPara("exercicios") },
             { nome: "Contas", acao: () => irPara("contas") },
+            { nome: "Conectar ao portal", acao: () => irParaSecao("portal") },
           ].map((c) => (
             <CommandItem
               key={c.nome}

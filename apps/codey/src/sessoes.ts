@@ -12,6 +12,7 @@ import { iaDeMidia } from "./midia.js";
 import { lerChave as lerChaveDoCofre } from "./chaves.js";
 import { branchDa, criarCopia } from "./worktree.js";
 import { MARCA_CORTE, PEDIDO_CORTADO } from "./ensino/explicar.js";
+import { comoTextoPuro, veioDeLonge } from "./portal/texto-puro.js";
 
 interface PermissaoPendente {
   id: string;
@@ -78,6 +79,7 @@ export class Sessao extends EventEmitter {
   private sempre = new Set<string>(); // pedidos exatos liberados com "Sempre neste projeto"
   private abort?: AbortController;
   private cancelarTimer?: () => void;
+  private turnoDeLonge = false; // o turno responde a uma mensagem do portal: "sem pedir permissão" não vale nele
   private limiteAtingidoNesteTurno = false;
   private emTurno = false; // executarTurno ainda não voltou, mesmo com o status já em pausado_limite ou parado
   private agendar: Agendar;
@@ -105,6 +107,7 @@ export class Sessao extends EventEmitter {
     if (pausa && typeof pausa.ate === "number" && Array.isArray(pausa.fila)) {
       // Servidor reiniciado durante a pausa por limite: volta a pausar e retoma na mesma conta.
       this.fila = pausa.fila.filter((t) => typeof t === "string");
+      this.turnoDeLonge = pausa.deLonge === true;
       // Fila vazia: o coordenador novo levou a tarefa de volta ao plano (tirarDaFila); não há o que retomar.
       if (this.fila.length && this.fila[0] !== MENSAGEM_RETOMADA) this.fila.unshift(MENSAGEM_RETOMADA);
       if (pausa.ate > 0) this.agendarRetomada(pausa.ate);
@@ -133,7 +136,7 @@ export class Sessao extends EventEmitter {
 
   /** O que vai para data/estado.json (RF-08). */
   estadoSalvo(): EstadoProjetoSalvo {
-    const pausa = this.status === "pausado_limite" ? { ate: this.pausadoAte ?? 0, fila: [...this.fila] } : undefined;
+    const pausa = this.status === "pausado_limite" ? { ate: this.pausadoAte ?? 0, fila: [...this.fila], ...(this.turnoDeLonge && { deLonge: true }) } : undefined;
     return { sessionId: this.sessionId, log: this.log.slice(-30), pausa, copia: this.copia, ...(this.sempre.size && { sempre: [...this.sempre] }) };
   }
 
@@ -185,8 +188,21 @@ export class Sessao extends EventEmitter {
 
   /** Põe a mensagem na fila (RF-07). Devolve a promessa do turno iniciado, se houver. */
   enviar(texto: string, autor: "voce" | "coordenador" = "voce"): Promise<void> {
+    return this.porNaFila(texto, () => this.registrar("voce", texto, { autor }));
+  }
+
+  /** Mensagem do portal: a IA recebe só texto (nada de "/comando" nem "@arquivo"), e o turno sempre pede permissão. */
+  enviarDeLonge(texto: string): Promise<void> {
+    return this.porNaFila(comoTextoPuro(texto), () => this.registrar("voce", texto, { deLonge: true }));
+  }
+
+  get pedePermissaoSempre(): boolean {
+    return this.turnoDeLonge;
+  }
+
+  private porNaFila(texto: string, anotar: () => void): Promise<void> {
     this.fila.push(texto);
-    this.registrar("voce", texto, { autor });
+    anotar(); // depois da fila: anotar grava o estado, e a pausa salva precisa ter esta mensagem
     // Pausado por limite: a mensagem espera a retomada na mesma conta. Em espera (RF-17): espera a liberação.
     if (this.ocupado || this.status === "pausado_limite" || this.status === "em_espera") return Promise.resolve();
     return this.processarFila();
@@ -302,8 +318,16 @@ export class Sessao extends EventEmitter {
     if (this.status !== "pausado_limite" && this.status !== "erro" && this.fila.length > 0) return this.processarFila();
   }
 
+  private como(): ComoTrabalha {
+    const c = comoTrabalha(this.provedor);
+    return this.turnoDeLonge ? { ...c, semPedir: false } : c;
+  }
+
   private async turno(texto: string): Promise<void> {
     this.limiteAtingidoNesteTurno = false;
+    // A retomada continua o turno que parou no limite, com a mesma regra dele.
+    if (texto !== MENSAGEM_RETOMADA) this.turnoDeLonge = veioDeLonge(texto);
+    const como = this.como();
     this.definirStatus("trabalhando", "Pensando");
     const abort = (this.abort = new AbortController());
     this.desde = Date.now();
@@ -339,7 +363,7 @@ export class Sessao extends EventEmitter {
         conta: this.perfil,
         chaveApi,
         sinal: abort.signal,
-        ...comoTrabalha(this.provedor),
+        ...como,
         mcp: acessoMcp(this.id),
         eventos: {
           sessao: (id) => {
@@ -440,9 +464,9 @@ export class Sessao extends EventEmitter {
     return createHash("sha256").update(JSON.stringify([this.projeto.id, this.projeto.pasta, this.provedor, ferramenta, resumo])).digest("hex");
   }
 
-  private pedirPermissao(ferramenta: string, resumo: string, podeSempre: boolean, signal: AbortSignal): Promise<RespostaPermissao> {
+  private pedirPermissao(ferramenta: string, resumo: string, podeSempre: boolean, signal: AbortSignal, semPedir = this.como().semPedir): Promise<RespostaPermissao> {
     // O dono liberou tudo em Ajustes. O que foi feito continua na linha do tempo, pelos passos da IA.
-    if (comoTrabalha(this.provedor).semPedir) return Promise.resolve({ permitir: !signal.aborted });
+    if (semPedir) return Promise.resolve({ permitir: !signal.aborted });
     if (podeSempre && this.sempre.has(this.chaveDoPedido(ferramenta, resumo))) return Promise.resolve({ permitir: !signal.aborted });
     return new Promise((resolver) => {
       const id = randomUUID();
@@ -463,9 +487,9 @@ export class Sessao extends EventEmitter {
   }
 
   /** Pedido de um turno de mídia (fora da fila): aparece no painel deste agente; depois o status volta ao de antes. */
-  async permissaoDeMidia(p: PedidoPermissao, sinal: AbortSignal): Promise<RespostaPermissao> {
+  async permissaoDeMidia(p: PedidoPermissao, sinal: AbortSignal, semPedir?: boolean): Promise<RespostaPermissao> {
     const antes = { status: this.status, atividade: this.atividade };
-    const r = await this.pedirPermissao(p.ferramenta, p.resumo, p.podeSempre, sinal);
+    const r = await this.pedirPermissao(p.ferramenta, p.resumo, p.podeSempre, sinal, semPedir);
     if (!this.emTurno && this.permissoes.size === 0) {
       this.status = antes.status;
       this.atividade = antes.atividade;
@@ -482,10 +506,11 @@ export class Sessao extends EventEmitter {
   }
 
   /** Sem autor: pelo tipo (voce, sistema) ou o provedor do agente (claude, ferramenta). */
-  registrar(tipo: EntradaLog["tipo"], texto: string, extra: { autor?: Autor; arquivo?: string; para?: "coordenador"; passo?: PassoTrabalho } = {}): void {
+  registrar(tipo: EntradaLog["tipo"], texto: string, extra: { autor?: Autor; arquivo?: string; para?: "coordenador"; passo?: PassoTrabalho; deLonge?: true } = {}): void {
     const entrada: EntradaLog = { tipo, autor: extra.autor ?? autorPadrao(tipo, this.provedor), texto: ocultarSegredos(texto).slice(0, tipo === "claude" ? MAX_RESPOSTA : 2000), quando: Date.now() };
     if (extra.arquivo) entrada.arquivo = ocultarSegredos(extra.arquivo).slice(0, 300);
     if (extra.para) entrada.para = extra.para;
+    if (extra.deLonge) entrada.deLonge = true;
     if (extra.passo) entrada.passo = limparPasso(extra.passo);
     this.log.push(entrada);
     if (this.log.length > MAX_LOG) this.log.splice(0, this.log.length - MAX_LOG);
@@ -775,6 +800,8 @@ export function arquivoDaFerramenta(entrada: unknown): string | undefined {
  */
 export function ocultarSegredos(texto: string): string {
   return texto
+    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "***")
+    .replace(/\bfcd_[A-Za-z0-9_-]{16,}/g, "fcd_***")
     .replace(/\b(sk-ant-|sk-|AIza|fai_|gh[pousr]_|xox[abprs]-)[A-Za-z0-9_-]{16,}/g, "$1***")
     .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{16,}=*/gi, "$1***")
     .replace(/\b([A-Za-z_]*(?:api[_-]?key|token|secret|password|passwd|senha)[A-Za-z_]*)(\s*[:=]\s*["']?)[^\s"'&]{6,}/gi, "$1$2***");

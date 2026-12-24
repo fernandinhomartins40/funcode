@@ -37,23 +37,3 @@ export const FORMATO_CHAVE: Record<Provedor, { regex: RegExp; dica: string }> = 
 export function chaveValida(chave: unknown, provedor: Provedor = "claude"): chave is string {
   return typeof chave === "string" && FORMATO_CHAVE[provedor].regex.test(chave);
 }
-
-// Túnel para o super painel: chave fixa (PONTE_TOKEN) no mesmo cofre. Só vai no cabeçalho da conexão com o painel.
-const entradaPonte = () => new Entry(SERVICO, "ponte");
-
-export function lerChavePonte(): string | undefined {
-  try {
-    return entradaPonte().getPassword() ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function gravarChavePonte(chave: string): void {
-  entradaPonte().setPassword(chave);
-}
-
-export function apagarChavePonte(): boolean {
-  return entradaPonte().deletePassword();
-}
-
