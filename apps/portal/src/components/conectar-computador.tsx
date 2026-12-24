@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Laptop } from "lucide-react";
 import { conectarComputador } from "@/server/acoes-aparelhos";
 import { Aviso } from "./aviso";
@@ -18,12 +18,16 @@ export function ConectarComputador() {
   const [codigo, setCodigo] = useState("");
   // "Não é este" volta ao campo sem falar com o servidor.
   const [recusado, setRecusado] = useState<typeof estado>(null);
-  const envio = useEnvio((dados) => enviar(dados), null);
+  const envio = useEnvio(enviar, null);
+  // Conectou: o código já foi gasto.
+  useEffect(() => {
+    if (estado?.ok && !estado.achado) setCodigo("");
+  }, [estado]);
   const achado = estado !== recusado ? estado?.achado : undefined;
 
   if (achado) {
     return (
-      <form action={enviar} {...envio} onReset={() => setCodigo("")} className="space-y-4">
+      <form action={enviar} {...envio} className="space-y-4">
         <input type="hidden" name="codigo" value={achado.codigo} />
         <input type="hidden" name="confirmado" value="sim" />
         <div className="flex items-center gap-4 rounded-xl bg-chao p-4">
@@ -60,7 +64,7 @@ export function ConectarComputador() {
           spellCheck={false}
           placeholder="ABCD-EFGH"
           aria-describedby="codigo-dica"
-          className="campo min-h-[64px] text-center font-titulo text-[26px] font-bold uppercase tracking-[0.18em] placeholder:font-semibold placeholder:opacity-50"
+          className="campo min-h-[64px] text-center font-titulo text-[26px] font-bold uppercase tracking-[0.18em] placeholder:font-semibold placeholder:opacity-75"
         />
         <p id="codigo-dica" className="dica">Vale por 10 minutos e para um computador só.</p>
       </div>
