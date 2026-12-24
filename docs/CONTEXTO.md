@@ -428,7 +428,7 @@ Tela em `/app/acompanhar`; o fluxo do aviso e a ordem de instalação estão em 
 - **Aba escondida desconecta** (na hora no celular, 1 minuto no computador). A conversa dita nesse tempo não volta.
 - **"Acompanhar" no menu só no computador.** No celular, pelo Início e pelo Perfil.
 - **`conta` do Codey é HMAC do `AUTH_SECRET`.** Trocar o segredo deixa os passos ainda na fila sem destino.
-- **A inscrição de aviso continua depois de sair** do portal neste aparelho. O aviso não leva conteúdo.
+- ~~A inscrição de aviso continua depois de sair.~~ Mudou na L4 (seção 35).
 
 **Para a L4 olhar**
 
@@ -437,3 +437,23 @@ Tela em `/app/acompanhar`; o fluxo do aviso e a ordem de instalação estão em 
 - O resumo do pedido é o único freio para autorizar de longe: a tela confia na frase do Codey para esconder o botão.
 
 **Não testado:** celular de verdade, push pelos serviços reais (e o iPhone, que exige o portal instalado na tela inicial), leitor de tela, produção, Claude e Codex de verdade e a janela do Electron.
+
+## 35. Revisão de segurança da fase 3 (L4)
+
+Instalação em [PONTE.md](PONTE.md), "Instalar a L4". Testes: `hostil`, `resumo` e `da-nuvem` no Codey; `filtros`, `revisao` e `codey` no portal.
+
+**Decisões que o dono pode rever**
+
+- **Pedido que nasceu de mensagem do celular não autoriza código pelo celular.** Testes, scripts, `node` e instalação de pacote ficam para o PC. Se o turno começou no PC, o celular autoriza, lendo o que o script faz.
+- **"Sempre neste projeto" vale só para o que começou no PC.**
+- **Pedido do Antigravity só se autoriza no PC:** o nome da ferramenta é escrito pelo próprio agente.
+- **Sair do portal desliga os avisos daquele aparelho**, e outra pessoa entrar no mesmo navegador também. Voltam ao abrir Acompanhar ou Avisos. Sessão que só venceu não desliga.
+
+**Para quem mexer depois**
+
+- O Prisma do portal (`packages/db`) recusa `undefined` em filtro. Filtro opcional se escreve com spread: `...(termo && { nome: termo })`. Criar o cliente só ali.
+- `auth()` devolve `null` sem `user.id`. Rota nova não precisa conferir de novo.
+- Permissão nova para a ponte no banco faz o teste da lista inteira falhar: mudar a lista de propósito.
+- Comando novo que o celular possa autorizar entra em `comando.ts`, com teste em `resumo.test.ts`.
+
+**Limites aceitos:** código ou segredo contado em frase não é reconhecido; a IA muda arquivos comuns do projeto sem perguntar, também a pedido do celular.

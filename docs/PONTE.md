@@ -69,10 +69,10 @@ Ficam em `apps/ponte/src/limites.ts`: 16 KB por mensagem; Codey 10 mensagens por
 Código em `apps/codey/src/portal`. Tudo é validado de novo no PC, mesmo vindo da ponte.
 
 - **`situacao`:** ao conectar e a cada mudança. O projeto aberto é o último que o aluno abriu na tela. `missao` vai `null` até a E1.
-- **`fala`:** só o texto do aluno e da IA principal, sem bloco de código, caminho nem segredo reconhecido. Passou de 2.000 letras, corta e termina em `[continua no computador]`. Com a conexão caída, não guarda.
-- **`pedido`:** o resumo cita só arquivo do projeto, pelo nome relativo. Se o comando ou o arquivo não couber inteiro ou tiver algo reservado, o resumo diz para autorizar no computador.
-- **`mandar-mensagem`:** vira texto puro (`@` vira `(arroba)` e a mensagem ganha uma abertura), para `@arquivo`, `/comando`, `!` e `#` não valerem nada no CLI. O turno que nasce dela sempre pede permissão, mesmo com "sem pedir permissão" ligado.
-- **`responder-pedido`:** vale só para o pedido que está esperando no projeto aberto. Negar sempre pode. Autorizar, só se tudo apareceu no resumo.
+- **`fala`:** só o texto do aluno e da IA principal, sem código (em bloco ou em linhas soltas), caminho nem segredo de formato reconhecido (`conversa.ts`). É por formato: código ou segredo contado em frase passa. Passou de 2.000 letras, corta e termina em `[continua no computador]`. Com a conexão caída, não guarda.
+- **`pedido`:** o resumo cita só arquivo do projeto, pelo nome relativo. Se o comando ou o arquivo não couber inteiro ou tiver algo reservado, o resumo diz para autorizar no computador. `npm run x` mostra o que o script faz; o que roda código do projeto ou baixa pacote diz isso (`comando.ts`).
+- **`mandar-mensagem`:** vira texto puro (`@` vira `(arroba)` e a mensagem ganha uma abertura), para `@arquivo`, `/comando`, `!` e `#` não valerem nada no CLI. O turno que nasce dela sempre pede permissão para comandos, mesmo com "sem pedir permissão" ou "Sempre neste projeto" ligados no PC, e o que roda código ou instala pacote só se autoriza no computador. Arquivo comum do projeto a IA muda sem perguntar.
+- **`responder-pedido`:** vale só para o pedido que está esperando no projeto aberto. Negar sempre pode. Autorizar, só se tudo apareceu no resumo e o resumo, refeito na hora, continua igual; se mudou, o pedido volta à tela com o texto novo.
 - **`parar`:** só o projeto aberto.
 - **`abrir-missao`:** pergunta ao aluno no PC. Nada abre sozinho.
 - **`passo-feito`:** fila em disco, enviada pela rota HTTP. Cada passo guarda a `conta` conectada quando foi feito e só sobe para ela; feito sem conta nenhuma, vai para a primeira que conectar. O motor de missões (E1) chama `POST /api/portal/passo` no servidor local.
@@ -105,6 +105,13 @@ Nesta ordem. Nada muda no nginx nem no `compose`.
 4. **Deploy da ponte:** `gh workflow run deploy-ponte.yml`.
 
 A ponte antiga funciona com o banco novo. A ponte nova sem o passo 3 só não marca o aviso. O Codey só separa os passos por conta depois de uma versão nova instalada no PC.
+
+## Instalar a L4
+
+Nesta ordem. A ponte, o nginx, o `ponte-banco.sql` e os segredos não mudam.
+
+1. **Deploy do portal:** `gh workflow run deploy-portal.yml`. Leva a migração `20261229000000_avisos_da_sessao`, que só acrescenta. A versão anterior do portal e a ponte no ar funcionam com ela.
+2. **Codey:** versão nova por tag, instalada nos PCs. É ele que confere os pedidos; o deploy do portal não troca essa parte.
 
 ## O que foi criado
 
