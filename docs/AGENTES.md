@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: P5.** A P2, a P3 e a P4 aguardam o olhar do dono nas telas.
+**Próxima tarefa: P5** (falta só a parte de servidor, que aguarda o dono). A P2, a P3 e a P4 aguardam o olhar do dono nas telas.
 
 ## 1. Como lançar sem estourar o limite
 
@@ -265,7 +265,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 11 | P2 | pronta | git log "P2:" | não medido | **Aguarda aprovação do dono** nos prints de 1280 e 390 px. A pedido dele, o redesenho foi profundo e incluiu professor e admin. Contraste conferido por teste; `pnpm check` passa (70 testes no portal). Falta: leitor de tela e celular de verdade (CONTEXTO, seção 26) |
 | 12 | P3 | pronta | git log "P3:" | não medido | **Aguarda o olhar do dono** nas telas e no texto da semana 1. Semana 1 com 5 lições, 8 exercícios e 2 missões; semanas 2 a 12 fechadas. Rodar o seed no banco de produção é da P5; o curso só aparece com `--publicar`. Falta: a missão feita no Codey de verdade com conta real, leitor de tela e celular de verdade (CONTEXTO, seção 27) |
 | 13 | P4 | pronta | git log "P4:" | não medido | **Aguarda o olhar do dono** nos prints de 1280 e 390 px. Última vaga com trava no banco e teste de concorrência; lista de espera por turma e por cidade; turma em abas; páginas em Pessoas; publicar o curso em Admin, Curso. `pnpm check` passa (100 testes no portal). Falta: leitor de tela, celular de verdade e e-mail com serviço real (CONTEXTO, seção 28) |
-| 14 | P5 | a fazer | | | |
+| 14 | P5 | parada | git log "P5:" | não medido | **Parcial: falta a instalação na VPS e o DNS, que aguardam o dono.** O repositório está pronto e foi ensaiado no PC, em uma VPS de mentira: primeira instalação, deploy quebrado com volta automática, migração com erro, backup e restauração em banco separado. Roteiro em [PORTAL.md](PORTAL.md). Falta também: medir a memória da VPS B, escolher o destino da cópia fora da VPS e o aviso de falha (CONTEXTO, seção 29) |
 | 15 | P6 | a fazer | | | |
 | 16 | P7 | a fazer | | | |
 | 17 | L1 | a fazer | | | |

@@ -340,3 +340,14 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Confirmações:** usar `Dialogo` ou `Confirmar` (`components/dialogo.tsx`) em toda ação que apaga ou fecha algo.
 - **P5:** aplicar também a migração `20261225000000_lista_de_espera`. Sem `SMTP_*`, o aviso de "abriu vaga" fica só no portal.
 - **Não testado:** leitor de tela, celular de verdade, e-mail e push com serviço real.
+
+## 29. Portal no ar (P5): só a parte de repositório
+
+- **Nada foi instalado.** VPS, DNS, certificado, chave e segredos aguardam o dono. Roteiro, volta e restauração em [PORTAL.md](PORTAL.md).
+- **Imagem:** `apps/portal/Dockerfile`, usuário comum, sem segredo. O contêiner aceita `servir`, `migrar`, `seed`, `admin` e `prisma` (`comando.sh`). Por isso `prisma` e `tsx` são dependências de produção em `packages/db`.
+- **Migração:** a volta automática não desfaz o banco. Toda migração precisa servir também à versão anterior.
+- **Log do GitHub é público** (o repositório é): o script de deploy só mostra o andamento lá, e o detalhe fica na VPS. Não imprimir log do portal no workflow.
+- **Cadastro:** fechado por padrão, abre com `CADASTRO_ABERTO=sim`. **E-mail:** sem `SMTP_*`, a recuperação de senha recusa e não cria token. As duas regras estão em `apps/portal/src/server/configuracao.ts`.
+- **Testes:** `testes/fechado.test.ts` roda o portal como vai ao ar; `testes/correio.ts` é um servidor de e-mail falso, que confere o link sem mandar nada para fora.
+- **Em aberto para o dono:** destino da cópia fora da VPS e canal do aviso de falha.
+- **Não testado:** GHCR, workflow e certificado de verdade, o timer rodando em um systemd de verdade e a memória na VPS B.
