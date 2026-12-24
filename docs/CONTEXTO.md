@@ -379,7 +379,7 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 
 ## 32. Ponte (L1)
 
-- **Instalada na VPS em 24/12/2026** pelo roteiro. Conferido pela internet: saúde ok, sem chave ou com chave falsa 401, tela de outra origem 403, porta 3161 fechada para fora; os contêineres dos outros projetos não mudaram. `PONTE_URL` segue vazio até a L2. Funcionamento, limites, roteiro e volta em [PONTE.md](PONTE.md).
+- **Instalada na VPS em 24/12/2026** pelo roteiro. Conferido pela internet: saúde ok, sem chave ou com chave falsa 401, tela de outra origem 403, porta 3161 fechada para fora; os contêineres dos outros projetos não mudaram. Funcionamento, limites, roteiro e volta em [PONTE.md](PONTE.md).
 - **Decisão que o dono pode rever:** `mandar-mensagem` e `parar` levam `projeto` obrigatório, sem subir `VERSAO_PONTE` (ninguém usava ainda). O Codey recusa se não for o projeto aberto; a ponte não confere isso.
 - **Decisão que o dono pode rever:** qualquer senha nova desconecta todos os computadores, que precisam de outro código. Suspender derruba, mas não revoga.
 - **Onde mora a regra:** revogação, suspensão, senha e fim de sessão avisam a ponte por gatilhos do banco. `passo-feito` só é gravado pela função `ponte_registrar_passo`, usada pela ponte e pelo portal. Mudar uma delas é migração nova.
@@ -413,4 +413,6 @@ O repasse livre do Fuseco (`atenderPedido`, canais, endereço digitado) foi apag
 - **Tela do Codey:** o estado do portal vem só pelo `/ws`. A resposta do POST pode chegar atrasada e apagar um aviso mais novo.
 - **Teste de ponta a ponta:** `apps/portal/testes/codey.test.ts`, com portal, ponte e banco locais e modelo falso. Só roda no Windows com as dependências do Codey instaladas; no GitHub é pulado.
 
-**Não testado:** portal e ponte de produção, instalador e janela do Electron, Codex e Antigravity de verdade com mensagem de longe (o Claude foi testado com o programa real e modelo falso), leitor de tela.
+**Instalado em 24/12/2026:** portal com a L2, chave do passe e `PONTE_URL`. Em produção foi conferido só o pedido de código.
+
+**Não testado:** pareamento completo e conexão em produção, instalador e janela do Electron, Codex e Antigravity de verdade com mensagem de longe (o Claude foi testado com o programa real e modelo falso), leitor de tela.

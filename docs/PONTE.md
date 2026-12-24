@@ -1,6 +1,6 @@
 # Ponte (ponte.funcode.com.br)
 
-**Situação:** no ar desde 24/12/2026, passos 1 a 9 da instalação feitos. No portal, a função continua escondida: `PONTE_URL` fica vazio. O Codey da L2 já existe: falta só o passo 10.
+**Situação:** no ar desde 24/12/2026, instalação completa. `PONTE_URL` está ligado no portal, e a tela Computadores aparece para o aluno.
 
 Servidor WebSocket pequeno, em contêiner próprio, na VPS B. Liga o Codey do aluno à tela dele no portal, só com a lista fechada do PLANO, seção 6.
 
