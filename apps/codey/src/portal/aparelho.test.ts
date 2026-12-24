@@ -150,3 +150,48 @@ test("passo sem conta espera no disco e sai ao conectar; suspenso, a chave e o p
   await pausa(30);
   assert.deepEqual([a.estado().passos, a.estado().fase, cofre.dados.size], [1, "dentro", 1]);
 });
+
+test("PC compartilhado: o passo feito com uma conta não sobe para a próxima", async (t) => {
+  const { a, portal } = await montar(t);
+  const ANA = "conta-da-ana-000000";
+  const BETO = "conta-do-beto-000000";
+  const enviados = () => portal.pedidos.filter((p) => p.rota.includes("progresso"));
+  const entrar = async (conta: string) => {
+    await a.conectar("PC da sala");
+    portal.situacao = { status: 200, dados: { situacao: "pareado", nome: "Alguém", conta } };
+    await esperar("ligar", () => a.estado().conexao === "ligada");
+  };
+  const sair = async () => {
+    await a.sair();
+    portal.situacao = { status: 200, dados: { situacao: "esperando" } };
+  };
+  // Ana faz um passo com o portal fora do ar e sai.
+  await entrar(ANA);
+  portal.progresso = { status: 0, dados: undefined };
+  a.passoFeito(passo);
+  await esperar("tentar", () => enviados().length === 1);
+  await sair();
+  assert.equal(a.estado().passos, 1);
+
+  portal.progresso = { status: 200, dados: { resultado: "gravado" } };
+  await entrar(BETO);
+  await pausa(50);
+  assert.deepEqual([enviados().length, a.estado().passos], [1, 0]);
+  await sair();
+
+  await entrar(ANA);
+  await esperar("enviar", () => enviados().length === 2 && a.estado().passos === 0);
+});
+
+test("conectado sem saber a conta: a marca provisória vira a conta quando o portal responde", async (t) => {
+  const um = await montar(t);
+  await um.parear(); // portal antigo: não manda a conta
+  um.portal.progresso = { status: 0, dados: undefined };
+  um.a.passoFeito(passo);
+  um.a.encerrar();
+  const { a, portal, pasta } = await montar(t, um.cofre, um.pasta);
+  portal.situacao = { status: 200, dados: { situacao: "pareado", nome: "Ana", conta: "conta-da-ana-000000" } };
+  a.iniciar();
+  await esperar("enviar", () => a.estado().passos === 0 && portal.pedidos.some((p) => p.rota.includes("progresso")));
+  assert.equal(JSON.parse(readFileSync(join(pasta, "portal.json"), "utf8")).conta, "conta-da-ana-000000");
+});

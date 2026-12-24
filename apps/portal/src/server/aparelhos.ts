@@ -45,11 +45,17 @@ export async function abrirPareamento(nomePc: string, chaveHash: string): Promis
   return null;
 }
 
+/**
+ * Identificador opaco e estável da conta, para o Codey não mandar o passo de uma pessoa para a conta de outra.
+ * Não é o id do banco, o e-mail nem o nome, e sozinho não dá acesso a nada.
+ */
+export const contaOpaca = (userId: string): string => createHmac("sha256", process.env.AUTH_SECRET ?? "").update(`conta:${userId}`).digest("base64url");
+
 /** O que o Codey pergunta enquanto mostra o código. */
-export async function situacaoDoPareamento(chave: string): Promise<{ situacao: "pareado"; nome: string } | { situacao: "esperando" | "vencido" | "revogado" }> {
+export async function situacaoDoPareamento(chave: string): Promise<{ situacao: "pareado"; nome: string; conta: string } | { situacao: "esperando" | "vencido" | "revogado" }> {
   const chaveHash = resumo(chave);
-  const d = await prisma.dispositivo.findUnique({ where: { chaveHash }, select: { revogadoEm: true, user: { select: { nome: true } } } });
-  if (d) return d.revogadoEm ? { situacao: "revogado" } : { situacao: "pareado", nome: d.user.nome.split(" ")[0]! };
+  const d = await prisma.dispositivo.findUnique({ where: { chaveHash }, select: { userId: true, revogadoEm: true, user: { select: { nome: true } } } });
+  if (d) return d.revogadoEm ? { situacao: "revogado" } : { situacao: "pareado", nome: d.user.nome.split(" ")[0]!, conta: contaOpaca(d.userId) };
   const p = await prisma.pareamento.findUnique({ where: { chaveHash }, select: { expiraEm: true } });
   return { situacao: p && p.expiraEm.getTime() > Date.now() ? "esperando" : "vencido" };
 }

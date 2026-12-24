@@ -54,7 +54,8 @@ export interface DepsAparelho {
   registrar?: (t: string) => void;
 }
 
-const salvo = z.object({ nomePc: z.string().max(60).optional(), nome: z.string().max(60).optional() });
+const contaOpaca = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+const salvo = z.object({ nomePc: z.string().max(60).optional(), nome: z.string().max(60).optional(), conta: contaOpaca.optional().catch(undefined) });
 const CUIDAR_MS = 5 * 60_000;
 
 /** Nome do PC em uma linha, do tamanho que o portal aceita. */
@@ -77,6 +78,7 @@ export function criarAparelho(d: DepsAparelho) {
   let aviso: AvisoPortal | undefined;
   let nomePc = nomeDoPc(info.nomePc ?? hostname());
   let nome = info.nome;
+  let conta = info.conta; // identificador opaco que o portal deu; marca os passos
   let codigo: string | undefined;
   let expiraEm: number | undefined;
   let semInternet = false;
@@ -88,6 +90,21 @@ export function criarAparelho(d: DepsAparelho) {
   const passos = criarFilaDePassos(`${d.pasta}/passos.json`, registrar);
   const passe = criarPasse({ cofre: d.cofre, chave: () => chave, publica: d.publica });
 
+  // ---------- De quem são os passos ----------
+
+  /** Sem saber a conta (sem internet, portal antigo), a marca é a da própria chave, trocada quando a conta chegar. */
+  const marcaDaChave = (c: string) => `chave:${createHash("sha256").update(c).digest("hex").slice(0, 32)}`;
+  const dono = () => (chave ? (conta ?? marcaDaChave(chave)) : undefined);
+  /** Diz se a conta era desconhecida e passou a ser conhecida. */
+  function lembrarConta(x: unknown): boolean {
+    const lida = contaOpaca.safeParse(x);
+    if (!chave || !lida.success || lida.data === conta) return false;
+    conta = lida.data;
+    passos.adotar(conta, marcaDaChave(chave));
+    lembrar();
+    return true;
+  }
+
   // ---------- O que a tela vê ----------
 
   function estado(): EstadoPortal {
@@ -96,7 +113,7 @@ export function criarAparelho(d: DepsAparelho) {
       fase,
       nomePc,
       conexao: conexao.situacao(),
-      passos: passos.tamanho(),
+      passos: passos.tamanho(dono()),
       ...(aviso && { aviso }),
       ...(fase === "codigo" && { codigo, expiraEm, semInternet }),
       ...(fase === "dentro" && nome && { nome }),
@@ -114,7 +131,7 @@ export function criarAparelho(d: DepsAparelho) {
   }
   const lembrar = () => {
     try {
-      gravarAtomico(arquivo, JSON.stringify({ nomePc, ...(nome && { nome }) }));
+      gravarAtomico(arquivo, JSON.stringify({ nomePc, ...(nome && { nome }), ...(conta && { conta }) }));
     } catch (e) {
       registrar(`data/portal.json não foi gravado: ${(e as NodeJS.ErrnoException).code}`);
     }
@@ -192,7 +209,7 @@ export function criarAparelho(d: DepsAparelho) {
   function esquecer(motivo?: AvisoPortal): void {
     vez++;
     clearTimeout(relogio);
-    chave = nova = codigo = expiraEm = nome = missao = undefined;
+    chave = nova = codigo = expiraEm = nome = conta = missao = undefined;
     semInternet = false;
     fase = "fora";
     aviso = motivo;
@@ -225,6 +242,7 @@ export function criarAparelho(d: DepsAparelho) {
       lembrar();
       mudou();
     }
+    if (lembrarConta(r.dados.conta)) void Promise.resolve(cuidando).then(cuidar);
     return "pareado";
   }
 
@@ -236,8 +254,9 @@ export function criarAparelho(d: DepsAparelho) {
     const minha = chave;
     if (!minha || encerrado || Date.now() < calarAte) return;
     const calma = (ms: number) => void (calarAte = Date.now() + ms);
-    if (passos.tamanho()) {
-      const r = await passos.enviar(d.pedir, minha);
+    const de = dono()!;
+    if (passos.tamanho(de)) {
+      const r = await passos.enviar(d.pedir, minha, de);
       mudou();
       if (r === "chave-recusada") return void (await conferir());
       if (r === "suspensa") return calma(d.tempos?.suspensa ?? 10 * 60_000);
@@ -286,7 +305,7 @@ export function criarAparelho(d: DepsAparelho) {
     const r = await d.pedir("GET", "/api/codey/parear", { chave: nova });
     if (minha !== vez) return;
     const s = r.status === 200 ? r.dados?.situacao : undefined;
-    if (s === "pareado") return pareou(primeiroNome(r.dados.nome));
+    if (s === "pareado") return pareou(primeiroNome(r.dados.nome), r.dados.conta);
     // Passou do prazo sem internet para confirmar: o código não serve mais de qualquer jeito.
     if (s === "vencido" || s === "revogado" || Date.now() > expiraEm! + 60_000) return esquecer("vencido");
     semInternet = s === undefined;
@@ -294,7 +313,7 @@ export function criarAparelho(d: DepsAparelho) {
     relogio = setTimeout(() => void esperar(minha), r.status === 429 ? perguntar * 10 : perguntar);
   }
 
-  async function pareou(quem?: string): Promise<void> {
+  async function pareou(quem?: string, deQuem?: unknown): Promise<void> {
     const c = nova!;
     try {
       d.cofre.gravar("aparelho", c);
@@ -311,6 +330,9 @@ export function criarAparelho(d: DepsAparelho) {
     semInternet = false;
     calarAte = 0;
     fase = "dentro";
+    conta = undefined;
+    lembrarConta(deQuem);
+    passos.adotar(dono()!);
     lembrar();
     conexao.ligar();
     void cuidar(); // o progresso vai por HTTP, com ou sem a ponte
@@ -345,7 +367,7 @@ export function criarAparelho(d: DepsAparelho) {
     },
     /** Passo concluído. Sem conta conectada ele espera na fila, e o progresso no PC segue normal. */
     passoFeito(p: Omit<PassoFeito, "versao" | "tipo">): boolean {
-      const ok = passos.adicionar(p);
+      const ok = passos.adicionar(p, dono());
       if (ok) void Promise.resolve(cuidando).then(cuidar);
       mudou();
       return ok;
@@ -377,6 +399,8 @@ export function criarAparelho(d: DepsAparelho) {
         if (!c) return;
         if (!chaveAparelho.safeParse(c).success) return esquecer();
         chave = c;
+        // Fila de antes desta marca: é de quem já está conectado.
+        passos.adotar(dono()!);
       } catch {
         aviso = "cofre";
         return;
