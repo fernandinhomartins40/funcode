@@ -21,6 +21,8 @@ class ErroConector extends Error {
 const assinaturaPaga = {
   concedidaManualmente: false,
   status: { not: "PENDENTE" },
+  // Pagamento de teste não é cliente nem receita.
+  OR: [{ gatewayProvedor: null }, { gatewayProvedor: { not: "simulado" } }],
 } satisfies Prisma.SubscriptionWhereInput;
 
 const contasVisiveis: Prisma.UserWhereInput = {
@@ -103,13 +105,13 @@ async function metricas(q: URLSearchParams) {
       where: {
         papel: "ALUNO",
         assinaturas: {
-          some: { concedidaManualmente: false, status: { in: ["ATIVA", "INADIMPLENTE"] } },
+          some: { ...assinaturaPaga, status: { in: ["ATIVA", "INADIMPLENTE"] } },
         },
       },
     }),
     prisma.payment.aggregate({
       _sum: { valorCentavos: true },
-      where: { status: "PAGO", pagoEm: { gte: de, lte: ate } },
+      where: { status: "PAGO", pagoEm: { gte: de, lte: ate }, OR: [{ provedor: null }, { provedor: { not: "simulado" } }] },
     }),
   ]);
   return {

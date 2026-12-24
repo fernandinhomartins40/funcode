@@ -61,8 +61,46 @@ export const ACAO: Record<string, string> = {
   "turma.aluno.removido": "Aluno saiu da turma",
   "turma.fila.chamado": "Chamado da lista de espera",
   "turma.fila.removido": "Tirado da lista de espera",
+  "pagamento.criado": "Inscrição com pagamento",
+  "pagamento.confirmado": "Pagamento confirmado",
+  "pagamento.vencido": "Cobrança vencida",
+  "pagamento.cancelado": "Cobrança cancelada",
+  "pagamento.falhou": "Cobrança não criada",
+  "pagamento.estornado": "Pagamento devolvido",
+  "pagamento.contestado": "Compra contestada",
+  "pagamento.problema": "Pagamento precisa da equipe",
+  "pagamento.conferido": "Pagamento conferido pela equipe",
   "curso.publicado": "Curso publicado",
   "curso.despublicado": "Curso voltou para rascunho",
+};
+
+export const SITUACAO_PAGAMENTO = {
+  PENDENTE: "Aguardando",
+  PAGO: "Pago",
+  ATRASADO: "Vencido",
+  CANCELADO: "Cancelado",
+  ESTORNADO: "Devolvido",
+  CONTESTADO: "Contestado",
+} as const;
+export const FORMA_PAGAMENTO: Record<string, string> = { PIX: "Pix", CREDIT_CARD: "Cartão" };
+export const NO_PROVEDOR: Record<string, string> = {
+  PENDING: "Esperando pagamento",
+  RECEIVED: "Recebido",
+  CONFIRMED: "Confirmado",
+  OVERDUE: "Vencido",
+  REFUNDED: "Devolvido",
+  REFUND_REQUESTED: "Devolução pedida",
+  REFUND_IN_PROGRESS: "Devolução em andamento",
+  AWAITING_RISK_ANALYSIS: "Em análise",
+  CHARGEBACK_REQUESTED: "Contestado",
+  CHARGEBACK_DISPUTE: "Contestação em disputa",
+  AWAITING_CHARGEBACK_REVERSAL: "Contestação ganha, esperando repasse",
+};
+export const PROBLEMA: Record<string, string> = {
+  "valor-divergente": "O valor no provedor é diferente do pedido. O acesso não foi liberado.",
+  "moeda-divergente": "A moeda no provedor não é o real. O acesso não foi liberado.",
+  "referencia-divergente": "A cobrança do provedor não é a deste pedido. Nada foi mudado.",
+  "pago-em-dobro": "A pessoa já tinha pago outra cobrança. O acesso é um só: devolva este valor no painel do provedor.",
 };
 
 /** O nome de ações que não estão na lista (ex.: vindas da API de fora) aparece como foi gravado. */

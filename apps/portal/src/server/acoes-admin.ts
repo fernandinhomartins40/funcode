@@ -75,7 +75,7 @@ export async function alternarSituacao(_: Resultado | null, dados: FormData): Pr
   return { ok: true, mensagem: situacao === "SUSPENSO" ? "Acesso suspenso." : "Acesso reativado." };
 }
 
-/** Acesso de 1 ano a um curso, sem cobrança. O pagamento chega na P6. */
+/** Acesso de 1 ano a um curso, sem cobrança. A compra tem caminho próprio, em `compras`. */
 export async function liberarAcesso(_: Resultado | null, dados: FormData): Promise<Resultado> {
   const ator = await exigirAdmin();
   const userId = String(dados.get("id") ?? "");

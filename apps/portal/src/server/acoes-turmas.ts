@@ -20,7 +20,7 @@ const falha = (mensagem: string): ResultadoTurma => ({ ok: false, mensagem });
 const RECUSA: Partial<Record<Recusa, string>> = {
   "nao-existe": "Turma não encontrada.",
   encerrada: "Esta turma não recebe mais alunos.",
-  lotada: "A turma está lotada.",
+  lotada: "A turma está lotada. Vaga guardada para quem está pagando também conta.",
   "ja-na-turma": "Esta pessoa já está na turma.",
   "fila-vazia": "Não há ninguém nesta fila para chamar.",
 };
@@ -279,7 +279,7 @@ export async function chamarDaFila(_: ResultadoTurma | null, dados: FormData): P
 
 export async function tirarDaFila(dados: FormData): Promise<void> {
   const ator = await exigirAdmin();
-  const where = { id: String(dados.get("id") ?? ""), listaDeEspera: true };
+  const where = { id: String(dados.get("id") ?? ""), listaDeEspera: true, pagaEm: null };
   const item = await prisma.inscricao.findFirst({ where, include: { turma: { select: { nome: true } } } });
   if (!item) return;
   await prisma.inscricao.deleteMany({ where });

@@ -1,5 +1,7 @@
 import { prisma, type Prisma } from "@funcode/db";
 import { hoje } from "@/lib/texto";
+import { contarInscricoes } from "./inscricoes";
+import { reservaValida } from "./vagas";
 
 // Consultas do admin. Quem chama já passou pela guarda.
 
@@ -58,7 +60,7 @@ export const licoesDoCurso = () => prisma.lesson.count({ where: { arquivada: fal
 export async function visaoGeral() {
   const agora = new Date();
   const semana = new Date(Date.now() - 7 * DIA);
-  const [alunos, novos, ativos, entraram, semAcesso, semEntrar, parados, semTurma, turmas, encontros, atividade, licoes, cadastros, modulos, filas, cursoFechado] = await Promise.all([
+  const [alunos, novos, ativos, entraram, semAcesso, semEntrar, parados, semTurma, turmas, encontros, atividade, licoes, cadastros, modulos, filas, cursoFechado, inscricoes] = await Promise.all([
     prisma.user.count({ where: { papel: "ALUNO" } }),
     prisma.user.count({ where: { papel: "ALUNO", criadoEm: { gte: semana } } }),
     prisma.user.count({ where: { AND: [{ papel: "ALUNO" }, comAcesso(agora)] } }),
@@ -70,7 +72,7 @@ export async function visaoGeral() {
     prisma.cohort.findMany({
       where: { situacao: { in: ["INSCRICOES_ABERTAS", "EM_ANDAMENTO", "RASCUNHO"] } },
       orderBy: [{ inicioEm: "asc" }, { nome: "asc" }],
-      include: { instrutor: { select: { nome: true } }, _count: { select: { membros: true, encontros: true } } },
+      include: { instrutor: { select: { nome: true } }, _count: { select: { membros: true, encontros: true, inscricoes: { where: reservaValida() } } } },
     }),
     prisma.cohortMeeting.findMany({
       where: { canceladoEm: null, data: { gte: hoje() }, cohort: { situacao: { not: "CANCELADA" } } },
@@ -88,10 +90,11 @@ export async function visaoGeral() {
     }),
     prisma.inscricao.groupBy({ by: ["fila"], where: { listaDeEspera: true, fila: { not: null } }, _count: { _all: true } }),
     prisma.course.count({ where: { publicado: false, modulos: { some: { licoes: { some: { arquivada: false } } } } } }),
+    contarInscricoes(),
   ]);
   const esperando = filas.reduce((s, f) => s + f._count._all, 0);
   // Turmas com vaga e gente na própria fila: dá para chamar agora.
-  const paraChamar = turmas.filter((t) => filas.some((f) => f.fila === t.id) && (t.vagas === null || t._count.membros < t.vagas));
+  const paraChamar = turmas.filter((t) => filas.some((f) => f.fila === t.id) && (t.vagas === null || t._count.membros + t._count.inscricoes < t.vagas));
   // Quantos concluíram todas as lições de cada semana.
   const semanas = modulos.map((m) => {
     const porAluno = new Map<string, number>();
@@ -103,5 +106,5 @@ export async function visaoGeral() {
     const ate = Date.now() - (7 - i) * 7 * DIA;
     return { inicio: new Date(ate - 7 * DIA), quantos: cadastros.filter((c) => c.criadoEm.getTime() > ate - 7 * DIA && c.criadoEm.getTime() <= ate).length };
   });
-  return { alunos, novos, ativos, entraram, semAcesso, semEntrar, parados, semTurma, turmas, encontros, atividade, licoes, semanas, porSemana, esperando, paraChamar, cursoFechado };
+  return { alunos, novos, ativos, entraram, semAcesso, semEntrar, parados, semTurma, turmas, encontros, atividade, licoes, semanas, porSemana, esperando, paraChamar, cursoFechado, inscricoes };
 }

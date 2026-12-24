@@ -96,7 +96,7 @@ export async function concluirLicao(dados: FormData): Promise<void> {
 const FILA: Partial<Record<Recusa, string>> = {
   "nao-existe": "Esta turma não está mais com inscrições abertas.",
   "ja-na-turma": "Você já está nesta turma.",
-  "com-vaga": "Ainda há vaga. Quem inclui você na turma é a equipe do Fun Code.",
+  "com-vaga": "Esta turma ainda tem vaga: não é preciso esperar na lista.",
   "ja-na-fila": "Você já está nesta lista de espera.",
 };
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
@@ -131,8 +131,8 @@ export async function entrarNaFila(_: Resultado | null, dados: FormData): Promis
 
 export async function sairDaFila(dados: FormData): Promise<void> {
   const eu = await exigirSessao();
-  // O dono vem da sessão: o id de outra pessoa não apaga nada.
-  await prisma.inscricao.deleteMany({ where: { id: String(dados.get("id") ?? ""), userId: eu.id, listaDeEspera: true } });
+  // O dono vem da sessão: o id de outra pessoa não apaga nada. Quem já pagou não perde o lugar por um clique.
+  await prisma.inscricao.deleteMany({ where: { id: String(dados.get("id") ?? ""), userId: eu.id, listaDeEspera: true, pagaEm: null } });
   revalidatePath("/app", "layout");
   revalidatePath("/admin/turmas", "layout");
 }

@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@funcode/db";
+import { prisma, type Prisma } from "@funcode/db";
 import { exigirAdmin, exigirInstrutor } from "./guardas";
-import { filaDaCidade } from "./vagas";
+import { filaDaCidade, reservaValida } from "./vagas";
 
 // Consultas de turma. Quem chama já passou pela guarda.
 
@@ -10,6 +10,7 @@ export const obterTurma = cache((id: string) =>
   prisma.cohort.findUnique({
     where: { id },
     include: {
+      _count: { select: { inscricoes: { where: reservaValida() } } },
       instrutor: { select: { nome: true } },
       encontros: { orderBy: { ordem: "asc" }, include: { presencas: { select: { userId: true, situacao: true } } } },
       membros: { orderBy: { user: { nome: "asc" } }, include: { user: { select: { id: true, nome: true, email: true, telefone: true } } } },
@@ -26,11 +27,14 @@ export async function turmaDoProfessor(id: string) {
   return turma;
 }
 
-/** Quem está esperando numa fila, na ordem de chegada. Só para o admin. */
+/** Quem já pagou vem primeiro; depois, a ordem de chegada. A mesma ordem de `chamarProximo`. */
+const NA_ORDEM = [{ pagaEm: { sort: "asc", nulls: "last" } }, { criadoEm: "asc" }, { id: "asc" }] satisfies Prisma.InscricaoOrderByWithRelationInput[];
+
+/** Quem está esperando numa fila. Só para o admin. */
 export function fila(chave: string) {
   return prisma.inscricao.findMany({
     where: { fila: chave, listaDeEspera: true },
-    orderBy: [{ criadoEm: "asc" }, { id: "asc" }],
+    orderBy: NA_ORDEM,
     include: { user: { select: { id: true, nome: true, email: true, telefone: true, situacao: true } } },
   });
 }
@@ -51,7 +55,7 @@ export async function todasAsFilas() {
   const [esperando, turmas] = await Promise.all([
     prisma.inscricao.findMany({
       where: { listaDeEspera: true, fila: { not: null } },
-      orderBy: [{ criadoEm: "asc" }, { id: "asc" }],
+      orderBy: NA_ORDEM,
       include: { user: { select: { id: true, nome: true, email: true, telefone: true, situacao: true } } },
     }),
     prisma.cohort.findMany({ where: { situacao: { in: ["RASCUNHO", "INSCRICOES_ABERTAS", "EM_ANDAMENTO", "CANCELADA", "CONCLUIDA"] } }, include: { _count: { select: { membros: true } } }, orderBy: { inicioEm: "asc" } }),
@@ -80,14 +84,16 @@ export async function filasDoAluno(userId: string) {
       nome: i.turma?.nome ?? `${i.cidade}, ${i.fila!.split(":")[1]}`,
       porCidade: !i.turma,
       desde: i.criadoEm,
+      jaPagou: i.pagaEm !== null,
       posicao:
         1 +
         (await prisma.inscricao.count({
           where: {
             fila: i.fila,
             listaDeEspera: true,
+            id: { not: i.id },
             user: { situacao: "ATIVO" },
-            OR: [{ criadoEm: { lt: i.criadoEm } }, { criadoEm: i.criadoEm, id: { lt: i.id } }],
+            ...(i.pagaEm ? { pagaEm: { lt: i.pagaEm } } : { OR: [{ pagaEm: { not: null } }, { criadoEm: { lt: i.criadoEm } }, { criadoEm: i.criadoEm, id: { lt: i.id } }] }),
           },
         })),
     })),
@@ -99,7 +105,12 @@ export async function turmasAbertas(userId: string) {
   const turmas = await prisma.cohort.findMany({
     where: { situacao: "INSCRICOES_ABERTAS", membros: { none: { userId } } },
     orderBy: [{ inicioEm: "asc" }, { nome: "asc" }],
-    select: { id: true, nome: true, modalidade: true, cidade: true, uf: true, inicioEm: true, vagas: true, _count: { select: { membros: true } } },
+    select: { id: true, nome: true, modalidade: true, cidade: true, uf: true, inicioEm: true, vagas: true, _count: { select: { membros: true, inscricoes: { where: reservaValida() } } } },
   });
-  return turmas.map(({ vagas, _count, ...t }) => ({ ...t, lotada: vagas !== null && _count.membros >= vagas }));
+  const filas = await prisma.inscricao.groupBy({ by: ["fila"], where: { listaDeEspera: true, fila: { in: turmas.map((t) => t.id) }, user: { situacao: "ATIVO" } }, _count: { _all: true } });
+  // Vaga com gente esperando é de quem espera: para quem chega, a turma está cheia.
+  return turmas.map(({ vagas, _count, ...t }) => {
+    const livres = vagas === null ? null : Math.max(0, vagas - _count.membros - _count.inscricoes);
+    return { ...t, livres, lotada: livres === 0 || filas.some((f) => f.fila === t.id) };
+  });
 }
