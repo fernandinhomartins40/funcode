@@ -102,6 +102,10 @@ Sem migração e sem chave nova. Nesta ordem:
 
 Se o Codey novo chegar antes do portal, o link do repositório espera na fila do PC.
 
+### Instalar a E5 (link publicado)
+
+Sem migração, sem chave nova e sem `seed`: nenhuma missão mudou, e a coluna `linkPublicado` já existe. Rodar `gh workflow run deploy-portal.yml` e só então soltar a versão nova do Codey. Se o Codey chegar antes, o link espera na fila do PC.
+
 **O que a volta não desfaz:** a migração. A versão anterior roda com o banco novo. Por isso toda migração precisa servir às duas versões: primeiro acrescentar e, só em um deploy seguinte, remover.
 
 **Migração que falhou** bloqueia os próximos deploys, até ser marcada como desfeita. Olhar o `deploy.log`, corrigir no repositório e rodar com o SHA que falhou:

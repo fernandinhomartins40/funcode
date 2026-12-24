@@ -132,7 +132,7 @@ Leitura de 20/12/2026: 215 repositórios no GitHub (171 com código próprio, se
 
 ## 11. Publicação e back-end (conferido em 20/12/2026)
 
-- **Cloudflare Pages grátis:** 500 publicações por mês. Falta confirmar o uso comercial. https://developers.cloudflare.com/pages/platform/limits/
+- **Cloudflare Pages grátis:** 500 publicações por mês. Uso comercial conferido na E5 (seção 40). https://developers.cloudflare.com/pages/platform/limits/
 - **Netlify grátis:** 300 créditos por mês e 15 por publicação, ou seja, 20 publicações; depois pausa. https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/
 - **Vercel Hobby:** só uso pessoal, sem fins comerciais. https://vercel.com/docs/limits/fair-use-guidelines
 - **Supabase grátis:** 2 projetos ativos, 500 MB de banco, pausa após cerca de uma semana parado. https://supabase.com/pricing
@@ -562,3 +562,41 @@ O motor (`apps/codey/src/ensino/motor.ts`) confere e guarda; a tela só mostra e
 - **E6:** nenhuma tela do portal mostra ainda o link do repositório. Refazer a s01-m2 inteira com conta de verdade.
 
 **Não testado:** GitHub de verdade (o App ainda não existe), app instalado (Electron), leitor de tela, projeto muito grande, Windows sem Git instalado de fato (só simulado), produção.
+
+## 40. Botão Publicar (E5)
+
+**D4: o que a documentação da Cloudflare diz (24/12/2026)**
+
+- **Fica o Pages.** Não há impedimento. Para sites novos, a Cloudflare já recomenda [Workers com arquivos estáticos](https://developers.cloudflare.com/pages/get-started/direct-upload/), mas o Pages segue em todos os planos e o envio direto continua documentado. Se um dia mudar, o caminho é [este](https://developers.cloudflare.com/workers/static-assets/direct-upload/).
+- **[Limites grátis](https://developers.cloudflare.com/pages/platform/limits/):** 500 montagens por mês, uma por vez; 20.000 arquivos por site; 25 MiB por arquivo; 100 projetos por conta. O endereço `*.pages.dev` não muda depois de criado.
+- **Uso comercial:** nada nos [termos](https://www.cloudflare.com/terms/) nem nos [termos da plataforma](https://www.cloudflare.com/service-specific-terms-developer-platform/) proíbe. A restrição achada é não coletar dados de cartão em site com serviço gratuito. Não é parecer jurídico.
+- **Login:** desde junho de 2026 há [OAuth público](https://developers.cloudflare.com/changelog/post/2026-06-03-public-oauth-clients/) para apps de terceiros, com PKCE e sem login por código. Só o dono pode cadastrar. O que funciona sem cadastro é o token criado pelo aluno, com uma permissão só: **Account, Cloudflare Pages, Edit**.
+
+**Como ficou**
+
+- Código em `apps/codey/src/publicar/`; tela em `Publicar.tsx`, pelo botão **Publicar** no alto do projeto.
+- A conta entra por token colado. O login pelo site aparece sozinho quando o cadastro for preenchido (`docs/CLOUDFLARE.md`). Tudo só no cofre do Windows.
+- O pacote é lido uma vez para a memória. A barreira de segredos confere esses bytes e são eles que sobem. Se a conferência falhar, nada é publicado.
+- `publicou` só vai ao motor depois que o endereço responde. Passados 2 minutos, a tela oferece **Conferir de novo**.
+- O portal recebe só o link, em `ProjetoAluno.linkPublicado`, pela rota `POST /api/codey/publicado`. A ponte não mudou: o celular não publica.
+- Dependências novas: `@noble/hashes` (o BLAKE3 que o envio exige) e `uqr` (código QR feito no PC).
+- Nenhuma missão mudou.
+
+**Decisões (o dono pode rever)**
+
+- `painel.json`, README e outros arquivos de trabalho só vão se a página os citar. A tela lista o que vai e o que fica.
+- Projeto com montagem: só publica pasta pronta (`dist`, `build` ou `out`) se o aluno escolher. O Codey não monta o projeto.
+- Limite do Codey menor que o da Cloudflare: 5.000 arquivos e 200 MB por publicação.
+- Nome que já existe na conta pede para digitar o nome. Projeto ligado ao Git é recusado.
+- **Tirar do ar** apaga o projeto na Cloudflare, só se foi criado por este Codey e ainda é o mesmo.
+- A IA espera só enquanto os arquivos são lidos, não durante o envio.
+- Salvar versão antes é sugestão, não obrigação.
+
+**Encaixes**
+
+- **E6:** a missão de publicar usa o sinal `publicou`. Site do Pages sem `404.html` mostra a página inicial em qualquer endereço. Nenhuma tela do portal mostra ainda o link publicado.
+- **Z2:** instalar o portal antes de soltar o Codey novo (`docs/PORTAL.md`). Fazer o roteiro de `docs/CLOUDFLARE.md` com conta de verdade.
+
+**Limites conhecidos:** atributo "oculto" do Windows não conta como oculto (só nome começando com ponto). Arquivo com acento no nome gera aviso. A Cloudflare não lista os códigos de erro de limite, então a mensagem é geral.
+
+**Não testado:** Cloudflare de verdade (só uma falsa local, que segue a documentação), OAuth de verdade e o retorno em `127.0.0.1`, celular de verdade, app instalado (Electron), leitor de tela, produção.

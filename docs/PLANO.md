@@ -186,7 +186,7 @@ Cada missão é um arquivo em `conteudo/semanas/NN/missao-M.json`, validado por 
 
 - **GitHub:** login pelo fluxo de dispositivo em um GitHub App próprio, com o mínimo de permissões. O Codey explica repositório privado e público antes de criar.
 - **Salvar:** o portão roda, o aluno vê o que mudou em linguagem simples e o Codey faz commit e push. Nunca com push forçado.
-- **Publicar:** Cloudflare Pages na conta do aluno, pela API. Antes de construir, confirmar o uso comercial do plano grátis e a melhor forma de login (decisão D4).
+- **Publicar:** Cloudflare Pages na conta do aluno, pela API. Uso comercial e login conferidos na E5 (CONTEXTO, seção 40).
 - **Banco:** Supabase na conta do aluno, a partir da semana 5. O Codey barra chave secreta em código de front-end.
 - **VPS:** semanas 10 a 12, com o aluno fazendo por SSH e GitHub Actions. O Codey ajuda, mas não guarda a chave.
 
