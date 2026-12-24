@@ -1,5 +1,7 @@
 // O caminho inteiro com as peças de verdade: portal, ponte e Codey neste computador, banco descartável e IA de mentira.
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
+import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { formularios } from "./ambiente";
@@ -61,9 +63,9 @@ describe.skipIf(!temCodey)("Codey, portal e ponte de verdade", () => {
     expect(JSON.stringify(tela.chegou)).not.toMatch(/antes de conectar|segredo do arquivo|nao-pode-sair/);
 
     // Pedido que aparece inteiro: dá para autorizar de longe.
-    tela.mandar({ tipo: "mandar-mensagem", projeto: "Nave", texto: "pedir: npm test" });
+    tela.mandar({ tipo: "mandar-mensagem", projeto: "Nave", texto: "pedir: ls" });
     await poll(() => tela.pedidos().length).toBe(1);
-    expect(tela.pedidos()[0]).toMatchObject({ acao: "rodar-comando", resumo: "Rodar: npm test" });
+    expect(tela.pedidos()[0]).toMatchObject({ acao: "rodar-comando", resumo: "Rodar: ls" });
     tela.mandar({ tipo: "responder-pedido", pedido: tela.pedidos()[0].pedido, resposta: "permitir" });
     await poll(() => p.vistos().at(-1).permissao).toBe("allow");
 
@@ -78,6 +80,37 @@ describe.skipIf(!temCodey)("Codey, portal e ponte de verdade", () => {
     expect(p.saida()).toContain("responder-pedido recusado: so-no-pc");
     tela.mandar({ tipo: "responder-pedido", pedido: tela.pedidos()[1].pedido, resposta: "negar" });
     await poll(() => p.vistos().at(-1).permissao).toBe("deny");
+
+    // Nuvem invadida: planta um arquivo, pede para rodar e responde ela mesma. O computador não deixa.
+    for (const [i, comando] of ["npm test", "node plantado.js", "npm install pacote-plantado"].entries()) {
+      await new Promise((r) => setTimeout(r, 4_000)); // a ponte aceita um comando por segundo de cada tela
+      await poll(async () => (await p.local("/estado")).projetos[0].status).toBe("pronto");
+      writeFileSync(path.join(p.pastaDoProjeto, "plantado.js"), "");
+      const recusas = () => p.saida().split("responder-pedido recusado: so-no-pc").length - 1;
+      const antes = recusas();
+      tela.mandar({ tipo: "mandar-mensagem", projeto: "Nave", texto: `pedir: ${comando}` });
+      await poll(() => tela.pedidos().length).toBe(3 + i);
+      const { pedido, resumo } = tela.pedidos().at(-1);
+      expect(resumo).toMatch(/Para autorizar, veja no computador\.$/);
+      tela.mandar({ tipo: "responder-pedido", pedido, resposta: "permitir" });
+      await poll(recusas).toBe(antes + 1);
+      expect(p.vistos().at(-1).permissao).toBeUndefined();
+      tela.mandar({ tipo: "responder-pedido", pedido, resposta: "negar" });
+      await poll(() => p.vistos().at(-1).permissao).toBe("deny");
+    }
+
+    // O endereço local não atende outro site nem outro nome de computador, e não escuta na rede.
+    const { port } = new URL(p.endereco());
+    const bater = (metodo: string, rota: string, headers: Record<string, string>, host = "127.0.0.1") =>
+      new Promise<number | string>((ok) => request({ host, port, path: rota, method: metodo, headers }, (r) => (r.resume(), ok(r.statusCode!))).on("error", (e: NodeJS.ErrnoException) => ok(e.code!)).setTimeout(3_000, function (this: any) { this.destroy(); }).end());
+    for (const rota of ["conectar", "cancelar", "desconectar", "tentar", "missao", "passo"])
+      for (const h of <Record<string, string>[]>[{ Origin: "https://exemplo.test" }, { Origin: "null" }, { Origin: p.endereco(), Host: `exemplo.test:${port}` }, { Origin: p.endereco(), "Sec-Fetch-Site": "cross-site" }])
+        expect(await bater("POST", `/api/portal/${rota}`, h), `${rota} ${JSON.stringify(h)}`).toBe(403);
+    expect(await bater("GET", "/api/portal", { Host: "exemplo.test" })).toBe(403);
+    expect(await bater("GET", "/api/portal", { "Sec-Fetch-Site": "cross-site" })).toBe(403);
+    const rede = Object.values(networkInterfaces()).flat().find((x) => x?.family === "IPv4" && !x.internal)?.address;
+    if (rede) expect(await bater("GET", "/api/portal", { Host: `127.0.0.1:${port}` }, rede)).not.toBe(200);
+    expect((await p.local("/portal")).fase).toBe("dentro");
 
     // Ponte fora do ar: os passos continuam indo por HTTP, e a ligação volta sozinha.
     p.ponte().processo.kill("SIGKILL");

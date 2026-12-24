@@ -127,6 +127,11 @@ function daPonte(e: Estado, m: MensagemParaTela): Estado {
     pc = { ...pc, pedido: msg };
     // Pedido novo: a frase sobre o anterior já não diz nada.
     if (novo.nota?.aparelho === pc.id) novo = { ...novo, nota: undefined };
+    // O mesmo pedido com outro texto: algo mudou no computador, e a resposta para o texto antigo não valeu.
+    if (antes.pedido?.pedido === msg.pedido && antes.pedido.resumo !== msg.resumo) {
+      const { resposta, ...ops } = novo.ops;
+      novo = { ...novo, ops: resposta?.aparelho === pc.id ? ops : novo.ops, nota: { aparelho: pc.id, tom: "atencao", texto: "O pedido mudou no computador. Leia de novo antes de responder." } };
+    }
   } else if (msg.tipo === "fala") {
     const serie = e.serie + 1;
     pc = { ...pc, falas: [...pc.falas, { n: serie, autor: msg.autor, texto: msg.texto }].slice(-MAXIMO_DE_FALAS) };

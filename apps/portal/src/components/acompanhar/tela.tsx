@@ -151,7 +151,7 @@ export function Acompanhar({ escolhido: daUrl, missoes, avisos }: { escolhido?: 
               {estado.nota?.aparelho === pc.id && <Nota tom={estado.nota.tom} texto={estado.nota.texto} aoFechar={() => agir({ tipo: "limpar-nota" })} />}
               {pc.ligado && pc.pedido && (
                 <CartaoDoPedido
-                  key={pc.pedido.pedido}
+                  key={`${pc.pedido.pedido} ${pc.pedido.resumo}`}
                   pedido={pc.pedido}
                   envio={ops.resposta?.pedido === pc.pedido.pedido ? ops.resposta : undefined}
                   ligada={ligada}
@@ -310,7 +310,7 @@ function CartaoDoPedido({ pedido, envio, ligada, aoResponder }: { pedido: Pedido
         </div>
       </div>
       {texto && <p className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-chao px-3.5 py-3 text-[15px]">{texto}</p>}
-      {soNoPc && <p className="mt-3 flex gap-2.5 text-sm text-suave"><Monitor aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-lilas" />Para autorizar, veja no computador: o que será feito não cabe inteiro aqui. Daqui dá para negar.</p>}
+      {soNoPc && <p className="mt-3 flex gap-2.5 text-sm text-suave"><Monitor aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-lilas" />Este pedido só pode ser autorizado no computador. Daqui dá para negar.</p>}
       <div className={`mt-4 grid gap-3 ${soNoPc ? "" : "grid-cols-2"}`}>
         <button type="button" onClick={() => aoResponder("negar")} disabled={travado} className="btn-secundario min-h-[52px] disabled:cursor-default">
           <X aria-hidden="true" className="h-5 w-5" /> Negar
@@ -520,7 +520,7 @@ function Conversa({ pc, ligada, op, devolvida, aoDevolver, aoMandar }: {
           </button>
         </div>
         <p id="dica-mensagem" role="status" className={`mt-1.5 text-[13px] ${recusa ? "font-semibold text-alerta" : "text-fraco"}`}>
-          {recusa || "Mensagem mandada daqui sempre pede autorização antes de a IA mudar algo."}
+          {recusa || "A IA muda os arquivos do projeto e pede autorização para rodar comandos."}
         </p>
       </form>
     </section>

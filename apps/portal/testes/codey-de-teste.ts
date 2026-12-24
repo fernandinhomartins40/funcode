@@ -26,6 +26,7 @@ export async function prepararCodey(extra: (amb: { nodeOptions: string }) => Rec
   const par = generateKeyPairSync("ed25519");
   for (const p of [pastaDoProjeto, path.join(dados, "config"), path.join(dados, "conta")]) mkdirSync(p, { recursive: true });
   writeFileSync(path.join(pastaDoProjeto, ".env"), "SEGREDO=nao-pode-sair-daqui");
+  writeFileSync(path.join(pastaDoProjeto, "package.json"), JSON.stringify({ scripts: { test: "vitest run", build: "vite build", dev: "vite", lint: "eslint ." } }));
   writeFileSync(path.join(dados, "config/perfis.json"), JSON.stringify([{ id: "c1", nome: "Falsa", pasta: path.join(dados, "conta"), provedor: "claude" }]));
   writeFileSync(path.join(dados, "config/projetos.json"), JSON.stringify([{ id: "nave", nome: "Nave", pasta: pastaDoProjeto, prioridade: 1, agentes: [{ provedor: "claude", perfil: "c1" }] }]));
 
@@ -101,6 +102,8 @@ export async function prepararCodey(extra: (amb: { nodeOptions: string }) => Rec
     amb,
     banco,
     dados,
+    pastaDoProjeto,
+    endereco: () => base,
     portaDaPonte,
     ponte: () => ponte,
     religarPonte: async () => void (ponte = await subirPonte(amb, banco, portaDaPonte)),

@@ -121,8 +121,8 @@ describe.skipIf(!temCodey)("acompanhar pelo celular", () => {
     expect(cel.pc()).toMatchObject({ nome: "PC da Ana", ligado: true });
 
     // Mensagem e pedido pelo celular: a IA do PC anda.
-    cel.mandar((envio) => ({ tipo: "mandar", envio, aparelho: cel.pc()!.id, texto: "pedir: npm test" }), cel.pc()!.id, { tipo: "mandar-mensagem", projeto: "Nave", texto: "pedir: npm test" });
-    await poll(() => cel.pc()!.pedido?.resumo).toBe("Rodar: npm test");
+    cel.mandar((envio) => ({ tipo: "mandar", envio, aparelho: cel.pc()!.id, texto: "pedir: ls" }), cel.pc()!.id, { tipo: "mandar-mensagem", projeto: "Nave", texto: "pedir: ls" });
+    await poll(() => cel.pc()!.pedido?.resumo).toBe("Rodar: ls");
     await poll(() => cel.estado().ops.mensagem).toBeUndefined();
     responder(cel, "permitir");
     expect(cel.estado().ops.resposta).toBeDefined();
@@ -149,7 +149,7 @@ describe.skipIf(!temCodey)("acompanhar pelo celular", () => {
 
     // Abrir e fechar de novo com o mesmo pedido: não avisa outra vez.
     cel.conexao.retomar();
-    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run build");
+    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run build (vite build). Isso roda o código do projeto.");
     cel.conexao.pausar();
     await esperar(15_000);
     expect(chegaram).toHaveLength(1);
@@ -159,7 +159,7 @@ describe.skipIf(!temCodey)("acompanhar pelo celular", () => {
     outro.conexao.ligar();
     await poll(() => outro.estado().computadores).toEqual([]);
     cel.conexao.retomar();
-    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run build");
+    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run build (vite build). Isso roda o código do projeto.");
     const antes = p.vistos().length;
     outro.mandar((envio) => ({ tipo: "responder", envio, aparelho, pedido: cel.pc()!.pedido!.pedido, resposta: "permitir" }), aparelho, { tipo: "responder-pedido", pedido: cel.pc()!.pedido!.pedido, resposta: "permitir" });
     await poll(() => outro.estado().nota?.texto).toContain("desligado");
@@ -174,18 +174,18 @@ describe.skipIf(!temCodey)("acompanhar pelo celular", () => {
     await poll(() => p.vistos().at(-1).permissao).toBe("deny");
     await livre();
     await pedirNoPc("npm run dev");
-    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run dev");
+    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run dev (vite). Isso roda o código do projeto.");
     responder(cel, "permitir", velho);
     await poll(() => p.saida()).toContain("responder-pedido recusado: pedido-errado");
     expect(p.vistos().at(-1).permissao).toBeUndefined();
-    expect(cel.pc()!.pedido?.resumo).toBe("Rodar: npm run dev");
+    expect(cel.pc()!.pedido?.resumo).toBe("Rodar: npm run dev (vite). Isso roda o código do projeto.");
     responder(cel, "negar");
     await poll(() => p.vistos().at(-1).permissao).toBe("deny");
     await livre();
 
     // Parar pelo celular.
     await pedirNoPc("npm run lint");
-    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run lint");
+    await poll(() => cel.pc()?.pedido?.resumo).toBe("Rodar: npm run lint (eslint .). Isso roda o código do projeto.");
     cel.mandar((envio) => ({ tipo: "parar", envio, aparelho }), aparelho, { tipo: "parar", projeto: "Nave" });
     await poll(() => cel.estado().ops.parada).toBeUndefined();
     await poll(() => cel.pc()!.pedido).toBeNull();

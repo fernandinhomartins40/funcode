@@ -185,6 +185,13 @@ describe("o que a tela mostra", () => {
     expect([atual(e).pedido?.pedido, e.ops.resposta]).toEqual([pedido(2).pedido, undefined]);
   });
 
+  test("o mesmo pedido com outro texto: a resposta antiga cai e a tela manda ler de novo; repetido igual não muda nada", () => {
+    const e = depois(lista(), responder, doPc({ ...pedido(1), resumo: "Rodar: npm test (vite build)" }));
+    expect([atual(e).pedido?.resumo, e.ops.resposta, e.nota?.tom]).toEqual(["Rodar: npm test (vite build)", undefined, "atencao"]);
+    const igual = depois(lista(), responder, doPc(pedido(1)));
+    expect([igual.ops.resposta?.fase, igual.nota]).toEqual(["saindo", undefined]);
+  });
+
   test("computador desligado no meio não vira confirmação", () => {
     const e = depois(lista(), responder, lista({ ligado: false, pedido: null }));
     expect([e.ops.resposta, e.nota?.tom]).toEqual([undefined, "atencao"]);
