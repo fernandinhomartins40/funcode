@@ -1,14 +1,14 @@
 {
   "id": "s01-m2",
-  "versao": 2,
+  "versao": 3,
   "titulo": "Três versões no GitHub",
   "modelo": "pagina",
   "passos": [
     {
-      "titulo": "Crie o repositório",
-      "fazer": "No site do GitHub, crie um repositório vazio chamado minha-pagina e copie o endereço dele.",
-      "porque": "É o lugar, fora do seu PC, que vai guardar as versões.",
-      "dica": "Não marque a opção de criar README. O repositório precisa começar vazio.",
+      "titulo": "Ligue o projeto ao GitHub",
+      "fazer": "Abra o Histórico. Na parte do GitHub, siga o que a tela pedir até o projeto ficar ligado a um repositório chamado minha-pagina.",
+      "porque": "O repositório guarda as versões fora do seu PC. Se o computador quebrar, elas continuam lá.",
+      "dica": "Fique com a opção Privado: só você vê. Se a tela pedir um endereço, crie o repositório vazio no site do GitHub, sem README, e cole o endereço dele.",
       "pedidoPronto": null,
       "prova": {
         "tipo": "marcou"
@@ -16,18 +16,18 @@
     },
     {
       "titulo": "Salve a primeira versão",
-      "fazer": "Envie o pedido abaixo, trocando o endereço. Leia o que o Codey pedir para permitir.",
+      "fazer": "No Histórico, confira a lista do que mudou, escreva a frase Cria a primeira página e salve. Depois envie ao GitHub.",
       "porque": "A primeira versão é o primeiro ponto para voltar.",
-      "dica": "No primeiro envio, o Git pode abrir uma janela para você entrar no GitHub. A senha é digitada lá, nunca na conversa.",
-      "pedidoPronto": "Salve uma versão deste projeto no Git com a frase Cria a primeira página. Se o Git ainda não foi iniciado aqui, inicie. Depois ligue o projeto ao repositório [cole o endereço] e envie.",
+      "dica": "Salvar guarda no seu PC. Enviar leva para o GitHub. Se faltar enviar, o Histórico avisa e mostra o botão certo.",
+      "pedidoPronto": null,
       "prova": {
         "tipo": "salvou-github"
       }
     },
     {
-      "titulo": "Salve mais duas",
-      "fazer": "Mude uma cor, confira e peça um commit com push. Depois mude um texto e faça o mesmo.",
-      "porque": "Versões pequenas, com frase clara, são fáceis de entender e de voltar.",
+      "titulo": "Mude uma cor e salve",
+      "fazer": "Peça à IA para mudar uma cor da página e confira na Prévia. Depois salve no Histórico e envie.",
+      "porque": "Versões pequenas são fáceis de entender e de voltar.",
       "dica": "Use uma frase que diga o que mudou, como Muda a cor do título.",
       "pedidoPronto": null,
       "prova": {
@@ -35,11 +35,21 @@
       }
     },
     {
+      "titulo": "Mude um texto e salve",
+      "fazer": "Agora mude um texto da página, confira na Prévia, salve no Histórico e envie. Com esta, são três versões no GitHub.",
+      "porque": "Uma mudança por versão: se algo der errado, você sabe qual foi.",
+      "dica": "Cada envio com uma versão nova fecha um passo. Enviar de novo a mesma versão não conta.",
+      "pedidoPronto": null,
+      "prova": {
+        "tipo": "salvou-github"
+      }
+    },
+    {
       "titulo": "Quebre e volte",
-      "fazer": "Apague o título no Bloco de Notas e salve. Confira o estrago na Prévia. Depois peça para voltar.",
+      "fazer": "Apague o título no Bloco de Notas, salve e veja o estrago na Prévia. No Histórico, escolha a última versão e clique em Voltar para esta.",
       "porque": "Voltar uma vez, sem pressa, tira o medo de errar.",
-      "dica": "Depois de voltar, olhe a Prévia e confira se o título reapareceu.",
-      "pedidoPronto": "Volte o arquivo index.html para como está no último commit. Não apague o histórico e me diga qual comando usou.",
+      "dica": "Voltar não apaga nada: o que estava sem salvar fica em Guardados, no fim do Histórico.",
+      "pedidoPronto": null,
       "prova": {
         "tipo": "marcou"
       }

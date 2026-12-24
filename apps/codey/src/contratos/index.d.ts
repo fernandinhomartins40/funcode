@@ -8,3 +8,4 @@ export { lerDaNuvem, lerDoCodey, limparParaNuvem, MAXIMO_BYTES_MENSAGEM, MAXIMO_
 export type { Leitura, MensagemDaNuvem, MensagemDoCodey, MotivoRecusa } from "./ponte.js";
 export * from "./tela.js";
 export * from "./pareamento.js";
+export * from "./projeto-no-github.js";
