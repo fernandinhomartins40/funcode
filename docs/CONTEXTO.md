@@ -363,3 +363,16 @@ A lista da ponte continua fechada: quatro mensagens de cada lado. O que falta ne
 - **Preços:** os do NEGOCIO.md, gravados em `plans` no primeiro uso com a compra ligada. Nada foi publicado.
 - **Testes sem rede:** `testes/sem-rede.mjs` bloqueia e registra qualquer conexão para fora do PC.
 - **Não testado:** Asaas de verdade e o ambiente de testes dele. O falso segue a documentação pública.
+
+## 31. Revisão do portal (P7)
+
+- **Regra que mudou: suspender vale para todos.** Professor ou admin suspenso perde a área da equipe e o curso na hora. Quem decide é `papelAtivo` (`packages/auth/src/permissao.ts`); nunca comparar `papel` direto para liberar algo. Se o único admin ficar suspenso, o comando `admin` do contêiner devolve o acesso.
+- **Senha:** trocar a senha ou gerar uma provisória anula os links de recuperação abertos. A senha nova tem de ser diferente da atual.
+- **Avisos no aparelho:** o servidor só fala com os serviços dos navegadores (lista em `server/push.ts`), no máximo 10 aparelhos por pessoa. Navegador novo pode precisar entrar na lista.
+- **Painel externo:** cada chamada que muda algo vale uma vez só. A memória é do processo: com mais de um contêiner do portal, passar para o banco.
+- **Cabeçalho de segurança (CSP):** em `next.config.mjs`. Script, imagem ou fonte de outro endereço é bloqueado de propósito; precisar de um é mudar ali.
+- **Matriz de acesso** (`testes/matriz.test.ts`): descobre sozinha as rotas e as ações. Rota ou ação nova sem lugar na matriz faz o teste falhar: dizer ali quem pode usar.
+- **Ensaio da volta:** a versão `9e3529b` rodou no PC sobre o banco com a migração da P6. Os testes dela passam, menos o que compara a migração com o esquema antigo, como esperado. Backup, restauração e troca do banco pelo restaurado também foram ensaiados.
+- **Em aberto:** regras de senha e de entrada que dependem de decisão do dono foram no relato da P7; devolução cujo aviso se perca não é percebida sozinha (rever antes de vender); envio de aviso por e-mail é um por vez.
+- **Sem causa apurada:** com o PC sobrecarregado, o navegador às vezes registra o erro 418 do React ao abrir uma página. Ela se refaz sozinha e a tela final sai certa. Não se repetiu com o PC livre, nem com rede e processador lentos no navegador.
+- **Não testado:** leitor de tela, celular de verdade, e-mail e avisos com serviço real.

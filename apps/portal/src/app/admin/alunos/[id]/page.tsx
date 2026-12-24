@@ -162,7 +162,7 @@ export default async function Pessoa({ params }: { params: Promise<{ id: string 
                 <label htmlFor="papel" className="rotulo">Papel</label>
                 <select id="papel" key={p.papel} name="papel" defaultValue={p.papel} className="campo">
                   <option value="ALUNO">Aluno</option>
-                  <option value="INSTRUTOR">Instrutor</option>
+                  <option value="INSTRUTOR">Professor</option>
                   <option value="ADMIN">Admin</option>
                 </select>
               </div>

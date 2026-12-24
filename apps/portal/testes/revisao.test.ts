@@ -1,6 +1,8 @@
 // Falhas achadas na revisão do portal (P7). Cada teste falhava antes da correção, ou guarda algo conferido nela.
+import { execFileSync } from "node:child_process";
 import { createECDH, createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:net";
+import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import webpush from "web-push";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -68,6 +70,13 @@ describe("conta suspensa", () => {
       await banco.user.update({ where: { id: u.id }, data: { situacao: "ATIVO" } });
       expect(await n.vai(area)).toBe("200");
     }
+  });
+
+  test("o comando do contêiner devolve o acesso a um administrador suspenso", async () => {
+    const u = await pessoa("Dono", { papel: "ADMIN", situacao: "SUSPENSO" });
+    const db = path.resolve("../../packages/db");
+    execFileSync(process.execPath, [path.join(db, "node_modules/tsx/dist/cli.mjs"), "prisma/criar-admin.ts"], { cwd: db, env: { ...amb.env, ADMIN_EMAIL: u.email, ADMIN_PASSWORD: undefined } });
+    expect(await (await logado(u.email)).vai("/admin")).toBe("200");
   });
 
   test("aluno suspenso não vê a sala nem as datas da turma", async () => {

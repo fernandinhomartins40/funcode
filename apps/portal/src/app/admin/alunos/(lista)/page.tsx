@@ -66,7 +66,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                 <label htmlFor="papel" className="rotulo">Papel</label>
                 <select id="papel" name="papel" className="campo">
                   <option value="ALUNO">Aluno</option>
-                  <option value="INSTRUTOR">Instrutor</option>
+                  <option value="INSTRUTOR">Professor</option>
                   <option value="ADMIN">Admin</option>
                 </select>
               </div>
@@ -131,7 +131,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
                     <td data-l="Lições">
                       {p.papel === "ALUNO" && licoes > 0 ? (
                         <span className="inline-flex items-center gap-2">
-                          <span className="w-12 text-right tabular-nums md:text-left">{feitas}/{licoes}</span>
+                          <span className="min-w-8 tabular-nums md:w-12">{feitas}/{licoes}</span>
                           <span className="w-20 xl:w-16"><Barra valor={feitas} total={licoes} rotulo={`Lições de ${p.nome}`} className="h-1.5" /></span>
                         </span>
                       ) : (

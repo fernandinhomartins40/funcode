@@ -2,7 +2,7 @@
 
 Fila de trabalho do [PLANO.md](PLANO.md). Cada tarefa cabe em uma sessão e deixa o projeto funcionando.
 
-**Próxima tarefa: P7.**
+**Próxima tarefa: L1.**
 
 ## 1. Como lançar sem estourar o limite
 
@@ -267,7 +267,7 @@ Estados: `a fazer`, `fazendo`, `parada`, `pronta`, `aprovada`. Só o dono aprova
 | 13 | P4 | pronta | git log "P4:" | não medido | **Aguarda o olhar do dono** nos prints de 1280 e 390 px. Última vaga com trava no banco e teste de concorrência; lista de espera por turma e por cidade; turma em abas; páginas em Pessoas; publicar o curso em Admin, Curso. `pnpm check` passa (100 testes no portal). Falta: leitor de tela, celular de verdade e e-mail com serviço real (CONTEXTO, seção 28) |
 | 14 | P5 | pronta | `9e3529b` | não medido | No ar em https://app.funcode.com.br (`docs/PORTAL.md`). Deploy, backup e restauração conferidos na VPS; os outros contêineres ficaram iguais. A volta automática só foi provada no ensaio do PC. Falta: o dono entrar como admin, cópia do backup fora da VPS e e-mail do domínio |
 | 15 | P6 | pronta | git log "P6:" | não medido | **Aguarda o olhar do dono** nas telas. Só em modo de teste, com um Asaas falso: em produção a compra fica desligada e o servidor recusa. Nada foi conferido no Asaas de verdade nem no ambiente de testes dele. Falta: deploy (leva a migração nova), parcelamento, devolução parcial, preço da renovação, revisão jurídica do termo, leitor de tela e celular de verdade (`docs/PORTAL.md`; CONTEXTO, seção 30) |
-| 16 | P7 | a fazer | | | |
+| 16 | P7 | pronta | git log "P7:" | não medido | Matriz automática de rotas e ações: aluno A não abre nada do B, e as áreas da equipe recusam aluno, professor, suspenso e anônimo. Suspender agora vale também para a equipe. **As correções esperam o deploy.** A volta para a versão no ar com o banco já migrado foi ensaiada no PC. Falta: leitor de tela, celular de verdade, e-mail e avisos com serviço real (CONTEXTO, seção 31) |
 | 17 | L1 | a fazer | | | |
 | 18 | L2 | a fazer | | | |
 | 19 | L3 | a fazer | | | |

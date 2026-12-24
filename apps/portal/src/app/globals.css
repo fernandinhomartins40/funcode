@@ -12,6 +12,8 @@
   body { @apply bg-noite font-corpo text-texto antialiased; }
   h1, h2, h3, h4 { @apply font-titulo; letter-spacing: -0.02em; text-wrap: balance; }
   :focus-visible { outline: 3px solid #c9fa45; outline-offset: 2px; }
+  /* No campo de data e hora, o foco fica em uma parte de dentro e a regra acima não vale. */
+  input:is([type="date"], [type="time"]):focus { outline: 3px solid #c9fa45; outline-offset: 2px; }
   ::placeholder { @apply text-fraco; opacity: 1; }
   ::selection { @apply bg-roxo text-white; }
   /* Âncoras não se escondem atrás do topo do celular. */

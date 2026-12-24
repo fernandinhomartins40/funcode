@@ -60,7 +60,7 @@ export default async function MinhaTurma() {
           <section className="painel">
             <h2 className="titulo-painel mb-3">Turmas com inscrições abertas</h2>
             {abertas.length === 0 ? (
-              <p className="text-suave">Nenhuma turma aberta agora. Deixe a sua cidade ao lado para entrar na lista.</p>
+              <p className="text-suave">Nenhuma turma aberta agora. Deixe a sua cidade para entrar na lista.</p>
             ) : (
               <ul className="lista">
                 {abertas.map((t) => (

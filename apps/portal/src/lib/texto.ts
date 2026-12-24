@@ -44,7 +44,7 @@ export const SITUACAO_TURMA = {
 } as const;
 
 export const MODALIDADE = { ONLINE: "Online", PRESENCIAL: "Presencial", HIBRIDA: "Híbrida" } as const;
-export const PAPEL = { ALUNO: "Aluno", INSTRUTOR: "Instrutor", ADMIN: "Admin" } as const;
+export const PAPEL = { ALUNO: "Aluno", INSTRUTOR: "Professor", ADMIN: "Admin" } as const;
 export const PRESENCA = { PRESENTE: "Presente", FALTA: "Falta", JUSTIFICADA: "Falta justificada" } as const;
 
 export const ACAO: Record<string, string> = {

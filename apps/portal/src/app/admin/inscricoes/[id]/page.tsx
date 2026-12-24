@@ -47,7 +47,7 @@ export default async function InscricaoNoAdmin({ params }: { params: Promise<{ i
       ["Lugar", minhas.length ? `Na turma ${minhas.map((t) => t.nome).join(", ")}` : i?.listaDeEspera ? "Na lista de espera" : reservada ? `Vaga guardada até ${horaCheia.format(i!.reservaAte!)}` : "Nenhum"],
       ["Acesso", p.assinatura?.cicloFimEm ? (p.assinatura.status === "ATIVA" ? `Até ${dataCurta(p.assinatura.cicloFimEm)}` : p.assinatura.status === "SUSPENSA" ? "Parado" : "Encerrado") : "Não liberado"],
       ["18 anos", i ? `Confirmado em ${horaCheia.format(i.maioridadeConfirmadaEm)}` : "Sem registro"],
-      ["Aceite", i ? `${horaCheia.format(i.aceiteEm)}, versão ${i.aceiteVersao}` : "Sem registro"],
+      ["Aceite", i ? `${horaCheia.format(i.aceiteEm)}${i.aceiteVersao ? `, versão ${i.aceiteVersao}` : ""}` : "Sem registro"],
     ]],
   ];
 
