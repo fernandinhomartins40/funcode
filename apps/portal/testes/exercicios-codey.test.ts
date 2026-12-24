@@ -2,12 +2,11 @@
 // conteúdo de conteudo/semanas. A "internet" do Codey é um repasse local que o teste derruba e religa.
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { connect, createServer, type Server, type Socket } from "node:net";
 import path from "node:path";
 import { gravarConteudo, lerConteudo } from "@funcode/db/conteudo";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { acoesPublicadas, chamarAcao, navegadorDe } from "./ambiente";
-import { poll, prepararCodey, temCodey } from "./codey-de-teste";
+import { poll, prepararCodey, repasse, temCodey } from "./codey-de-teste";
 
 const semana = lerConteudo()[0]!;
 const ex = (id: string) => semana.exercicios.find((x) => x.id === id)!;
@@ -21,31 +20,6 @@ const errada = (id: string) => {
   const e = ex(id);
   return e.tipo === "caca-ao-erro" ? e.linhaErrada + 1 : e.tipo === "ordene" ? [...e.itens].reverse() : e.opcoes.find((o) => o !== e.correta)!;
 };
-
-function repasse() {
-  const abertas = new Set<Socket>();
-  let ligada = true;
-  let servidor: Server;
-  return {
-    async abrir(alvo: string) {
-      const { port } = new URL(alvo);
-      servidor = createServer((de) => {
-        if (!ligada) return void de.destroy();
-        const para = connect(Number(port), "127.0.0.1");
-        for (const s of [de, para]) abertas.add(s.on("error", () => s.destroy()).on("close", () => abertas.delete(s)));
-        de.pipe(para).pipe(de);
-      });
-      await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
-      return `http://127.0.0.1:${(servidor.address() as { port: number }).port}`;
-    },
-    cortar() {
-      ligada = false;
-      for (const s of abertas) s.destroy();
-    },
-    voltar: () => void (ligada = true),
-    fechar: () => (servidor.close(), abertas.forEach((s) => s.destroy())),
-  };
-}
 
 describe.skipIf(!temCodey)("exercícios entre o Codey e o portal", () => {
   const internet = repasse();

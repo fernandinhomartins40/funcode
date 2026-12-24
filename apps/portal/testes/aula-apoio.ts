@@ -10,6 +10,19 @@ const SENHA = "senha-de-teste-123";
 export async function montarTurma(quantos: number) {
   const amb = await subirAmbiente();
   const banco = new PrismaClient({ datasourceUrl: amb.env.DATABASE_URL });
+  return {
+    amb,
+    banco,
+    ...(await turmaEm(amb, banco, quantos)),
+    parar: async () => {
+      await banco.$disconnect();
+      await amb.parar();
+    },
+  };
+}
+
+/** A mesma turma em um portal que já está de pé. */
+export async function turmaEm(amb: { url: string }, banco: PrismaClient, quantos: number) {
   await gravarConteudo(banco, lerConteudo(), { publicar: true });
   await navegadorDe(amb.url, "molde").json("/api/cadastro", { nome: "Molde", email: "molde@exemplo.test", senha: SENHA, confirmarSenha: SENHA, maior: true });
   const { senhaHash } = await banco.user.findUniqueOrThrow({ where: { email: "molde@exemplo.test" } });
@@ -40,17 +53,5 @@ export async function montarTurma(quantos: number) {
     expect(r.status, JSON.stringify(corpo)).toBe(200);
     return r.json();
   };
-  return {
-    amb,
-    banco,
-    encontro,
-    turma,
-    alunos,
-    entrar,
-    comandoDe,
-    parar: async () => {
-      await banco.$disconnect();
-      await amb.parar();
-    },
-  };
+  return { encontro, turma, alunos, professor, entrar, comandoDe };
 }

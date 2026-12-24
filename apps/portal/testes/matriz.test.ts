@@ -33,6 +33,7 @@ const PUBLICAS = [
   "/api/auth/[...nextauth]",
   "/api/cadastro",
   // Sem sessão de propósito: quem chama é o Codey. A chave do aparelho é a credencial, conferida mais abaixo.
+  "/api/codey/aula",
   "/api/codey/exercicios",
   "/api/codey/parear",
   "/api/codey/passe",
@@ -68,7 +69,7 @@ const ACOES: Record<string, Nivel> = {
 let amb: Awaited<ReturnType<typeof subirAmbiente>>;
 let banco: PrismaClient;
 const quem = {} as Record<"anonimo" | "alunoA" | "alunoB" | "alunoSuspenso" | "professor" | "outroProfessor" | "professorSuspenso" | "adminSuspenso" | "adminProvisorio" | "admin", Navegador>;
-const ids = {} as Record<"A" | "B" | "turma" | "licao" | "pagamento" | "cobranca" | "encontro" | "sessao", string>;
+const ids = {} as Record<"A" | "B" | "turma" | "licao" | "pagamento" | "cobranca" | "encontro" | "sessao" | "missaoDaAula" | "pedido", string>;
 const segredosDeA = ["Aluna Alfa", "alfa@exemplo.test", "(18) 90000-1111", "PC da Alfa", "Projeto da Alfa"];
 const chaves = { A: `fcd_${randomBytes(32).toString("base64url")}`, B: `fcd_${randomBytes(32).toString("base64url")}`, suspenso: `fcd_${randomBytes(32).toString("base64url")}` };
 
@@ -132,7 +133,7 @@ beforeAll(async () => {
   await computador(a.id, "PC da Alfa", chaves.A);
   await computador(b.id, "PC do Beta", chaves.B);
   await computador(suspenso.id, "PC do Suspenso", chaves.suspenso);
-  await banco.missao.create({ data: { id: "s01-m1", versao: 1, semana: 1, ordem: 1, conteudo: { modelo: "pagina", passos: [{}, {}] } } });
+  await banco.missao.create({ data: { id: "s01-m1", versao: 1, semana: 1, ordem: 1, conteudo: { modelo: "pagina", titulo: "missao-reservada", passos: [{}, {}] } } });
   await banco.projetoAluno.create({ data: { userId: a.id, nome: "Projeto da Alfa", tipo: "pagina", progresso: { create: { userId: a.id, missaoId: "s01-m1", versao: 1, passo: 1, feitoEm: new Date() } } } });
   await banco.pushSubscription.create({ data: { userId: a.id, endpoint: "https://fcm.googleapis.com/fcm/send/da-alfa", p256dh: "x", auth: "y" } });
   // Uma aula ao vivo da turma da Alfa, com anotação, resposta e uma votação aberta.
@@ -143,14 +144,17 @@ beforeAll(async () => {
       titulo: "Aula reservada da turma",
       passos: {
         create: [
-          { ordem: 1, titulo: "Pergunta", blocos: { tipo: "votacao", titulo: "Pergunta", blocos: [], votacao: { pergunta: "Pergunta reservada", codigo: null, opcoes: ["um", "dois"], correta: 1, explicacao: "explicacao-reservada" }, notas: ["anotacao-reservada"] } },
+          { ordem: 1, titulo: "Pergunta", blocos: { tipo: "votacao", missao: "s01-m1", titulo: "Pergunta", blocos: [], votacao: { pergunta: "Pergunta reservada", codigo: null, opcoes: ["um", "dois"], correta: 1, explicacao: "explicacao-reservada" }, notas: ["anotacao-reservada"] } },
           { ordem: 2, titulo: "Depois", blocos: { tipo: "ideia", titulo: "Depois", blocos: [{ tipo: "texto", texto: "slide-ainda-nao-visto" }] } },
         ],
       },
     },
   });
   const sessao = await banco.liveSession.create({ data: { scriptId: roteiro.id, meetingId: encontro.id, votacoes: { create: { passo: 1, pergunta: "Pergunta reservada", opcoes: ["um", "dois"] } } } });
-  Object.assign(ids, { encontro: encontro.id, sessao: sessao.id });
+  // A missão dela, com o convite aceito e um pedido de ajuda aberto.
+  const missaoDaAula = await banco.missaoDaAula.create({ data: { liveSessionId: sessao.id, missaoId: "s01-m1", versao: 1, convites: { create: { userId: a.id, resposta: "comecou", respondidoEm: new Date() } } } });
+  const pedido = await banco.pedidoAjuda.create({ data: { userId: a.id, missaoId: "s01-m1", missaoDaAulaId: missaoDaAula.id, passo: 2 } });
+  Object.assign(ids, { encontro: encontro.id, sessao: sessao.id, missaoDaAula: missaoDaAula.id, pedido: pedido.id });
   const cobranca = `pay_teste${randomBytes(9).toString("hex")}`;
   const pagamento = await banco.payment.create({ data: { userId: a.id, valorCentavos: 119_000, descricao: "Fun Code só online", vencimentoEm: new Date(Date.now() + 86_400_000), formaPagamento: "CREDIT_CARD", provedor: "simulado", gatewayId: cobranca, linkPagamento: `/app/inscricao/cartao-de-teste/${cobranca}` } });
   await banco.cobrancaSimulada.create({ data: { id: cobranca, dados: { id: cobranca, status: "PENDING", value: 1190, externalReference: `funcode:${pagamento.id}`, deleted: false } } });
@@ -284,16 +288,17 @@ describe("aula ao vivo", () => {
   const inventada = (resto = "") => `/api/aula/clnaoexiste000000000000000${resto}`;
   const comando = (n: Navegador, caminho: string, extra: object = {}) => n.json(caminho, { acao: "ir", sessao: ids.sessao, de: 1, para: 2, ...extra });
   const voto = (n: Navegador, caminho: string) => n.json(caminho, { sessao: ids.sessao, passo: 1, opcao: 0, userId: ids.A });
+  const ajuda = (n: Navegador, caminho: string, pedir: boolean) => n.json(caminho, { missao: ids.missaoDaAula, pedir, userId: ids.A });
   const retratoDaAula = async () => {
     const r = await retrato();
-    return [r.live_sessions, r.votacoes, r.votos];
+    return [r.live_sessions, r.votacoes, r.votos, r.missoes_da_aula, r.convites_missao, r.pedidos_ajuda];
   };
 
   test("cada rota e cada comando recusam quem não é da aula, sem dizer que ela existe", async () => {
     const antes = await retratoDaAula();
-    const acoes = ["comecar", "ir", "abrir-votacao", "encerrar-votacao", "encerrar"];
+    const acoes = ["comecar", "ir", "abrir-votacao", "encerrar-votacao", "abrir-missao", "fechar-missao", "atender", "encerrar"];
     const esperado = {
-      // aluno, voto, professor e telão
+      // aluno, voto e ajuda, professor e telão
       anonimo: [401, 401, 401, 401],
       alunoB: [404, 404, 404, 404],
       alunoSuspenso: [403, 403, 404, 404],
@@ -319,11 +324,13 @@ describe("aula ao vivo", () => {
         }
       }
       if (votar >= 0) expect((await voto(n, api("/voto"))).status, `${nome} votando`).toBe(votar);
-      if (prof !== 200) for (const acao of acoes) expect((await comando(n, api("/professor"), { acao, semana: 1, passo: 1 })).status, `${nome} manda ${acao}`).toBe(prof);
+      if (votar >= 0) for (const pedir of [true, false]) expect((await ajuda(n, api("/ajuda"), pedir)).status, `${nome} e a ajuda`).toBe(votar);
+      if (prof !== 200) for (const acao of acoes) expect((await comando(n, api("/professor"), { acao, semana: 1, passo: 1, pedido: ids.pedido })).status, `${nome} manda ${acao}`).toBe(prof);
     }
     // Formulário de outro site (sem JSON) não vale nem com a sessão certa.
     expect((await quem.professor.pedir(api("/professor"), { method: "POST", body: new URLSearchParams({ acao: "encerrar", sessao: ids.sessao }) })).status).toBe(400);
     expect((await quem.alunoA.pedir(api("/voto"), { method: "POST", body: new URLSearchParams({ sessao: ids.sessao, passo: "1", opcao: "0" }) })).status).toBe(400);
+    expect((await quem.alunoA.pedir(api("/ajuda"), { method: "POST", body: new URLSearchParams({ missao: ids.missaoDaAula, pedir: "true" }) })).status).toBe(400);
     expect(await retratoDaAula()).toEqual(antes);
   });
 
@@ -344,6 +351,22 @@ describe("aula ao vivo", () => {
     }
   });
 
+  test("o professor vê a missão, o passo e a situação, e mais nada do aluno", async () => {
+    const estado = await (await quem.professor.pedir(api("/professor"))).json();
+    expect(estado.missao).toEqual({
+      id: ids.missaoDaAula,
+      missao: "s01-m1",
+      titulo: "missao-reservada",
+      total: 2,
+      aberta: true,
+      alunos: [{ nome: "Aluna Alfa", situacao: "fazendo", passo: 2, parado: null, ajuda: { id: ids.pedido, passo: 2, ha: 0 } }],
+    });
+    const tudo = JSON.stringify(estado) + (await (await quem.professor.pedir(`/professor/aula/${ids.encontro}`, { headers: { RSC: "1" } })).text());
+    for (const s of ["PC da Alfa", "Projeto da Alfa", "alfa@exemplo.test", ids.A]) expect(tudo).not.toContain(s);
+    // O telão, que a sala inteira vê, não mostra quem travou.
+    expect(await (await quem.professor.pedir(`/professor/aula/${ids.encontro}/telao`, { headers: { RSC: "1" } })).text() + (await (await quem.professor.pedir(api("/telao"))).text())).not.toContain("Aluna Alfa");
+  });
+
   test("o voto é de quem está na sessão, e o comando não vale para a aula de outro encontro", async () => {
     expect((await voto(quem.alunoA, api("/voto"))).status).toBe(200);
     expect(await banco.voto.findMany({ select: { userId: true } })).toEqual([{ userId: ids.A }]);
@@ -352,9 +375,11 @@ describe("aula ao vivo", () => {
     const curso = await banco.course.findUniqueOrThrow({ where: { slug: "fun-code" } });
     const dele = await banco.cohort.create({ data: { nome: "Turma do outro", courseId: curso.id, instrutorId: outro.id, encontros: { create: { ordem: 1, data: new Date() } } }, include: { encontros: true } });
     const antes = await banco.liveSession.findUniqueOrThrow({ where: { id: ids.sessao } });
-    for (const acao of ["ir", "encerrar-votacao", "encerrar"]) expect((await comando(quem.outroProfessor, `/api/aula/${dele.encontros[0]!.id}/professor`, { acao, passo: 1 })).status).toBe(200);
+    for (const acao of ["ir", "encerrar-votacao", "abrir-missao", "fechar-missao", "atender", "encerrar"]) expect((await comando(quem.outroProfessor, `/api/aula/${dele.encontros[0]!.id}/professor`, { acao, passo: 1, pedido: ids.pedido })).status).toBe(200);
     expect(await banco.liveSession.findUniqueOrThrow({ where: { id: ids.sessao } })).toEqual(antes);
     expect(await banco.votacao.count({ where: { encerradaEm: null } })).toBe(1);
+    expect(await banco.missaoDaAula.count({ where: { fechadaEm: null } })).toBe(1);
+    expect(await banco.pedidoAjuda.count({ where: { atendidoEm: null, canceladoEm: null } })).toBe(1);
   });
 
   test("quem sai da turma perde a aula e o resumo", async () => {
@@ -375,8 +400,11 @@ describe("rotas do Codey", () => {
   const com = (chave: string | null, init: RequestInit = {}): RequestInit => ({ ...init, headers: { "Content-Type": "application/json", ...(chave && { Authorization: `Bearer ${chave}` }) } });
 
   test("sem chave, com chave errada ou só com a sessão do portal, ninguém passa", async () => {
+    const pedirAjuda = JSON.stringify({ versao: 1, tipo: "pedir-ajuda", convite: ids.missaoDaAula, passo: 1 });
     for (const n of ["anonimo", "alunoA", "admin"] as const) {
       for (const chave of [null, "x", `fcd_${"a".repeat(43)}`]) {
+        expect((await quem[n].pedir("/api/codey/aula", com(chave))).status, n).toBe(401);
+        expect((await quem[n].pedir("/api/codey/aula", com(chave, { method: "POST", body: pedirAjuda }))).status, n).toBe(401);
         expect((await quem[n].pedir("/api/codey/progresso", com(chave))).status, n).toBe(401);
         expect((await quem[n].pedir("/api/codey/progresso", com(chave, { method: "POST", body: JSON.stringify(passo) }))).status, n).toBe(401);
       }
