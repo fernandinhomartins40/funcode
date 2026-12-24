@@ -83,7 +83,7 @@ export async function subirAmbiente(extra: Record<string, string> = {}) {
   const parar = async () => {
     servidor.kill();
     await pararBanco();
-    rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    rmSync(pasta, { recursive: true, force: true, maxRetries: 15, retryDelay: 500 }); // com o PC cheio, o Windows demora a soltar os arquivos do banco
   };
   for (let i = 0; i < 120; i++) {
     if (await fetch(`${url}/api/health`).then((r) => r.ok, () => false)) {
