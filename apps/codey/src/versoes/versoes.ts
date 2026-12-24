@@ -230,7 +230,7 @@ export function criarVersoes(d: DepsVersoes) {
         const achados = await conferirConteudo(r, await comparar(r, base, alvo));
         if (achados.length) throw barrado(achados, "Ele está na versão antiga, e voltar traria o segredo de novo. Nada mudou.");
         const frase = `Volta para: ${texto(await r.limpo(["rev-list", "--max-count=1", "--no-commit-header", "--format=%s", alvoId]))}`.slice(0, 200);
-        const guardou = await guardar(r, c, foto, base, `Antes de voltar para: ${frase.slice(13)}`);
+        const guardou = await guardar(r, c, foto, base, `Antes de voltar para: ${frase.slice(12)}`);
         // Igual à última versão (só desfez o que não estava salvo): não há versão nova a criar.
         const criou = (await comparar(r, base, alvo)).some((i) => !(i.caminho === ".gitignore" && !itens.length));
         let novo: string | undefined;

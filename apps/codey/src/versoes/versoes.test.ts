@@ -98,7 +98,7 @@ test("voltar guarda o que não estava salvo, com arquivo novo, não toca no .env
   assert.equal(git(pasta, "rev-parse", "HEAD~1"), segunda);
   assert.equal(e.resumo!.total, 0);
   assert.equal(git(pasta, "status", "--porcelain"), "");
-  assert.equal(e.guardados.length, 1);
+  assert.deepEqual(e.guardados.map((x) => x.frase), ["Antes de voltar para: Primeira"]);
   await v.trazer("p", e.guardados[0]!.id);
   assert.deepEqual(conteudo(pasta), antes, "o guardado traz tudo de volta, byte a byte");
   assert.equal((await v.estado("p")).versoes.length, 3, "trazer não cria versão");

@@ -177,10 +177,133 @@ h1, h2 { text-wrap: balance; }
 .abas-lista { display: flex; align-self: flex-start; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 99px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
 .abas-lista button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--c-ink2); font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .abas-lista button[aria-selected="true"] { background: var(--lima); color: var(--noite); font-weight: 600; }
-.historico ol { margin: 0 0 12px; padding: 0; list-style: none; }
-.historico li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--c-line); font-size: 14px; overflow-wrap: anywhere; }
-.historico li time { flex: none; width: 5ch; color: var(--c-ink3); font-variant-numeric: tabular-nums; }
-.historico > p { margin: 0 0 8px; font-size: 14px; color: var(--c-ink2); }
+.atividade { margin: 0; padding: 0; list-style: none; }
+.atividade li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--c-line); font-size: 14px; overflow-wrap: anywhere; }
+.atividade li time { flex: none; width: 5ch; color: var(--c-ink3); font-variant-numeric: tabular-nums; }
+
+/* Histórico: o que falta salvar, o GitHub e a linha das versões. */
+.historico { display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; }
+.historico p { margin: 0; }
+.historico h2 { margin: 0; font: 600 22px/1.25 "Sora", sans-serif; letter-spacing: -.02em; }
+.historico h3 { margin: 0; font: 600 16px/1.35 "Sora", sans-serif; }
+.historico h3:focus-visible { outline: none; }
+.historico-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.historico-nada { font-size: 14px; color: var(--c-ink2); }
+.historico code { padding: 1px 6px; border-radius: 6px; background: rgba(9, 7, 24, .55); font-size: 12.5px; overflow-wrap: anywhere; }
+.versoes { display: flex; flex-direction: column; gap: 14px; }
+.versoes-painel { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 20px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+:where(.versoes-painel) p { font-size: 14px; line-height: 1.5; color: var(--c-ink2); }
+.versoes-painel label { font-size: 13px; color: var(--c-ink2); }
+.versoes-painel form { display: flex; flex-direction: column; gap: 8px; }
+.versoes-painel .campo { width: 100%; min-height: 44px; font-size: 15px; }
+.versoes-painel .campo[aria-invalid="true"] { border-color: var(--err); }
+.versoes-painel > label { margin-top: 4px; }
+.versoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.versoes-linha .campo { flex: 1 1 210px; width: auto; min-width: 0; }
+.versoes-linha .botao, .versoes-botoes .botao, .github-repo .botao { min-height: 44px; white-space: nowrap; }
+.versoes-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.versoes-botoes .ligacao { align-self: center; min-height: 44px; padding: 0 8px; }
+.versoes-arquivos { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.versoes-arquivos li { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; font-size: 14px; }
+.historico .como { flex: none; width: 72px; padding: 2px 0; border-radius: 99px; background: rgba(255, 255, 255, .08); color: var(--c-ink2); font-size: 11.5px; font-weight: 600; text-align: center; }
+.historico .como.novo { background: var(--done-bg); color: var(--done); }
+.historico .como.apagado { background: var(--err-bg); color: var(--err); }
+.historico .caminho { min-width: 0; overflow-wrap: anywhere; }
+.versoes-painel .versoes-testes { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; font-size: 13.5px; line-height: 1.5; cursor: pointer; }
+.versoes-testes input { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--lima); }
+.versoes-em-dia { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 20px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; color: var(--c-ink2); }
+.versoes-em-dia svg { flex: none; color: var(--done); }
+.versoes-recado { display: flex; align-items: flex-start; gap: 12px; scroll-margin-block: 80px 16px; padding: 14px 18px; border-radius: 18px; background: var(--need-bg); font-size: 14px; line-height: 1.5; }
+.versoes-recado > svg { flex: none; margin-top: 1px; color: var(--need); }
+.versoes-recado.bom { background: var(--done-bg); }
+.versoes-recado.bom > svg { color: var(--done); }
+.versoes-recado.segredo { background: var(--err-bg); box-shadow: inset 0 0 0 1px rgba(255, 138, 130, .45); }
+.versoes-recado.segredo > svg { color: var(--err); }
+.versoes-recado > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.versoes-recado ul { display: flex; flex-direction: column; gap: 8px; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.versoes-recado li { overflow-wrap: anywhere; }
+.versoes-recado li span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--c-ink2); font-size: 13px; }
+.versoes-aviso { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--need-bg); }
+.versoes-aviso svg { flex: none; margin-top: 3px; color: var(--need); }
+.versoes-aviso.bom { background: var(--done-bg); }
+.versoes-aviso.bom svg { color: var(--done); }
+.versoes-painel .versoes-erro { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--err); font-size: 13.5px; }
+.versoes-erro a { color: var(--c-ink); }
+.versoes-vazio { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px; text-align: center; }
+.versoes-vazio img { width: 120px; height: auto; }
+.versoes-vazio p { max-width: 48ch; font-size: 14px; line-height: 1.5; color: var(--c-ink2); }
+.versoes-vazio .versoes-botoes { justify-content: center; margin-top: 4px; }
+.versoes-lendo { display: flex; flex-direction: column; gap: 14px; }
+.versoes-lendo i { height: 74px; border-radius: 20px; background: var(--panel); animation: versoes-lendo 1.4s ease-in-out infinite; }
+.versoes-lendo i:first-of-type { height: 170px; }
+@keyframes versoes-lendo { 50% { opacity: .45; } }
+.github header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.github-conta { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--c-ink3); overflow-wrap: anywhere; }
+.github-repo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.github-repo > div { min-width: 0; }
+.github-repo a { font-weight: 600; font-size: 15px; color: var(--c-ink); overflow-wrap: anywhere; text-underline-offset: 3px; }
+.github-repo a svg { display: inline; vertical-align: -2px; }
+.github-criar { gap: 14px !important; }
+.github-criar > div:first-of-type { display: flex; flex-direction: column; gap: 6px; }
+.github-criar fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.github-criar legend { margin-bottom: 6px; padding: 0; font-size: 13px; color: var(--c-ink2); }
+.github-criar fieldset label { position: relative; display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); line-height: 1.45; cursor: pointer; }
+.github-criar fieldset label:hover { border-color: var(--line-strong); }
+.github-criar fieldset label.marcada { border-color: var(--lima); background: var(--raised); }
+.github-criar fieldset label:has(:focus-visible) { outline: 2px solid var(--lima); outline-offset: 2px; }
+.github-criar fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.github-criar fieldset svg { flex: none; margin-top: 1px; }
+.github-criar fieldset .marcada svg { color: var(--lima); }
+.github-criar fieldset b { display: block; font-size: 14.5px; color: var(--c-ink); }
+.github-codigo { display: flex; flex-direction: column; gap: 14px; }
+.github-codigo-topo { display: flex; align-items: center; gap: 14px; }
+.github-codigo-topo > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.github-codigo-topo img { flex: none; width: 84px; height: auto; margin-block: -6px; }
+.versoes-painel .github-letras { padding: 14px 8px; border-radius: 16px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--c-ink); font: 700 clamp(27px, 8vw, 36px)/1.2 "Sora", sans-serif; letter-spacing: .1em; text-align: center; white-space: nowrap; user-select: all; }
+.versoes-painel .github-espera { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--c-ink3); }
+.github-espera svg { flex: none; animation: portal-gira 2.4s linear infinite; }
+.versoes-painel .github-espera.ruim { color: var(--need); }
+.versoes-titulo { display: flex; align-items: center; gap: 8px; }
+.historico h3.versoes-titulo { margin: 8px 0 4px; }
+.versoes-titulo + .guia-nota { margin-bottom: 4px; }
+.versoes-lista { margin: 0; padding: 0; list-style: none; }
+.versoes-lista li { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0 12px 26px; }
+/* A linha que liga as versões: cheia é a que já está no GitHub. */
+.versoes-lista li::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.versoes-lista li:first-child::before { top: 20px; }
+.versoes-lista li:last-child::before { bottom: calc(100% - 20px); }
+.versoes-lista li::after { content: ""; position: absolute; left: 1px; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.versoes-lista li.enviada::after { background: var(--lima); box-shadow: none; }
+.versoes-lista.guardados li { padding-left: 0; }
+.versoes-lista.guardados li::before, .versoes-lista.guardados li::after { content: none; }
+.versoes-lista.guardados li + li { border-top: 1px solid var(--c-line); }
+.versao-frase { flex: 1 1 230px; min-width: 0; }
+.versao-frase b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.versao-quando { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12.5px; color: var(--c-ink3); }
+.versao-quando em { padding: 0 8px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--c-ink2); font-style: normal; font-weight: 600; font-size: 11.5px; }
+.no-github { display: inline-flex; align-items: center; gap: 4px; }
+.versao-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.versao-acoes .botao { min-height: 36px; padding: 0 13px; font-size: 13px; white-space: nowrap; }
+.versao-acoes [aria-expanded="true"] svg { rotate: 180deg; }
+.versao-confirma { flex: 1 1 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--raised); font-size: 14px; line-height: 1.5; }
+.versao-mudancas { flex: 1 1 100%; min-width: 0; }
+.versao-mudancas details { border-radius: 12px; }
+.versao-mudancas summary { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 13.5px; cursor: pointer; list-style: none; }
+.versao-mudancas summary::-webkit-details-marker { display: none; }
+.versao-mudancas summary:hover .caminho { text-decoration: underline; text-underline-offset: 3px; }
+.versao-mudancas pre { max-height: 320px; margin: 2px 0 8px; padding: 10px 0; overflow: auto; border-radius: 12px; background: #0d0a1f; font: 12.5px/1.6 var(--font-mono); font-variant-ligatures: none; }
+.versao-mudancas pre i { display: inline-block; width: 2ch; font-style: normal; }
+.versao-mudancas pre span { display: block; width: max-content; min-width: 100%; padding: 0 12px; }
+.versao-mudancas pre .entrou { background: rgba(201, 250, 69, .12); color: #e2ff9b; }
+.versao-mudancas pre .saiu { background: rgba(255, 138, 130, .13); color: #ffbdb8; }
+.versao-mudancas pre hr { margin: 6px 0; border: 0; border-top: 1px dashed var(--line-strong); }
+@media (max-width: 560px) {
+  .versoes-painel { padding: 16px 14px; }
+  .versoes-linha .botao, .versoes-botoes .botao, .github-repo .botao { flex: 1 1 auto; }
+  .versao-acoes { flex: 1 1 100%; }
+  .versao-acoes .botao { flex: 1 1 auto; min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) { .github-espera svg, .versoes-lendo i { animation: none; } }
 
 /* Projeto de verdade: o guia à esquerda e, no lugar da conversa, as outras vistas. */
 .oficina-projeto { display: flex; flex: 1; min-height: 0; }
@@ -405,6 +528,9 @@ h1, h2 { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .portal-espera svg { animation: none; } }
 
 /* ---------- Oficina do projeto: prévia, Painel e Código ---------- */
+/* O Histórico rola inteiro, começando logo abaixo do nome do projeto. */
+.vista.vista-historico { margin-top: var(--cabeca, 60px); padding-top: 14px; }
+.versoes .ligacao { padding: 0; }
 .vista:is(.vista-previa, .vista-painel, .vista-codigo) { display: flex; flex-direction: column; padding: calc(var(--cabeca, 60px) + 10px) 14px 4px; overflow: hidden; container: oficina / size; }
 .vista:focus-visible { outline-offset: -3px !important; }
 .oficina-grade { display: grid; flex: 1; min-height: 0; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }

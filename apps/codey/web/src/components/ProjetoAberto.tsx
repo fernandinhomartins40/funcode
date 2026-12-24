@@ -148,8 +148,8 @@ export function ProjetoAberto({
   const pedidos = p.agentes.flatMap((x) => x.permissoes.map((pedido) => ({ x, pedido })));
   const primeiro = primeiroPedido(p, a.provedor)?.pedido.id;
   const pedido = pedidos.find((q) => q.pedido.id === primeiro) ?? pedidos[0];
-  // Fora da conversa, a esfera também vai para o lado e a vista ocupa o espaço que abriu.
-  const ferramenta = vista === "previa" || vista === "painel" || vista === "codigo";
+  // Fora da conversa, a esfera fica pequena, no canto, e a vista ocupa o espaço que abriu.
+  const ferramenta = vista !== "conversa";
   const conversando = vista !== "conversa" || linha.length > 0 || p.agentes.some((x) => ["erro", "pausado_limite", "em_espera"].includes(x.status));
   const naGaveta = gaveta && typeof gaveta === "object" ? p.agentes.find((x) => x.provedor === gaveta.ia) : undefined;
 

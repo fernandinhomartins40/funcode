@@ -151,3 +151,11 @@ test("gaveta aberta: o Tab dá a volta dentro dela", async () => {
   const { voltaDoFoco } = await vite.ssrLoadModule("/src/lib/foco.ts");
   assert.deepEqual([voltaDoFoco(3, 2, false), voltaDoFoco(3, 0, true), voltaDoFoco(3, 1, false), voltaDoFoco(3, -1, false), voltaDoFoco(0, -1, false)], [0, 2, undefined, 0, undefined]);
 });
+
+test("segredo barrado: a tela diz arquivo, linha e o que fazer, e avisa quem usa leitor de tela", async () => {
+  const { RecadoNaTela } = await vite.ssrLoadModule("/src/components/Historico.tsx");
+  const achados = [{ arquivo: "app.js", linha: 3, tipo: "senha", amostra: "ab••••••" }];
+  const recado = { tom: "ruim", texto: "Achei 1 segredo no projeto. A versão não foi salva.", achados, pedido: { rotulo: "Pedir para a IA tirar", texto: "x" } };
+  const html = renderToStaticMarkup(createElement(RecadoNaTela, { recado, onPedir: nada }));
+  for (const t of ['role="alert"', "app.js", "linha 3", "ab••••••", "Tire do arquivo", "codey: nao e segredo", "Pedir para a IA tirar"]) assert.ok(html.includes(t), t);
+});

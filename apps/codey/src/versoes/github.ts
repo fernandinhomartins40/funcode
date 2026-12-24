@@ -20,14 +20,14 @@ export interface DepsGithub {
 
 const FRASES: Record<Exclude<Envio["situacao"], "enviado" | "segredo">, string> = {
   "ja-estava": "O GitHub já tem todas as versões.",
-  "sem-login": "Entre no GitHub para enviar. As versões estão salvas neste computador.",
+  "sem-login": "Entre no GitHub para enviar.",
   "sem-repositorio": "Este projeto ainda não tem um repositório no GitHub.",
-  "sem-internet": "Não consegui falar com o GitHub. As versões estão salvas neste computador: envie quando a internet voltar.",
+  "sem-internet": "Não consegui falar com o GitHub. Envie quando a internet voltar.",
   "sem-permissao": "O GitHub não deixou o Codey gravar neste repositório. Dê acesso a ele e envie de novo.",
   "nao-achei": "Não achei este repositório com a sua conta. Confira o endereço e se o Codey tem acesso a ele.",
   "github-na-frente": "O GitHub tem versões que este computador não tem. Não enviei nada, para não apagar o que está lá. Peça à IA para juntar as duas partes e envie de novo.",
   "github-recusou": "O GitHub recusou o envio.",
-  falhou: "O envio não terminou. As versões estão salvas neste computador. Tente de novo.",
+  falhou: "O envio não terminou. Tente de novo.",
 };
 const deu = (situacao: keyof typeof FRASES, texto = FRASES[situacao]): Envio => ({ situacao, texto });
 
