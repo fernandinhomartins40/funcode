@@ -680,3 +680,45 @@ No Windows, trocar um arquivo pelo novo falha se outro programa estiver lendo o 
 
 - Criar o banco de teste levou de 10 a 74 s neste PC, e com ele cheio a pasta temporária demora a ser solta (EBUSY). O caso "compra desligada" ganhou limite de 300 s e a limpeza insiste mais. Falha dessas no PC: repetir com ele livre e conferir a rodada do GitHub.
 - O teste que procura o token do GitHub vazado agora segura o envio até ele ser visto; antes, com o PC cheio, a conferência podia nem rodar.
+
+## 43. Missão da aula no Codey (A2)
+
+**Como ficou**
+
+- No slide de missão, o professor clica em **Abrir para a turma**. O Codey de cada aluno mostra um convite: Começar ou Agora não. Nada é criado, aberto ou executado sem o clique, e depois dele o caminho é o de sempre (escolher ou criar o projeto).
+- **Caminho escolhido: HTTP do portal, sem a ponte.** O Codey pergunta em `GET /api/codey/aula`, com a chave do aparelho: a cada 5 s com a aula no ar e a cada 15 s sem ela, com sorteio e 304. Motivos: quem conecta depois recebe sem reenvio; encerrar retira o convite sozinho; a regra de acesso fica em um lugar só (`apps/portal/src/server/missao-da-aula.ts`); o professor não ganha nenhum comando na ponte, onde só o próprio aluno alcança os computadores dele; e o Codey antigo nem pergunta.
+- O passo vem da fila de progresso que já existia. O painel não pede nada novo ao Codey.
+- **Começar** grava no portal antes de abrir. Missão fechada, aula encerrada ou vencida, outra turma ou convite inventado dão a mesma recusa (404), e o cartão diz "O professor já fechou esta missão. Nada foi aberto.".
+
+**Quem recebe:** aluno da turma daquele encontro, conta ativa, senha provisória já trocada e chave valendo. Sair da turma tira na hora o convite, a ajuda e a linha no painel.
+
+**O que passa a ir para a nuvem:** a resposta ao convite, a hora em que ele chegou e, na ajuda, o número do passo. O contrato (`missao-da-aula.ts`) recusa qualquer outro campo.
+
+**O que o professor vê:** nome do aluno, passo, situação e pedido de ajuda. As consultas não leem nome do projeto, links nem nome do computador. O telão não mostra nada disso.
+
+**Situações do painel**
+
+- **Travado:** pediu ajuda, ou começou e está há 10 minutos ou mais sem fechar um passo (`PARADO_MIN`). Conta a hora em que o passo chegou ao portal, não o relógio do computador do aluno.
+- **Terminou:** todos os passos feitos. Quem já tinha terminado e clica em Começar volta ao passo 1, porque o Codey abre um projeto novo.
+- **Convite na tela**, **Agora não** e **Codey não conectado** (o convite não chegou a nenhum computador).
+
+**Decisões (o dono pode rever)**
+
+- Uma missão aberta de cada vez. Abrir outra fecha a anterior. Fechar ou encerrar a aula cancela os pedidos de ajuda abertos; quem começou continua no próprio ritmo.
+- Quem recusou ainda pode começar por **Missões**. Quem começou em um computador não recusa pelo outro.
+- Pedido de ajuda sem internet não fica guardado: a tela diz que não saiu. Chegar meia hora depois não ajudaria.
+- O aluno também pede ajuda pelo celular, na tela da aula. O passo sai do progresso, não do que o celular disser.
+- O convite não toma o foco de quem está escrevendo.
+
+**Achado no caminho:** passo que falhava por falta de internet, sem a ponte cair junto, só era reenviado na ronda de 5 minutos. O professor veria um aluno parado à toa. Agora ele vai assim que o portal volta a responder.
+
+**Encaixes**
+
+- **A3:** ensaiar com a turma toda e o Codey instalado.
+- **V1 a V5:** só a semana 1 tem missão. Com a missão no conteúdo e em `aula.json`, o botão aparece sozinho.
+- **Z2:** portal primeiro, instalador depois. Codey com catálogo mais velho que o portal mostra "Este Codey ainda não tem esta missão", e o professor continua vendo "Convite na tela".
+- `CODEY_DE_TESTE` aponta os testes de ponta a ponta para outra cópia do app, para conferir um Codey antigo.
+
+**Limites:** 90 pedidos por minuto por computador e 3000 por endereço de rede, contados em um contêiner só. O professor pode levar até uns 5 s para ver uma mudança, e o Codey até uns 17 s para notar que a aula começou.
+
+**Não testado:** app instalado (Electron), turma e rede de verdade, leitor de tela e produção.

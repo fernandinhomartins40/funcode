@@ -115,6 +115,10 @@ Tem migração nova (`20261230000000_aula_ao_vivo`, só acrescenta uma coluna) e
 
 O endereço que aparece no telão sai de `PUBLIC_APP_URL`. Mudou um texto de `conteudo/semanas`, rodar o seed de novo: nasce um roteiro novo, e aula em andamento ou já dada continua com o antigo. O teste longo dos 30 celulares roda no PC: `pnpm --filter @funcode/portal build` e `pnpm --filter @funcode/portal aula:longa` (uns 5 minutos).
 
+### Instalar a A2 (missão da aula)
+
+Tem migração nova (`20261231000000_missao_da_aula`: duas tabelas e duas colunas opcionais) e nenhuma chave nova. Basta `gh workflow run deploy-portal.yml`. Não precisa de seed (os slides da A1 já dizem qual é a missão), nem de mexer na ponte ou no SQL dela. O convite só aparece em Codey com esta versão; o antigo continua igual, sem convite. Publicar o portal antes do instalador.
+
 **O que a volta não desfaz:** a migração. A versão anterior roda com o banco novo. Por isso toda migração precisa servir às duas versões: primeiro acrescentar e, só em um deploy seguinte, remover.
 
 **Migração que falhou** bloqueia os próximos deploys, até ser marcada como desfeita. Olhar o `deploy.log`, corrigir no repositório e rodar com o SHA que falhou:

@@ -78,7 +78,8 @@ Código em `apps/codey/src/portal`. Tudo é validado de novo no PC, mesmo vindo 
 - **`mandar-mensagem`:** vira texto puro (`@` vira `(arroba)` e a mensagem ganha uma abertura), para `@arquivo`, `/comando`, `!` e `#` não valerem nada no CLI. O turno que nasce dela sempre pede permissão para comandos, mesmo com "sem pedir permissão" ou "Sempre neste projeto" ligados no PC, e o que roda código ou instala pacote só se autoriza no computador. Arquivo comum do projeto a IA muda sem perguntar.
 - **`responder-pedido`:** vale só para o pedido que está esperando no projeto aberto. Negar sempre pode. Autorizar, só se tudo apareceu no resumo e o resumo, refeito na hora, continua igual; se mudou, o pedido volta à tela com o texto novo.
 - **`parar`:** só o projeto aberto.
-- **`abrir-missao`:** pergunta ao aluno no PC. Nada abre sozinho.
+- **`abrir-missao`:** pergunta ao aluno no PC. Nada abre sozinho. Só o próprio aluno manda; a missão que o professor abre na aula não passa pela ponte.
+- **Missão da aula (A2), por HTTP:** `GET /api/codey/aula` diz se há aula e qual missão foi aberta (id e versão, sem texto). `POST` na mesma rota leva `resposta-ao-convite` (`comecou` ou `recusou`), `pedir-ajuda` (só o passo) ou `cancelar-ajuda`. 404: não vale mais, ou nunca valeu. Contrato em `missao-da-aula.ts`; por que não a ponte: CONTEXTO, seção 43.
 - **`passo-feito`:** fila em disco, enviada pela rota HTTP. Cada passo guarda a `conta` conectada quando foi feito e só sobe para ela; feito sem conta nenhuma, vai para a primeira que conectar. O motor de missões (E1) chama `POST /api/portal/passo` no servidor local.
 
 Endereços do portal e da ponte são fixos no código. A troca para teste só aceita `127.0.0.1`.
