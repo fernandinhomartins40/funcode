@@ -58,6 +58,7 @@ model User {
   progressoMissoes  ProgressoMissao[]
   votos             Voto[]
   pedidosAjuda      PedidoAjuda[]
+  convitesMissao    ConviteMissao[]
   paginaFamilia     PaginaFamilia?
   inscricoes        Inscricao[]
   modulosExtras     ModuloExtra[]
@@ -694,9 +695,45 @@ model LiveSession {
   script   LessonScript   @relation(fields: [scriptId], references: [id], onDelete: Cascade)
   meeting  CohortMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
   votacoes Votacao[]
+  missoes  MissaoDaAula[]
 
   @@index([meetingId, encerradaEm])
   @@map("live_sessions")
+}
+
+/// A missão que o professor abriu para a turma. Um índice do banco (na migração) garante uma aberta por aula.
+model MissaoDaAula {
+  id            String    @id @default(cuid())
+  liveSessionId String
+  missaoId      String
+  versao        Int
+  abertaEm      DateTime  @default(now())
+  fechadaEm     DateTime?
+
+  sessao   LiveSession     @relation(fields: [liveSessionId], references: [id], onDelete: Cascade)
+  missao   Missao          @relation(fields: [missaoId], references: [id], onDelete: Cascade)
+  convites ConviteMissao[]
+  pedidos  PedidoAjuda[]
+
+  @@unique([liveSessionId, missaoId])
+  @@map("missoes_da_aula")
+}
+
+/// O convite na tela de um aluno. A linha nasce quando o Codey dele o recebe.
+model ConviteMissao {
+  missaoDaAulaId String
+  userId         String
+  recebidoEm     DateTime  @default(now())
+  /// `comecou` ou `recusou`.
+  resposta       String?
+  respondidoEm   DateTime?
+
+  missaoDaAula MissaoDaAula @relation(fields: [missaoDaAulaId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([missaoDaAulaId, userId])
+  @@index([userId])
+  @@map("convites_missao")
 }
 
 model Votacao {
@@ -827,6 +864,8 @@ model Missao {
   conteudo  Json
   arquivada Boolean @default(false)
 
+  aulas MissaoDaAula[]
+
   @@unique([semana, ordem])
   @@map("missoes")
 }
@@ -851,17 +890,22 @@ model ProgressoMissao {
   @@map("progresso_missoes")
 }
 
+/// Só a missão e o passo. Nunca texto, conversa ou arquivo. Um aberto por aluno em cada missão da aula (índice na migração).
 model PedidoAjuda {
-  id         String    @id @default(cuid())
-  userId     String
-  missaoId   String
-  passo      Int
-  abertoEm   DateTime  @default(now())
-  atendidoEm DateTime?
+  id             String    @id @default(cuid())
+  userId         String
+  missaoId       String
+  missaoDaAulaId String?
+  passo          Int
+  abertoEm       DateTime  @default(now())
+  atendidoEm     DateTime?
+  canceladoEm    DateTime?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missaoDaAula MissaoDaAula? @relation(fields: [missaoDaAulaId], references: [id], onDelete: Cascade)
 
   @@index([atendidoEm])
+  @@index([missaoDaAulaId, userId])
   @@map("pedidos_ajuda")
 }
 
