@@ -59,12 +59,13 @@ test("pasta repetida ganha número, e a que existe não é tocada", () => {
 test("modelo: copia, não escreve por cima e não sai da pasta", () => {
   const pasta = nova();
   assert.equal(temModelo("pagina"), true);
-  assert.equal(temModelo("jogo-nave"), false, "chega na E2");
-  copiarModelo("quiz", pasta, { quiz: { "src/app.js": "1" } });
+  assert.equal(temModelo("jogo-nave"), true);
+  assert.equal(temModelo("mundo-3d"), false, "ainda não existe");
+  copiarModelo("quiz", pasta, { "src/app.js": "1" });
   assert.equal(readFileSync(join(pasta, "src", "app.js"), "utf8"), "1");
-  assert.throws(() => copiarModelo("quiz", pasta, { quiz: { "src/app.js": "2" } }), /EEXIST/);
-  assert.throws(() => copiarModelo("quiz", pasta, { quiz: { "../fora.js": "2" } }));
-  assert.throws(() => copiarModelo("jogo-nave", pasta), /ainda não existe/);
+  assert.throws(() => copiarModelo("quiz", pasta, { "src/app.js": "2" }), /EEXIST/);
+  assert.throws(() => copiarModelo("quiz", pasta, { "../fora.js": "2" }));
+  assert.throws(() => copiarModelo("mundo-3d", pasta), /ainda não existe/);
 });
 
 test("arquivo-contem: só texto, só dentro do projeto, com limite de tamanho", async () => {

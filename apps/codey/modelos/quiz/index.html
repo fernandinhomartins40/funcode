@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main>
+    <!-- O começo -->
+    <section id="inicio">
+      <h1 id="titulo"></h1>
+      <p id="resumo"></p>
+      <button id="comecar" type="button" class="principal">Começar</button>
+    </section>
+
+    <!-- Uma pergunta de cada vez -->
+    <section id="pergunta" hidden>
+      <header>
+        <span id="conta"></span>
+        <span id="placar"></span>
+      </header>
+      <div class="barra" aria-hidden="true"><i id="progresso"></i></div>
+      <p id="tempo" role="timer"></p>
+      <h2 id="texto" tabindex="-1"></h2>
+      <div id="opcoes"></div>
+      <p id="retorno" role="status"></p>
+      <button id="proxima" type="button" class="principal" hidden>Próxima</button>
+    </section>
+
+    <!-- O resultado -->
+    <section id="fim" hidden>
+      <h2 id="resultado" tabindex="-1"></h2>
+      <p id="detalhe"></p>
+      <button id="de-novo" type="button" class="principal">Jogar de novo</button>
+    </section>
+  </main>
+
+  <script src="ajustes.js"></script>
+  <script src="perguntas.js"></script>
+  <script src="quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "versao": 1,
+  "controles": [
+    { "chave": "titulo", "rotulo": "Título", "explicacao": "O texto grande no topo da página.", "tipo": "texto", "tamanhoMaximo": 60 },
+    { "chave": "frase", "rotulo": "Frase", "explicacao": "A linha embaixo do título.", "tipo": "texto", "tamanhoMaximo": 120 },
+    { "chave": "textoDoBotao", "rotulo": "Texto do botão", "explicacao": "O que está escrito no botão.", "tipo": "texto", "tamanhoMaximo": 30 },
+    { "chave": "corDeDestaque", "rotulo": "Cor de destaque", "explicacao": "A cor do bloco do topo. Cores escuras deixam o texto branco legível.", "tipo": "cor" },
+    { "chave": "tema", "rotulo": "Tema", "explicacao": "Fundo claro ou escuro.", "tipo": "escolha", "opcoes": ["claro", "escuro"] },
+    { "chave": "mostrarLista", "rotulo": "Mostrar a lista", "explicacao": "Liga e desliga os três cartões.", "tipo": "liga-desliga" }
+  ]
+}

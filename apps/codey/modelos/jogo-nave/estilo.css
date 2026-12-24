@@ -1,0 +1,30 @@
+/* A aparência do jogo. */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: #0f0b24; color: #f5f3fc; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+
+#jogo { position: relative; height: 100%; max-width: 900px; margin: 0 auto; overflow: hidden; }
+#tela { display: block; width: 100%; height: 100%; touch-action: none; }
+
+#placar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 14px 12px; }
+#placar small { display: block; font-size: 12px; color: #cbc5ea; }
+#placar b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#vidas { display: flex; gap: 6px; }
+#vidas i { width: 14px; height: 14px; border-radius: 50%; background: #c9fa45; }
+#vidas i.perdida { background: #ffffff33; }
+nav { display: flex; gap: 8px; }
+button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #ffffff1f; color: inherit; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+button:hover { background: #ffffff33; }
+button:focus-visible { outline: 3px solid #c9fa45; outline-offset: 2px; }
+button[aria-pressed="true"] { background: #6339f5; }
+
+#aviso { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 40px)); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 24px; border-radius: 26px; background: #1d1936f2; box-shadow: 0 20px 60px #000a; text-align: center; }
+#aviso[hidden] { display: none; }
+#aviso h1 { font-size: 28px; line-height: 1.15; }
+#aviso p { color: #cbc5ea; }
+#jogar { width: 100%; min-height: 52px; background: #c9fa45; color: #161329; font-size: 18px; }
+#jogar:hover { background: #dcff78; }
+.como { font-size: 13px; }
+
+/* Tela baixa (celular deitado): o aviso fica menor. */
+@media (max-height: 440px) { #aviso { gap: 6px; padding: 14px 20px; } #aviso h1 { font-size: 20px; } .como { display: none; } }

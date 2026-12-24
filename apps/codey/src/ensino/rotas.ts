@@ -6,7 +6,7 @@ import { ErroGestao, type Gestao } from "../gestao.js";
 import { contaDoAluno, prepararProjeto, raizDosProjetos } from "../inicio.js";
 import { nomeParaNuvem } from "../portal/para-nuvem.js";
 import type { PerfilResumo, ProjetoResumo } from "../tipos.js";
-import { copiarModelo } from "./modelos.js";
+import { arquivosCompletos, copiarModelo } from "./modelos.js";
 import { ErroMissao, type Motor } from "./motor.js";
 import { criarPastaNova } from "./pastas.js";
 
@@ -50,18 +50,15 @@ export function registrarMissoes(app: express.Express, d: DepsRotasDeMissao): vo
     }
   }
 
-  async function criar(missaoId: string, nomePedido: unknown, provedor: unknown): Promise<string> {
-    const m = motor.catalogo.achar(missaoId);
-    if (!m) throw new ErroMissao("Este Codey ainda não tem esta missão. Atualize o app e tente de novo.");
-    if (!motor.disponivel(m.id)) throw new ErroMissao("O projeto desta missão ainda não está pronto neste Codey.");
+  /** Pasta nova, com o que `encher` puser nela, entrando no painel. Se algo falha, nada do aluno é apagado. */
+  async function projetoNovo(nomePedido: unknown, provedor: unknown, encher: (pasta: string) => Promise<void>): Promise<string> {
     const nome = nomeLivre(nomePedido);
     const conta = contaDoAluno(d.perfis(), provedor);
     const pasta = criarPastaNova(raizDosProjetos(), nome);
     let id: string;
     try {
       anotarCriada(pasta);
-      copiarModelo(m.modelo, pasta);
-      await motor.preparar(pasta, m.id);
+      await encher(pasta);
       id = d.gestao.criarProjeto({ nome, pasta, perfil: conta.id }).id;
     } catch (e) {
       motor.desistir(pasta);
@@ -74,6 +71,17 @@ export function registrarMissoes(app: express.Express, d: DepsRotasDeMissao): vo
     }
     // Sem o Git a missão começa igual: a tela de início já avisa que ele falta.
     await prepararProjeto(pasta).catch((e: Error) => console.error(`[git] ${e.message}`));
+    return id;
+  }
+
+  async function criar(missaoId: string, nomePedido: unknown, provedor: unknown): Promise<string> {
+    const m = motor.catalogo.achar(missaoId);
+    if (!m) throw new ErroMissao("Este Codey ainda não tem esta missão. Atualize o app e tente de novo.");
+    if (!motor.disponivel(m.id)) throw new ErroMissao("O projeto desta missão ainda não está pronto neste Codey.");
+    const id = await projetoNovo(nomePedido, provedor, async (pasta) => {
+      copiarModelo(m.modelo, pasta);
+      await motor.preparar(pasta, m.id);
+    });
     await motor.abrirEm(id, m.id);
     return id;
   }
@@ -89,6 +97,17 @@ export function registrarMissoes(app: express.Express, d: DepsRotasDeMissao): vo
         return { projetoId };
       }
       const vez = criando.catch(() => undefined).then(() => criar(String(missao), nome, provedor));
+      criando = vez;
+      return { projetoId: await vez };
+    }),
+  );
+  // Projeto a partir de um modelo, sem missão.
+  app.post(
+    "/api/modelos/comecar",
+    responder(async ({ modelo, nome, provedor }) => {
+      const arquivos = arquivosCompletos(modelo);
+      if (!arquivos) throw new ErroGestao(400, "Este Codey não tem esse modelo.");
+      const vez = criando.catch(() => undefined).then(() => projetoNovo(nome, provedor, async (pasta) => copiarModelo(modelo as "pagina", pasta, arquivos)));
       criando = vez;
       return { projetoId: await vez };
     }),

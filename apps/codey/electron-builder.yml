@@ -9,6 +9,7 @@ files:
   - package.json
   - dist/**
   - web/dist/**
+  - modelos/**
   - config/perfis.json
   - config/projetos.json
   - build/icon.ico

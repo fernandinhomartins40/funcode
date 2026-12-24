@@ -1,0 +1,11 @@
+{
+  "versao": 1,
+  "controles": [
+    { "chave": "tituloDoQuiz", "rotulo": "Título", "explicacao": "O título grande da primeira tela.", "tipo": "texto", "tamanhoMaximo": 50 },
+    { "chave": "corPrincipal", "rotulo": "Cor principal", "explicacao": "A cor da faixa de cima e da barra de progresso.", "tipo": "cor" },
+    { "chave": "pontosPorAcerto", "rotulo": "Pontos por acerto", "explicacao": "Quantos pontos cada resposta certa soma.", "tipo": "numero", "minimo": 1, "maximo": 100, "passo": 1 },
+    { "chave": "segundosPorPergunta", "rotulo": "Segundos para responder", "explicacao": "O tempo de cada pergunta. Zero deixa sem tempo.", "tipo": "numero", "minimo": 0, "maximo": 60, "passo": 5 },
+    { "chave": "embaralhar", "rotulo": "Embaralhar", "explicacao": "Sorteia a ordem das perguntas a cada rodada.", "tipo": "liga-desliga" },
+    { "chave": "mostrarResposta", "rotulo": "Mostrar a resposta", "explicacao": "Depois de escolher, marca a opção certa.", "tipo": "liga-desliga" }
+  ]
+}

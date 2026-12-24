@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jogo da nave</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main id="jogo">
+    <canvas id="tela" role="img" aria-label="Uma nave desviando de asteroides"></canvas>
+
+    <!-- A faixa de cima: pontos, vidas e botões -->
+    <header id="placar">
+      <div><small>Pontos</small><b id="pontos">0</b></div>
+      <div id="vidas" aria-live="polite"></div>
+      <nav>
+        <button id="som" type="button" aria-pressed="false">Som</button>
+        <button id="pausa" type="button" hidden>Pausar</button>
+      </nav>
+    </header>
+
+    <!-- A tela do começo, da pausa e do fim -->
+    <section id="aviso" aria-live="polite">
+      <h1 id="aviso-titulo"></h1>
+      <p id="aviso-texto"></p>
+      <button id="jogar" type="button">Jogar</button>
+      <p class="como">Setas ou A e D movem a nave. No celular, arraste o dedo. P pausa.</p>
+    </section>
+  </main>
+
+  <!-- Primeiro os ajustes, depois o jogo -->
+  <script src="ajustes.js"></script>
+  <script src="jogo.js"></script>
+</body>
+</html>

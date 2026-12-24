@@ -1,0 +1,13 @@
+{
+  "versao": 1,
+  "controles": [
+    { "chave": "velocidade", "rotulo": "Velocidade", "explicacao": "Quanto um asteroide desce por segundo. Mais é mais difícil.", "tipo": "numero", "minimo": 60, "maximo": 320, "passo": 10 },
+    { "chave": "asteroides", "rotulo": "Asteroides", "explicacao": "Quantos asteroides caem ao mesmo tempo.", "tipo": "numero", "minimo": 2, "maximo": 10, "passo": 1 },
+    { "chave": "aceleracao", "rotulo": "Aceleração", "explicacao": "Quanto a velocidade cresce a cada segundo de jogo. Zero não cresce.", "tipo": "numero", "minimo": 0, "maximo": 10, "passo": 1 },
+    { "chave": "vidas", "rotulo": "Vidas", "explicacao": "Quantas batidas a nave aguenta.", "tipo": "numero", "minimo": 1, "maximo": 5, "passo": 1 },
+    { "chave": "estrelas", "rotulo": "Estrelas", "explicacao": "Liga as estrelas que caem e valem 50 pontos.", "tipo": "liga-desliga" },
+    { "chave": "corDaNave", "rotulo": "Nave", "explicacao": "Qual das duas figuras o jogo desenha.", "tipo": "escolha", "opcoes": ["branca", "lima"] },
+    { "chave": "corDoRastro", "rotulo": "Cor do rastro", "explicacao": "A cor do rastro que sai da nave.", "tipo": "cor" },
+    { "chave": "nomeDoJogo", "rotulo": "Nome do jogo", "explicacao": "O texto grande da tela do começo.", "tipo": "texto", "tamanhoMaximo": 30 }
+  ]
+}
