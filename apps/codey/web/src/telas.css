@@ -12,6 +12,7 @@ h1, h2 { text-wrap: balance; }
 .nivel { display: flex; gap: 2px; padding: 4px; border-radius: 99px; flex: none; }
 .nivel button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--c-ink2); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .nivel button[aria-pressed="true"] { background: var(--roxo); color: #fff; font-weight: 600; }
+@media (max-width: 430px) { .topo { gap: 6px; padding-inline: 10px; } .topo:has(.escuta) { gap: 4px; } .marca img { height: 26px; } .nivel button { padding: 0 9px; font-size: 12.5px; } }
 
 /* ---------- Guia ---------- */
 .esfera { display: block; width: 100%; height: 230px; flex: none; }
@@ -284,7 +285,7 @@ h1, h2 { text-wrap: balance; }
 @media (max-width: 760px) {
   .exercicios { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; }
   /* Estreito: a esfera menor e os exercícios da semana numa fileira de números. */
-  .exercicios-lista { overflow: visible; padding: 4px 14px 0; }
+  .exercicios-lista { min-height: auto; overflow: visible; padding: 4px 14px 0; }
   .exercicios-lista .esfera { height: 104px; }
   .exercicios-lista .passos-guia { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .exercicios-lista .passos-guia button { width: 40px; justify-content: center; padding: 0; }
@@ -486,7 +487,7 @@ h1, h2 { text-wrap: balance; }
 .codigo-texto .linha { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); column-gap: 8px; padding: 0 14px 0 4px; }
 .codigo-texto i { font-style: normal; text-align: right; color: var(--c-ink3); user-select: none; }
 .codigo-texto code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.codigo-texto small { grid-column: 2; margin: 0 0 6px; font: 400 12px/1.45 "Inter", sans-serif; color: var(--c-ink2); }
+.codigo-texto small { grid-column: 2; min-width: 0; margin: 0 0 6px; font: 400 12px/1.45 "Inter", sans-serif; color: var(--c-ink2); white-space: normal; overflow-wrap: anywhere; }
 .codigo-texto .ligada { background: rgba(99, 57, 245, .17); box-shadow: inset 3px 0 var(--roxo); transition: background .4s, box-shadow .4s; }
 .codigo-texto .acesa { background: rgba(201, 250, 69, .17); box-shadow: inset 3px 0 var(--lima); }
 .codigo-editor { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
