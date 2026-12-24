@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CABECALHOS_DO_PAINEL, deOutroSite, pedidoLocal } from "./origem.js";
+import { cabecalhosDoPainel, deOutroSite, pedidoLocal } from "./origem.js";
 
 test("pedidoLocal aceita o painel e clientes sem Origin, recusa outros sites e DNS rebinding", () => {
   const p = 4780;
@@ -17,7 +17,7 @@ test("pedidoLocal aceita o painel e clientes sem Origin, recusa outros sites e D
 });
 
 test("o painel não entra em outro site nem roda script de fora", () => {
-  const csp = CABECALHOS_DO_PAINEL["Content-Security-Policy"];
+  const csp = cabecalhosDoPainel()["Content-Security-Policy"];
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /default-src 'self'/);
   assert.doesNotMatch(csp.split(";").find((x) => x.includes("script-src"))!, /unsafe|https?:/);

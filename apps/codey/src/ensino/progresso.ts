@@ -24,6 +24,8 @@ const registro = z.object({
   antes: z.record(z.string(), z.string()),
   /** Commits que já contaram, ou que são de antes da missão. */
   envios: z.array(z.string()),
+  /** Valor de cada constante do ajustes.js que algum passo quer ver mudar, como estava (JSON). */
+  valores: z.record(z.string(), z.string()).optional(),
 });
 const doProjeto = z.object({
   /** A missão que o projeto mostra. */

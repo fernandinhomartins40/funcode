@@ -9,7 +9,22 @@ const mandar = (m) => process.stdout.write(`${JSON.stringify(m)}\n`);
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const pagina = (titulo, cor) => `<!doctype html>\n<html lang="pt-BR">\n<meta charset="utf-8">\n<style>h1 { color: ${cor}; }</style>\n<h1>${titulo}</h1>\n</html>\n`;
 
+/** A IA mexendo no ajustes.js como ela quiser: outra ordem, comentários, aspas simples, outro nome ou um erro. */
+function ajustes(texto) {
+  const atual = readFileSync("ajustes.js", "utf8");
+  if (/reorganize/.test(texto)) {
+    const linhas = atual.split(/\r?\n/).filter((l) => l.startsWith("const ")).reverse();
+    const novas = linhas.map((l) => l.replace(/"([^"']*)"/, "'$1'").replace(/^const velocidade = \d+;/, "const velocidade = 250;"));
+    writeFileSync("ajustes.js", `// Arrumado pela IA\n${novas.join("\n// ----\n")}\nconst novidade = 1;\n`);
+    return "Reorganizei os ajustes.";
+  }
+  if (/renomeie/.test(texto)) writeFileSync("ajustes.js", atual.replace("const velocidade", "const rapidez"));
+  else if (/quebre/.test(texto)) writeFileSync("ajustes.js", `${atual}const sobrou = ;\n`);
+  return "Mexi no ajustes.js.";
+}
+
 function atender(texto) {
+  if (/ajustes/.test(texto)) return ajustes(texto);
   if (/mostre o plano/.test(texto)) return "Meu plano: um arquivo index.html com o título e a lista. Posso começar?";
   if (/pode fazer/.test(texto)) {
     writeFileSync("index.html", pagina("Minhas plantas", "green"));

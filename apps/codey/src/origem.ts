@@ -32,7 +32,7 @@ export function origemLocal(origem: string | undefined, porta: number): boolean 
 export const deOutroSite = (secFetchSite: string | undefined) => secFetchSite === "cross-site" || secFetchSite === "same-site";
 
 /** A página só roda o que é dela, só fala com o próprio servidor e não aparece dentro de outro site (clique roubado). */
-export const CABECALHOS_DO_PAINEL = {
+export const cabecalhosDoPainel = (previa?: string) => ({
   "Content-Security-Policy": [
     "default-src 'self'",
     "script-src 'self' blob:", // blob: o gravador de voz (AudioWorklet)
@@ -44,14 +44,15 @@ export const CABECALHOS_DO_PAINEL = {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
-    "frame-src 'none'",
+    // A única moldura é a da prévia, que tem origem própria (src/ensino/previa.ts).
+    `frame-src ${previa ?? "'none'"}`,
     "frame-ancestors 'none'",
   ].join("; "),
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Cross-Origin-Resource-Policy": "same-origin",
-};
+});
 
 /** Pedido que pode agir no painel: Host local e, se vier do navegador, Origin do painel. */
 export function pedidoLocal(cabecalhos: { host?: string; origin?: string }, porta: number): boolean {

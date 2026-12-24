@@ -1,9 +1,10 @@
 // O motor de missões: qual missão cada projeto faz, quais passos já fecharam e o que fecha o próximo.
 //
 // O passo fecha quando o aluno FAZ (PLANO, seção 7). Dois tipos de prova o motor olha sozinho, de tempos em tempos
-// (`conferir`): `arquivo-contem` e `salvou-github`. As outras chegam por um lugar só, `sinal`:
+// (`conferir`): `arquivo-contem`, `valor-mudou` e
+// `salvou-github`. As outras chegam por um lugar só, `sinal`:
 //   abriu            a tela, ao mostrar o projeto, o Painel, o Código ou o Histórico
-//   valor-mudou      E2, quando um controle ou a linha do ajustes.js mudar
+//   valor-mudou      visto aqui mesmo, em `conferir`: o valor no ajustes.js saiu do que era (pelo Painel ou pelo arquivo)
 //   portao-verde     E4, quando o portão passar
 //   salvou-github    E4, com o commit enviado (o mesmo commit visto pelos dois caminhos conta uma vez)
 //   publicou         E5, quando a página publicada responder
@@ -16,6 +17,7 @@ import { resolve } from "node:path";
 import type { Missao, Prova } from "../contratos/index.js";
 import type { Catalogo } from "./conteudo.js";
 import { enviosAoGithub } from "./envios.js";
+import { valoresDeAjustes } from "./painel.js";
 import { abrirProgresso, type DoProjeto, type Progresso, type Registro } from "./progresso.js";
 import { acharTexto } from "./provas.js";
 import type { Andamento, EstadoMissoes } from "./tipos.js";
@@ -133,9 +135,34 @@ export function criarMotor(d: DepsMotor) {
       if (!y) return;
       if (marca && marca !== y.r.antes[prova.arquivo] && !y.r.feitos[n]) fechar(projetoId, n);
     }
-    if (!abertos(x.m, x.r).some((a) => a.prova.tipo === "salvou-github")) return;
+    await conferirValores(projetoId, projeto.pasta, mesmo);
+    if (!mesmo() || !abertos(x.m, x.r).some((a) => a.prova.tipo === "salvou-github")) return;
     for (const commit of await envios(projeto.pasta, x.r.envios)) if (mesmo()) sinal(projetoId, { tipo: "salvou-github", commit });
   }
+  const chavesDe = (m: Missao) => m.passos.flatMap((p) => (p.prova.tipo === "valor-mudou" ? [p.prova.chave] : []));
+  /**
+   * `valor-mudou`: só conta mudança feita depois de a missão começar. Constante que ainda não existia é anotada quando
+   * aparece (criar não é mudar), e depois de fechar um passo o valor novo vira a referência do próximo.
+   */
+  async function conferirValores(projetoId: string, pasta: string, mesmo: () => ReturnType<typeof emCurso>): Promise<void> {
+    const x = mesmo();
+    const chaves = x ? abertos(x.m, x.r).flatMap((a) => (a.prova.tipo === "valor-mudou" ? [a.prova.chave] : [])) : [];
+    if (!chaves.length) return;
+    const agoraEstao = await valoresDeAjustes(pasta, chaves);
+    for (const [chave, valor] of Object.entries(agoraEstao)) {
+      const y = mesmo();
+      if (!y) return;
+      const antes = y.r.valores && Object.hasOwn(y.r.valores, chave) ? y.r.valores[chave] : undefined;
+      if (antes === valor) continue;
+      progresso.mudar((p) => {
+        const dele = p.projetos[projetoId];
+        const r = dele.missoes[dele.atual].at(-1)!;
+        r.valores = { ...r.valores, [chave]: valor };
+      });
+      if (antes !== undefined) sinal(projetoId, { tipo: "valor-mudou", chave });
+    }
+  }
+
   /** Uma conferência por vez em cada projeto. */
   function conferir(projetoId: string): Promise<void> {
     let r = rodando.get(projetoId);
@@ -159,7 +186,8 @@ export function criarMotor(d: DepsMotor) {
       if (prova.tipo === "arquivo-contem" && marca) antes[prova.arquivo] = marca;
     }
     const jaEnviados = m.passos.some((p) => p.prova.tipo === "salvou-github") ? await envios(pasta) : [];
-    return { versao: m.versao, comecou: agora(), marcas: m.passos.map(marcaDe), feitos: {}, antes, envios: jaEnviados };
+    const valores = await valoresDeAjustes(pasta, chavesDe(m));
+    return { versao: m.versao, comecou: agora(), marcas: m.passos.map(marcaDe), feitos: {}, antes, envios: jaEnviados, ...(Object.keys(valores).length && { valores }) };
   }
   function exigir(missaoId: unknown): Missao {
     const m = d.catalogo.achar(missaoId);
@@ -214,7 +242,7 @@ export function criarMotor(d: DepsMotor) {
       if (k >= 0) feitos[i + 1] = { em: livres[k].feito.em, comGuia: livres.splice(k, 1)[0].feito.comGuia };
     }
     const terminou = marcas.every((_, i) => feitos[i + 1]) && agora();
-    registros.push({ versao: m.versao, comecou: r.comecou, marcas, feitos, antes: r.antes, envios: r.envios, ...(terminou && { terminou }) });
+    registros.push({ versao: m.versao, comecou: r.comecou, marcas, feitos, antes: r.antes, envios: r.envios, ...(r.valores && { valores: r.valores }), ...(terminou && { terminou }) });
     return true;
   }
 

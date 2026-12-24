@@ -27,7 +27,7 @@ import { contaLogada, motorDe } from "./motores/index.js";
 import { PROVEDORES, type InfoLimite, type Provedor } from "./motores/contrato.js";
 import { perguntar } from "./pergunta.js";
 import { contaPadrao } from "./jarvis/fluxos.js";
-import { CABECALHOS_DO_PAINEL, deOutroSite, hostLocal, origemLocal, pedidoLocal } from "./origem.js";
+import { cabecalhosDoPainel, deOutroSite, hostLocal, origemLocal, pedidoLocal } from "./origem.js";
 import { criarAparelho } from "./portal/aparelho.js";
 import { cofreDoWindows } from "./portal/cofre.js";
 import { enderecos } from "./portal/enderecos.js";
@@ -36,6 +36,9 @@ import { registrarPortal } from "./portal/rotas.js";
 import { carregarCatalogo } from "./ensino/conteudo.js";
 import { criarMotor } from "./ensino/motor.js";
 import { registrarMissoes } from "./ensino/rotas.js";
+import { abrirPrevia } from "./ensino/previa.js";
+import { criarPainel } from "./ensino/painel.js";
+import { registrarOficina } from "./ensino/oficina-rotas.js";
 import { nomeParaNuvem } from "./portal/para-nuvem.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
@@ -212,12 +215,20 @@ function estadoCompleto(): EstadoCompleto {
   return { perfis: resumoPerfis(), projetos: [...sessoes.values()].map((s) => s.resumo()) };
 }
 
+// A prévia dos projetos tem servidor e porta próprios: é outra origem, sem acesso nenhum a este.
+const previa = await abrirPrevia({
+  pasta: (id) => sessoes.get(id)?.projeto.pasta,
+  painel: [`http://127.0.0.1:${PORTA}`, `http://localhost:${PORTA}`],
+  proibidas: [DADOS],
+});
+const CABECALHOS = cabecalhosDoPainel(previa.origem);
+
 const app = express();
 // Host local em tudo (DNS rebinding); Origin do painel em tudo que age (CSRF). curl não manda Origin.
 app.use((req, res, next) => {
   const leitura = req.method === "GET" || req.method === "HEAD";
   // No desenvolvimento o Vite põe scripts soltos na página: a política só vale no painel compilado.
-  if (!DEV) res.set(CABECALHOS_DO_PAINEL);
+  if (!DEV) res.set(CABECALHOS);
   const deFora = req.path.startsWith("/api") && deOutroSite(req.get("sec-fetch-site"));
   if (hostLocal(req.headers.host, PORTA) && !deFora && (leitura || origemLocal(req.headers.origin, PORTA))) return next();
   res.status(403).json({ erro: "Pedido recusado: só o próprio painel pode agir aqui." });
@@ -312,6 +323,13 @@ app.get("/api/ias/:provedor/modelos", async (req, res) => {
   }
 });
 registrarMissoes(app, { motor, gestao, perfis: resumoPerfis, sessoes, avisar: avisarMissoes });
+registrarOficina(app, {
+  pasta: (id) => sessoes.get(id)?.projeto.pasta,
+  painel: criarPainel(),
+  endereco: previa.endereco,
+  proibidas: [DADOS],
+  mudou: (id) => void motor.conferir(id),
+});
 registrarInicio(app, { gestao, perfis: resumoPerfis, sessoes, loginIa });
 registrarMcp(app, { sessoes, porta: PORTA, contexto: { motor: motorDe, logado: contaLogada, lerChave } }); // gerar_imagem e gerar_video
 
@@ -433,6 +451,7 @@ export async function encerrar(): Promise<void> {
   loginIa.cancelar();
   coordenador.encerrar();
   await jarvis.encerrar();
+  await previa.fechar();
   const fechado = new Promise((resolve) => servidorHttp.close(resolve));
   servidorHttp.closeAllConnections();
   await fechado;

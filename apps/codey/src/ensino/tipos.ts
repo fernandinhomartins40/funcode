@@ -74,3 +74,34 @@ export type Exercicio = Comum &
     | { tipo: "complete"; codigo: string; opcoes: string[]; correta: string }
     | { tipo: "ordene"; itens: string[] }
   );
+
+// ---------- Oficina: o projeto de verdade ----------
+
+export interface EstadoPainel {
+  /** painel.json: ok, não existe ou está fora do formato. */
+  painel: "ok" | "sem" | "invalido";
+  ajustes: "ok" | "sem" | "erro";
+  aviso?: string;
+  linhaDoErro?: number;
+  controles: (Controle & {
+    valor?: string | number | boolean;
+    /** Linha do ajustes.js e o que está escrito nela. */
+    linha?: number;
+    codigo?: string;
+    problema?: string;
+    /** Sem controle: o valor não dá para mudar por aqui. */
+    travado?: boolean;
+  })[];
+  /** Valor que o Painel gravou e que outro (a IA, um editor) voltou ao que era. */
+  desfeitos: { chave: string; rotulo: string; valor: string | number | boolean }[];
+}
+
+export interface EstadoOficina {
+  /** Endereço da prévia; sem ele, `motivo` diz por quê. */
+  previa?: string;
+  motivo?: string;
+  temPagina: boolean;
+  /** Muda quando um arquivo do projeto muda. */
+  versao: string;
+  painel: EstadoPainel;
+}
