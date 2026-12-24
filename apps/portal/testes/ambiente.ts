@@ -49,6 +49,12 @@ export async function subirAmbiente(extra: Record<string, string> = {}) {
     SMTP_HOST: "",
     FUSE_ADMIN_KEY: "",
     CADASTRO_ABERTO: "sim",
+    // Nunca herdar do PC de quem roda: cobrança só no modo que o teste pedir.
+    PAGAMENTO: "",
+    PAGAMENTO_LIBERADO: "",
+    ASAAS_API_KEY: "",
+    ASAAS_WEBHOOK_TOKEN: "",
+    NODE_OPTIONS: `--import=${new URL("sem-rede.mjs", import.meta.url).href}`,
     ...extra,
   };
   const rodar = (script: string, args: string[], extra: Record<string, string> = {}) =>
