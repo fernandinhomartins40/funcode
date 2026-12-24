@@ -5,8 +5,8 @@
 // `salvou-github`. As outras chegam por um lugar só, `sinal`:
 //   abriu            a tela, ao mostrar o projeto, o Painel, o Código ou o Histórico
 //   valor-mudou      visto aqui mesmo, em `conferir`: o valor no ajustes.js saiu do que era (pelo Painel ou pelo arquivo)
-//   portao-verde     E4, quando o portão passar
-//   salvou-github    E4, com o commit enviado (o mesmo commit visto pelos dois caminhos conta uma vez)
+//   portao-verde     src/versoes, ao salvar uma versão que passou na barreira de segredos e nos testes do projeto
+//   salvou-github    src/versoes, com o commit enviado (o mesmo commit visto pelos dois caminhos conta uma vez)
 //   publicou         E5, quando a página publicada responder
 //
 // Ordem: cada passo fecha quando é feito, mesmo antes do anterior. O aluno que fez o 3 antes do 2 fez o 3: cobrar de novo
@@ -317,6 +317,11 @@ export function criarMotor(d: DepsMotor) {
     guia(ligado: boolean): void {
       if (progresso.ler().guia === ligado) return;
       progresso.mudar((p) => void (p.guia = ligado));
+    },
+    /** Quando a missão aberta começou: versão feita antes dela não é trabalho dela. */
+    comecouEm: (projetoId: string): number | undefined => {
+      const x = emCurso(projetoId);
+      return x && Date.parse(x.r.comecou);
     },
     /** Onde o aluno está, para a tela remota. Passo a partir de 1; sem passo faltando, nada. */
     lugar(projetoId: string): { id: string; versao: number; passo: number } | undefined {

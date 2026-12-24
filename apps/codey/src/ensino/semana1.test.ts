@@ -1,5 +1,5 @@
-// A semana 1 inteira no Codey de verdade: servidor, missões do instalador, disco e Git. Só a IA é de mentira e o GitHub é
-// uma pasta deste computador. No meio, o processo é encerrado à força e aberto de novo.
+// A semana 1 inteira no Codey de verdade: servidor, missões do instalador, disco, Git e cofre. Só a IA e o GitHub são de
+// mentira. Uma vez salvando pela IA, outra pelo Histórico. No meio, o processo é encerrado à força e aberto de novo.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -9,10 +9,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { cofreDoWindows } from "../portal/cofre.js";
+import { githubFalso } from "../versoes/github-falso.js";
 import type { EstadoMissoes } from "./tipos.js";
 
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
 const dados = mkdtempSync(join(tmpdir(), "semana1-"));
+const COFRE = `funcode-teste-${randomBytes(6).toString("hex")}`;
+const github = await githubFalso(join(dados, "github"));
 const la = (n: number) => join(dados, `github-${n}.git`);
 const raiz = join(dados, "ProjetosCodey");
 const json = (nome: string) => (existsSync(join(dados, "data", nome)) ? JSON.parse(readFileSync(join(dados, "data", nome), "utf8")) : undefined);
@@ -46,7 +50,10 @@ async function abrir(githubDeMentira: number): Promise<void> {
       CODEY_PORTA: String(porta),
       CODEY_TESTE_PORTAL: `http://127.0.0.1:${morta}`, // ninguém atende: como um PC sem internet
       CODEY_TESTE_PONTE: `ws://127.0.0.1:${morta}`,
-      CODEY_TESTE_COFRE: `funcode-teste-${randomBytes(6).toString("hex")}`, // só é lido, e está vazio
+      CODEY_TESTE_COFRE: COFRE, // só deste teste, apagado no fim
+      CODEY_TESTE_GITHUB: github.url,
+      CODEY_GITHUB_CLIENT_ID: "Iv23falso123",
+      CODEY_GITHUB_SLUG: "codey-teste",
       CLAUDE_EXECUTAVEL: fileURLToPath(new URL("claude-falso.mjs", import.meta.url)),
       FALSO_GITHUB: pathToFileURL(la(githubDeMentira)).href,
       GIT_CONFIG_GLOBAL: join(dados, "gitconfig"),
@@ -70,6 +77,8 @@ async function derrubar(): Promise<void> {
 }
 after(async () => {
   await derrubar();
+  await github.fechar();
+  if (process.platform === "win32") cofreDoWindows(COFRE).apagar("github");
   rmSync(dados, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 });
 
@@ -124,6 +133,12 @@ async function semana1(guia: boolean, n: number): Promise<void> {
   assert.equal((await andamento(p, "s01-m1"))!.terminou, true);
 
   // Missão 2, no mesmo projeto.
+  await (n === 1 ? pelaIa(p, pasta, n) : peloHistorico(p, pasta, n));
+  assert.deepEqual([(await andamento(p, "s01-m2"))!.terminou, (await andamento(p, "s01-m1"))!.feitos], [true, [0, 1, 2, 3]]);
+}
+
+/** Sem entrar no GitHub pelo Codey: a IA salva e envia, e o motor vê pelo registro do Git. */
+async function pelaIa(p: string, pasta: string, n: number): Promise<void> {
   execFileSync("git", ["init", "--bare", "-q", la(n)], { windowsHide: true });
   await ok("/missoes/comecar", { missao: "s01-m2", projetoId: p });
   await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 1 });
@@ -139,12 +154,64 @@ async function semana1(guia: boolean, n: number): Promise<void> {
   await falar(p, "Mude para a cor blue e faça um commit com push.");
   await esperar("a segunda versão", async () => (await feitos(p, "s01-m2")) === "0,1,2");
   await parado(p);
+  await falar(p, "Mude para a cor teal e faça um commit com push.");
+  await esperar("a terceira versão", async () => (await feitos(p, "s01-m2")) === "0,1,2,3");
+  await parado(p);
   writeFileSync(join(pasta, "index.html"), "quebrei");
   await falar(p, "Volte o arquivo index.html para como está no último commit.");
   await parado(p);
   assert.match(readFileSync(join(pasta, "index.html"), "utf8"), /<h1>Minhas plantas/);
-  await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 4 });
-  assert.deepEqual([(await andamento(p, "s01-m2"))!.terminou, (await andamento(p, "s01-m1"))!.feitos], [true, [0, 1, 2, 3]]);
+  await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 5 });
+}
+
+/** Pela tela: entra por código, cria o repositório, salva, envia e volta. */
+async function peloHistorico(p: string, pasta: string, n: number): Promise<void> {
+  const estado = async () => (await pedir(`/projetos/${p}/versoes`)).j;
+  const salvar = async (frase: string) => ok(`/projetos/${p}/versoes/salvar`, { frase, marca: (await estado()).resumo.marca });
+  const mudar = (de: RegExp, para: string) => writeFileSync(join(pasta, "index.html"), readFileSync(join(pasta, "index.html"), "utf8").replace(de, para));
+  await ok("/missoes/comecar", { missao: "s01-m2", projetoId: p });
+  assert.equal((await ok("/github/entrar", {})).codigo, "WDJB-MJHT");
+  await esperar("entrar no GitHub", async () => (await pedir("/github")).j.autorizado, 20_000);
+  await ok(`/projetos/${p}/github/criar`, { nome: "minha-pagina" });
+  await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 1 });
+  await salvar("Cria a primeira página");
+  assert.equal(await feitos(p, "s01-m2"), "0", "salvo só no PC ainda não fecha");
+  assert.equal((await ok(`/projetos/${p}/versoes/enviar`, {})).situacao, "enviado");
+  assert.equal(await feitos(p, "s01-m2"), "0,1");
+  await derrubar();
+  await abrir(n);
+  await ok(`/projetos/${p}/versoes/enviar`, {});
+  await ok("/missoes/abriu", { projetoId: p, onde: "historico" });
+  await new Promise((r) => setTimeout(r, 2500)); // a ronda do motor lê o registro do Git
+  assert.equal(await feitos(p, "s01-m2"), "0,1", "o mesmo envio não conta duas vezes, nem pelos dois caminhos");
+  // Duas mudanças salvas sem internet, enviadas juntas: cada versão fecha o passo dela.
+  github.fora = true;
+  mudar(/<h1>/, "<h1 style='color: blue'>");
+  await salvar("Muda a cor do título");
+  assert.equal((await ok(`/projetos/${p}/versoes/enviar`, {})).situacao, "sem-internet");
+  mudar(/Minhas/, "Nossas");
+  await salvar("Muda o título");
+  github.fora = false;
+  assert.deepEqual(await ok(`/projetos/${p}/versoes/enviar`, {}), { situacao: "enviado", versoes: 2 });
+  assert.equal(await feitos(p, "s01-m2"), "0,1,2,3");
+  const boa = readFileSync(join(pasta, "index.html"), "utf8");
+  // Com a IA mexendo, nada muda por aqui.
+  await falar(p, "demore bastante");
+  assert.equal((await pedir(`/projetos/${p}/versoes/voltar`, { versao: (await estado()).versoes[0].id })).status, 409);
+  await derrubar();
+  await abrir(n);
+  writeFileSync(join(pasta, "index.html"), "quebrei");
+  await ok(`/projetos/${p}/versoes/voltar`, { versao: (await estado()).versoes[0].id });
+  assert.equal(readFileSync(join(pasta, "index.html"), "utf8"), boa);
+  assert.equal((await estado()).guardados.length, 1);
+  await ok("/missoes/marcou", { projetoId: p, missao: "s01-m2", passo: 5 });
+  // O token não ficou em arquivo do Codey nem na saída dele, e sair o apaga.
+  assert.deepEqual(json("repositorios.json").map((x: any) => x.github).filter((x: string, i: number, l: string[]) => l.indexOf(x) === i), ["https://github.com/aluno-teste/minha-pagina"]);
+  assert.ok(github.tokens.length >= 2);
+  const arquivos = readdirSync(dados, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => readFileSync(join(x.parentPath, x.name), "latin1"));
+  for (const t of github.tokens) assert.ok(![saida, ...arquivos].some((x) => x.includes(t)));
+  assert.equal((await ok("/github/sair", {})).aviso, "saiu");
+  assert.ok(github.revogados.length >= 2);
 }
 
 test("semana 1 de ponta a ponta, com guia e sem guia, com o app encerrado à força no meio", { timeout: 600_000 }, async () => {
@@ -163,7 +230,7 @@ test("semana 1 de ponta a ponta, com guia e sem guia, com o app encerrado à for
 
   // Cada passo na fila do portal uma vez, com o nome do projeto e o jeito em que foi feito.
   const fila = json("passos.json").map((x: any) => `${x.projeto}|${x.missao.id}.${x.missao.passo}|${x.comGuia}`);
-  const todos = (nome: string, guia: boolean) => ["s01-m1", "s01-m2"].flatMap((m) => [1, 2, 3, 4].map((i) => `${nome}|${m}.${i}|${guia}`));
+  const todos = (nome: string, guia: boolean) => ["s01-m1", "s01-m2"].flatMap((m) => (m === "s01-m1" ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((i) => `${nome}|${m}.${i}|${guia}`));
   assert.deepEqual(fila.sort(), [...todos("minha pagina", true), ...todos("minha pagina 2", false)].sort());
   assert.deepEqual(Object.keys(json("missoes.json").fora), []);
 

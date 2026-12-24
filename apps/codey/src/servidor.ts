@@ -41,6 +41,13 @@ import { abrirPrevia } from "./ensino/previa.js";
 import { criarPainel } from "./ensino/painel.js";
 import { registrarOficina } from "./ensino/oficina-rotas.js";
 import { nomeParaNuvem } from "./portal/para-nuvem.js";
+import { criarConta } from "./versoes/conta.js";
+import { githubApp } from "./versoes/github-app.js";
+import { criarGithub } from "./versoes/github.js";
+import { registrarVersoes } from "./versoes/rotas.js";
+import { criarVersoes } from "./versoes/versoes.js";
+import { enderecoDoRepositorio } from "./contratos/index.js";
+import { foiCriada } from "./aluno.js";
 import { registrarMcp } from "./mcp.js";
 import { gerarMidia } from "./midia.js";
 import { criarCoordenador, type Pensar } from "./coordenador.js";
@@ -93,6 +100,7 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
     motor: motorDe,
     salvo: (provedor) => estadoSalvo[projeto.id]?.[provedor],
     linha: linhas[projeto.id],
+    livre: () => versoes.livre(projeto.id),
   });
   for (const a of sessao.agentes) a.temChave = lerChave(projeto.id, a.provedor) !== undefined;
   sessao.on("agente", (a: Sessao) => (a.temChave = lerChave(projeto.id, a.provedor) !== undefined));
@@ -129,7 +137,7 @@ function abrirSessao(projeto: Projeto): ProjetoSessoes {
   sessao.on("uso", registrarUso);
   sessoes.set(projeto.id, sessao);
   comProgresso("achar o progresso do projeto", () => motor.entrou(projeto));
-  void prepararProjeto(projeto.pasta).catch((e: Error) => console.error(`[git] ${e.message}`));
+  void versoes.arrumar(projeto.id).then(() => prepararProjeto(projeto.pasta)).catch((e: Error) => console.error(`[git] ${e.message}`));
   return sessao;
 }
 
@@ -158,10 +166,11 @@ const aoLimite = (conta: string, info: InfoLimite) => {
 
 // Ligação com o portal: pareamento, tela remota e progresso (docs/PONTE.md). Só conhece a lista fechada dos contratos.
 const nuvem = enderecos();
+const cofre = cofreDoWindows();
 const aparelho = criarAparelho({
   ponte: nuvem.ponte,
   pedir: criarPedir(nuvem.portal),
-  cofre: cofreDoWindows(),
+  cofre,
   pasta: join(DADOS, "data"),
   sessoes,
   cancelarPlano: (id) => void coordenador.cancelar(id),
@@ -180,6 +189,31 @@ const motor = criarMotor({
   aoMudar: (id) => {
     avisarMissoes();
     if (id) aparelho.projetoMudou(id);
+  },
+});
+// Versões e GitHub (src/versoes): salvar, histórico e voltar funcionam sem internet nem conta; o envio usa a conta do aluno.
+const versoes = criarVersoes({
+  projeto: (id) => sessoes.get(id)?.projeto,
+  ocupado: (id) => !!sessoes.get(id)?.ocupado,
+  proibidas: [DADOS],
+  preparar: prepararProjeto,
+  daCasa: foiCriada,
+});
+const appDoGithub = githubApp();
+const contaDoGithub = criarConta({ app: appDoGithub, cofre });
+const github = criarGithub({
+  app: appDoGithub,
+  conta: contaDoGithub,
+  versoes,
+  aoEnviar: (id, commits) => {
+    // Cada versão feita na missão fecha o passo dela, mesmo enviadas juntas; a do topo conta sempre, como no push da IA.
+    const desde = motor.comecouEm(id);
+    if (desde !== undefined) for (const [i, c] of commits.entries()) if (i === commits.length - 1 || c.quando >= desde - 1000) motor.sinal(id, { tipo: "salvou-github", commit: c.id });
+  },
+  // O portal só conhece projeto que tem missão.
+  aoLigar: (id, r) => {
+    const p = sessoes.get(id)?.projeto;
+    if (p && motor.estado().andamentos.some((a) => a.projetoId === id)) aparelho.repositorio(nomeParaNuvem(p.nome), enderecoDoRepositorio(r));
   },
 });
 const avisarMissoes = () => transmitir({ tipo: "missoes", missoes: motor.estado() });
@@ -333,6 +367,7 @@ registrarOficina(app, {
   proibidas: [DADOS],
   mudou: (id) => void motor.conferir(id),
 });
+registrarVersoes(app, { versoes, github, conta: contaDoGithub, aoSalvar: (id, verde) => void (verde && motor.sinal(id, { tipo: "portao-verde" })) });
 registrarInicio(app, { gestao, perfis: resumoPerfis, sessoes, loginIa });
 registrarMcp(app, { sessoes, porta: PORTA, contexto: { motor: motorDe, logado: contaLogada, lerChave } }); // gerar_imagem e gerar_video
 
@@ -436,6 +471,7 @@ servidorHttp.listen(PORTA, "127.0.0.1", () => {
     console.log(`  perfil ${p.nome} (${p.provedor}): ${l === null ? "login desconhecido" : l ? "logado" : "sem login"} (${p.pasta})`);
   }
   aparelho.iniciar();
+  contaDoGithub.iniciar();
   // Passo gravado antes de entrar na fila do portal (o app fechou no meio): entra agora.
   for (const id of sessoes.keys()) motor.enfileirar(id);
   const conferirMissoes = () => void Promise.all(motor.emAndamento().map((id) => motor.conferir(id)));
@@ -451,6 +487,7 @@ export async function encerrar(): Promise<void> {
   for (const cliente of wss.clients) cliente.terminate();
   for (const cliente of wssVoz.clients) cliente.terminate();
   aparelho.encerrar();
+  contaDoGithub.encerrar();
   loginIa.cancelar();
   coordenador.encerrar();
   await jarvis.encerrar();

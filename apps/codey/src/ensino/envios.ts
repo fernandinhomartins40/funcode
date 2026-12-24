@@ -1,5 +1,5 @@
 // Os envios (push) deste projeto que já chegaram ao GitHub, lidos do registro que o próprio Git guarda na pasta.
-// Não usa internet, senha nem a configuração do aluno. A E4 (salvar pelo Codey) manda o mesmo sinal, com o mesmo commit.
+// Não usa internet, senha nem a configuração do aluno. Salvar pela tela (src/versoes) manda o mesmo sinal, com o mesmo commit.
 import { execFile } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
