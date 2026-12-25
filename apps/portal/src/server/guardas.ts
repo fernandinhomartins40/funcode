@@ -3,10 +3,14 @@ import { redirect } from "next/navigation";
 import { auth } from "@funcode/auth";
 import { destinoSeguro, inicioDoPapel, papelAtivo, temPermissao } from "@funcode/auth/permissao";
 import type { Papel } from "@funcode/db";
+import { atorDoPainel } from "./ator-do-painel";
 
 // Quem decide o acesso é esta guarda, no servidor, em cada página e ação.
 
 export async function exigirSessao({ permitirSenhaProvisoria = false } = {}) {
+  // Chamada já assinada pelo Fuse Control: não há cookie, e o contexto só existe dentro dela.
+  const doPainel = atorDoPainel();
+  if (doPainel) return doPainel;
   const sessao = await auth();
   if (!sessao?.user?.id) {
     const caminho = destinoSeguro((await headers()).get("x-caminho"), "");

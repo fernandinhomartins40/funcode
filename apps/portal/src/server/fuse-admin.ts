@@ -2,10 +2,12 @@
  * Conector Fuse Admin v1 (/api/fuse-admin/v1) para o painel Fuse Control.
  * Chamadas assinadas com HMAC; sem FUSE_ADMIN_KEY (32+) tudo responde 404.
  * Lista só instrutores e quem assinou um plano pago: alunos do acesso
- * gratuito e administradores ficam de fora.
+ * gratuito e administradores ficam de fora. O /admin inteiro, com todos, está
+ * em /internal (`fuse-admin-interno.ts`), pela mesma assinatura.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma, type Prisma } from "@funcode/db";
+import { comoPainel } from "./ator-do-painel";
 import { notificar } from "./notificacoes";
 
 const PREFIXO = "/fuse-admin/v1";
@@ -288,6 +290,17 @@ async function rotear(req: Request): Promise<unknown> {
 
   const rota = caminho.slice(PREFIXO.length);
   const q = url.searchParams;
+  if (rota.startsWith("/internal/")) {
+    const { rotearInterno, Recusa } = await import("./fuse-admin-interno");
+    try {
+      const r = await comoPainel(() => rotearInterno(req.method, rota.slice("/internal".length), q, corpo));
+      if (!r) throw new ErroConector(503, "Nenhum admin ativo neste app.");
+      return r.valor;
+    } catch (e) {
+      if (e instanceof Recusa) throw new ErroConector(e.status, e.message);
+      throw e;
+    }
+  }
   if (req.method === "POST") {
     const acao = rota.match(/^\/users\/([^/]+)\/actions$/);
     if (acao) return agir(acao[1]!, corpo);
@@ -310,7 +323,8 @@ async function rotear(req: Request): Promise<unknown> {
 
 export async function tratarFuseAdmin(req: Request): Promise<Response> {
   try {
-    return Response.json(await rotear(req));
+    const r = await rotear(req);
+    return r instanceof Response ? r : Response.json(r);
   } catch (e) {
     if (e instanceof ErroConector) return Response.json({ error: e.message }, { status: e.status });
     console.error("fuse-admin:", e);

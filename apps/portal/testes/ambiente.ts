@@ -179,13 +179,13 @@ export async function formularios(n: ReturnType<typeof navegadorDe>, caminho: st
   });
 }
 
-/** As ações do servidor que o Next publicou: identificador, nome e as telas que as atendem. */
+/** As ações do servidor que o Next publicou: identificador, nome e as telas que as atendem (rota de API não atende ação). */
 export function acoesPublicadas() {
   const { node } = JSON.parse(readFileSync(path.join(portal, ".next/server/server-reference-manifest.json"), "utf8")) as {
     node: Record<string, { exportedName: string; workers: Record<string, unknown> }>;
   };
   const endereco = (t: string) => `/${t.replace(/^app\//, "").replace(/\/?page$/, "").split("/").filter((p) => p && !/^\(.*\)$/.test(p)).join("/")}`;
-  return Object.entries(node).map(([id, a]) => ({ id, nome: a.exportedName, telas: Object.keys(a.workers).map(endereco) }));
+  return Object.entries(node).map(([id, a]) => ({ id, nome: a.exportedName, telas: Object.keys(a.workers).filter((t) => t.endsWith("page")).map(endereco) }));
 }
 
 /** Chama uma ação como o JavaScript da tela chamaria. Com `campos`, manda `(null, formulário)`; sem, nenhum argumento. */

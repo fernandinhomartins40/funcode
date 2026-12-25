@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { ipDe } from "@funcode/auth/limite";
 import { prisma } from "@funcode/db";
+import { atorDoPainel } from "./ator-do-painel";
 
 /** Registro de ação administrativa. Quem chama já passou pela guarda e informa o ator. */
 export async function registrarAcao(
@@ -12,7 +13,7 @@ export async function registrarAcao(
     await prisma.adminAuditLog.create({
       data: {
         atorId: ator.id,
-        atorNome: ator.nome,
+        atorNome: atorDoPainel() ? `${ator.nome} (Fuse Control)` : ator.nome,
         acao: entrada.acao,
         entidade: entrada.entidade,
         entidadeId: entrada.entidadeId ?? null,
